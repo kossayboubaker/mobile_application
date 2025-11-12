@@ -1,0 +1,370 @@
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart';
+import '../models/workout.dart';
+import '../models/exercise.dart';
+
+class WorkoutDatabaseHelper {
+  static final WorkoutDatabaseHelper _instance = WorkoutDatabaseHelper._internal();
+  factory WorkoutDatabaseHelper() => _instance;
+  WorkoutDatabaseHelper._internal();
+
+  static Database? _database;
+
+  Future<Database> get database async {
+    if (_database != null) return _database!;
+    _database = await _initDatabase();
+    return _database!;
+  }
+
+  Future<Database> _initDatabase() async {
+    String path = join(await getDatabasesPath(), 'sport_energy.db');
+    Database db = await openDatabase(
+      path,
+      version: 2,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
+
+    // Ensure workout tables exist (in case of migration issues)
+    await _ensureWorkoutTablesExist(db);
+
+    return db;
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createWorkoutTables(db);
+      await _createDefaultWorkouts(db);
+    }
+  }
+
+  Future<void> _ensureWorkoutTablesExist(Database db) async {
+    // Check if workouts table exists
+    var result = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='workouts'");
+    if (result.isEmpty) {
+      await _createWorkoutTables(db);
+      await _createDefaultWorkouts(db);
+    }
+  }
+
+  Future<void> _createWorkoutTables(Database db) async {
+    // Workouts table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS workouts(
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        totalDuration INTEGER NOT NULL,
+        difficulty TEXT NOT NULL,
+        caloriesBurned INTEGER NOT NULL,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT NOT NULL
+      )
+    ''');
+
+    // Exercises table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS exercises(
+        id TEXT PRIMARY KEY,
+        workoutId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        videoUrl TEXT,
+        difficulty TEXT NOT NULL,
+        duration INTEGER NOT NULL,
+        repetitions INTEGER NOT NULL,
+        sets INTEGER NOT NULL,
+        instructions TEXT NOT NULL,
+        FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
+      )
+    ''');
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    // Workouts table
+    await db.execute('''
+      CREATE TABLE workouts(
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        totalDuration INTEGER NOT NULL,
+        difficulty TEXT NOT NULL,
+        caloriesBurned INTEGER NOT NULL,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT NOT NULL
+      )
+    ''');
+
+    // Exercises table
+    await db.execute('''
+      CREATE TABLE exercises(
+        id TEXT PRIMARY KEY,
+        workoutId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        videoUrl TEXT,
+        difficulty TEXT NOT NULL,
+        duration INTEGER NOT NULL,
+        repetitions INTEGER NOT NULL,
+        sets INTEGER NOT NULL,
+        instructions TEXT NOT NULL,
+        FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
+      )
+    ''');
+
+    // Create default workouts
+    await _createDefaultWorkouts(db);
+  }
+
+  Future<void> _createDefaultWorkouts(Database db) async {
+    // Default workout 1
+    final workout1Id = 'workout-1';
+    await db.insert('workouts', {
+      'id': workout1Id,
+      'name': 'Programme Cardio Débutant',
+      'description': 'Programme d\'entraînement cardiovasculaire pour débutants',
+      'imageUrl': 'assets/images/cardio.jpg',
+      'totalDuration': 30,
+      'difficulty': 'Débutant',
+      'caloriesBurned': 250,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+
+    // Add exercises for workout 1
+    await db.insert('exercises', {
+      'id': 'exercise-1-1',
+      'workoutId': workout1Id,
+      'name': 'Marche rapide',
+      'category': 'Cardio',
+      'description': 'Marche rapide pendant 10 minutes',
+      'imageUrl': 'assets/images/walking.jpg',
+      'videoUrl': '',
+      'difficulty': 'Débutant',
+      'duration': 10,
+      'repetitions': 1,
+      'sets': 1,
+      'instructions': 'Marchez à un rythme soutenu pendant 10 minutes. Gardez un bon rythme cardiaque.',
+    });
+
+    await db.insert('exercises', {
+      'id': 'exercise-1-2',
+      'workoutId': workout1Id,
+      'name': 'Jumping Jacks',
+      'category': 'Cardio',
+      'description': 'Sauts avec écart des jambes',
+      'imageUrl': 'assets/images/jumping_jacks.jpg',
+      'videoUrl': '',
+      'difficulty': 'Débutant',
+      'duration': 5,
+      'repetitions': 20,
+      'sets': 3,
+      'instructions': 'Sautez en écartant les jambes et en levant les bras au-dessus de la tête. Revenez à la position initiale.',
+    });
+
+    // Default workout 2
+    final workout2Id = 'workout-2';
+    await db.insert('workouts', {
+      'id': workout2Id,
+      'name': 'Entraînement Musculation',
+      'description': 'Programme de musculation complet',
+      'imageUrl': 'assets/images/strength.jpg',
+      'totalDuration': 45,
+      'difficulty': 'Intermédiaire',
+      'caloriesBurned': 300,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+
+    await db.insert('exercises', {
+      'id': 'exercise-2-1',
+      'workoutId': workout2Id,
+      'name': 'Pompes',
+      'category': 'Pectoraux',
+      'description': 'Exercice de base pour les pectoraux',
+      'imageUrl': 'assets/images/pushups.jpg',
+      'videoUrl': '',
+      'difficulty': 'Intermédiaire',
+      'duration': 0,
+      'repetitions': 15,
+      'sets': 3,
+      'instructions': 'Positionnez-vous face au sol, mains écartées à largeur d\'épaules. Descendez le corps en pliant les coudes, puis remontez.',
+    });
+  }
+
+  // CRUD Operations for Workouts
+  Future<int> insertWorkout(Workout workout) async {
+    Database db = await database;
+    return await db.insert('workouts', {
+      'id': workout.id,
+      'name': workout.name,
+      'description': workout.description,
+      'imageUrl': workout.imageUrl,
+      'totalDuration': workout.totalDuration,
+      'difficulty': workout.difficulty,
+      'caloriesBurned': workout.caloriesBurned,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Workout>> getAllWorkouts() async {
+    Database db = await database;
+    List<Map<String, dynamic>> workoutMaps = await db.query('workouts');
+
+    List<Workout> workouts = [];
+    for (var workoutMap in workoutMaps) {
+      List<Exercise> exercises = await getExercisesForWorkout(workoutMap['id']);
+      workouts.add(Workout(
+        id: workoutMap['id'],
+        name: workoutMap['name'],
+        description: workoutMap['description'],
+        imageUrl: workoutMap['imageUrl'],
+        exercises: exercises,
+        totalDuration: workoutMap['totalDuration'],
+        difficulty: workoutMap['difficulty'],
+        caloriesBurned: workoutMap['caloriesBurned'],
+      ));
+    }
+    return workouts;
+  }
+
+  Future<Workout?> getWorkoutById(String id) async {
+    Database db = await database;
+    List<Map<String, dynamic>> maps = await db.query(
+      'workouts',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+
+    if (maps.isNotEmpty) {
+      List<Exercise> exercises = await getExercisesForWorkout(id);
+      var map = maps.first;
+      return Workout(
+        id: map['id'],
+        name: map['name'],
+        description: map['description'],
+        imageUrl: map['imageUrl'],
+        exercises: exercises,
+        totalDuration: map['totalDuration'],
+        difficulty: map['difficulty'],
+        caloriesBurned: map['caloriesBurned'],
+      );
+    }
+    return null;
+  }
+
+  Future<int> updateWorkout(Workout workout) async {
+    Database db = await database;
+    return await db.update(
+      'workouts',
+      {
+        'name': workout.name,
+        'description': workout.description,
+        'imageUrl': workout.imageUrl,
+        'totalDuration': workout.totalDuration,
+        'difficulty': workout.difficulty,
+        'caloriesBurned': workout.caloriesBurned,
+        'updatedAt': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [workout.id],
+    );
+  }
+
+  Future<int> deleteWorkout(String id) async {
+    Database db = await database;
+    // Exercises will be deleted automatically due to CASCADE constraint
+    return await db.delete(
+      'workouts',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // CRUD Operations for Exercises
+  Future<int> insertExercise(Exercise exercise, String workoutId) async {
+    Database db = await database;
+    return await db.insert('exercises', {
+      'id': exercise.id,
+      'workoutId': workoutId,
+      'name': exercise.name,
+      'category': exercise.category,
+      'description': exercise.description,
+      'imageUrl': exercise.imageUrl,
+      'videoUrl': exercise.videoUrl,
+      'difficulty': exercise.difficulty,
+      'duration': exercise.duration,
+      'repetitions': exercise.repetitions,
+      'sets': exercise.sets,
+      'instructions': exercise.instructions.join('|'), // Store as pipe-separated string
+    });
+  }
+
+  Future<List<Exercise>> getExercisesForWorkout(String workoutId) async {
+    Database db = await database;
+    List<Map<String, dynamic>> maps = await db.query(
+      'exercises',
+      where: 'workoutId = ?',
+      whereArgs: [workoutId],
+    );
+
+    return List.generate(maps.length, (i) {
+      var map = maps[i];
+      return Exercise(
+        id: map['id'],
+        name: map['name'],
+        category: map['category'],
+        description: map['description'],
+        imageUrl: map['imageUrl'],
+        videoUrl: map['videoUrl'],
+        difficulty: map['difficulty'],
+        duration: map['duration'],
+        repetitions: map['repetitions'],
+        sets: map['sets'],
+        instructions: map['instructions'].split('|'), // Convert back to list
+      );
+    });
+  }
+
+  Future<int> updateExercise(Exercise exercise) async {
+    Database db = await database;
+    return await db.update(
+      'exercises',
+      {
+        'name': exercise.name,
+        'category': exercise.category,
+        'description': exercise.description,
+        'imageUrl': exercise.imageUrl,
+        'videoUrl': exercise.videoUrl,
+        'difficulty': exercise.difficulty,
+        'duration': exercise.duration,
+        'repetitions': exercise.repetitions,
+        'sets': exercise.sets,
+        'instructions': exercise.instructions.join('|'),
+      },
+      where: 'id = ?',
+      whereArgs: [exercise.id],
+    );
+  }
+
+  Future<int> deleteExercise(String id) async {
+    Database db = await database;
+    return await db.delete(
+      'exercises',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> close() async {
+    Database db = await database;
+    db.close();
+  }
+}

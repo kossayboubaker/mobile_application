@@ -1,0 +1,455 @@
+import 'package:flutter/material.dart';
+
+class ChatPage extends StatefulWidget {
+  const ChatPage({super.key});
+
+  @override
+  State<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<ChatPage> {
+  final TextEditingController _messageController = TextEditingController();
+  final List<ChatMessage> _messages = [];
+  final ScrollController _scrollController = ScrollController();
+  bool _isLoading = false;
+
+  // Réponses prédéfinies du chatbot
+  final Map<String, String> _botResponses = {
+    'bonjour': 'Bonjour ! Comment puis-je vous aider avec votre fitness aujourd\'hui ? 💪',
+    'salut': 'Salut ! Prêt pour une nouvelle séance ? 🏋️',
+    'exercice': 'Je recommende des squats, pompes et planches pour commencer !',
+    'régime': 'Une alimentation équilibrée avec protéines, légumes et glucides complexes est idéale.',
+    'motivation': 'Vous faites du bon travail ! Continuez comme ça 🎯',
+    'calories': 'Trackez vos calories dans l\'app pour mieux gérer votre alimentation.',
+    'santé': 'N\'oubliez pas de boire de l\'eau et de bien vous reposer !',
+    'merci': 'Avec plaisir ! N\'hésitez pas si vous avez d\'autres questions 😊',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    // Message de bienvenue automatique
+    _addBotMessage('Bonjour ! Je suis votre assistant fitness. Comment puis-je vous aider ? 💪');
+  }
+
+  void _addBotMessage(String text) {
+    setState(() {
+      _messages.add(ChatMessage(
+        text: text,
+        isUser: false,
+        timestamp: DateTime.now(),
+      ));
+    });
+    _scrollToBottom();
+  }
+
+  void _addUserMessage(String text) {
+    if (text.trim().isEmpty) return;
+
+    setState(() {
+      _messages.add(ChatMessage(
+        text: text,
+        isUser: true,
+        timestamp: DateTime.now(),
+      ));
+    });
+    _scrollToBottom();
+    _messageController.clear();
+
+    // Simuler une réponse du bot
+    _simulateBotResponse(text);
+  }
+
+  void _simulateBotResponse(String userMessage) {
+    setState(() {
+      _isLoading = true;
+    });
+
+    Future.delayed(const Duration(seconds: 1), () {
+      setState(() {
+        _isLoading = false;
+      });
+
+      String response = _generateResponse(userMessage.toLowerCase());
+      _addBotMessage(response);
+    });
+  }
+
+  String _generateResponse(String userMessage) {
+    // Recherche de mots-clés dans le message
+    for (String keyword in _botResponses.keys) {
+      if (userMessage.contains(keyword)) {
+        return _botResponses[keyword]!;
+      }
+    }
+
+    // Réponses par défaut
+    if (userMessage.contains('?')) {
+      return 'Je suis spécialisé dans le fitness et la nutrition. Posez-moi des questions sur les exercices, l\'alimentation ou la motivation !';
+    }
+
+    return 'Je ne suis pas sûr de comprendre. Je peux vous aider avec le fitness, la nutrition et la motivation !';
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _showQuickReplies() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Questions rapides',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF2E7D32),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildQuickReply('💪 Exercices recommandés ?'),
+                _buildQuickReply('🍎 Conseils nutrition'),
+                _buildQuickReply('🔥 Calcul de calories'),
+                _buildQuickReply('💧 Hydratation'),
+                _buildQuickReply('🎯 Objectifs fitness'),
+                _buildQuickReply('🛌 Récupération'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickReply(String text) {
+    return ActionChip(
+      label: Text(text),
+      onPressed: () {
+        Navigator.pop(context);
+        _addUserMessage(text);
+      },
+      backgroundColor: const Color(0xFF2E7D32),
+      labelStyle: const TextStyle(color: Colors.white),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Assistant Fitness',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            Text(
+              'En ligne',
+              style: TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF2E7D32),
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.help_outline),
+            onPressed: _showQuickReplies,
+            tooltip: 'Questions rapides',
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () {
+              _showClearChatDialog();
+            },
+            tooltip: 'Effacer la conversation',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // En-tête du chat
+          Container(
+            padding: const EdgeInsets.all(12),
+            color: Colors.green[50],
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, size: 16, color: Color(0xFF2E7D32)),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Je peux vous aider avec exercices, nutrition et motivation !',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF2E7D32)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Messages
+          Expanded(
+            child: _messages.isEmpty
+                ? const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.chat, size: 64, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text(
+                    'Commencez une conversation !',
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                ],
+              ),
+            )
+                : ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              itemCount: _messages.length + (_isLoading ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == _messages.length && _isLoading) {
+                  return _buildTypingIndicator();
+                }
+                return _buildMessageBubble(_messages[index]);
+              },
+            ),
+          ),
+
+          // Zone de saisie
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  offset: const Offset(0, -2),
+                  blurRadius: 4,
+                  color: Colors.black.withOpacity(0.1),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Bouton d'actions rapides
+                IconButton(
+                  icon: const Icon(Icons.add, color: Color(0xFF2E7D32)),
+                  onPressed: _showQuickReplies,
+                ),
+
+                // Champ de texte
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    decoration: InputDecoration(
+                      hintText: 'Tapez votre message...',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(25),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: Colors.grey[100],
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                    ),
+                    onSubmitted: _addUserMessage,
+                  ),
+                ),
+
+                // Bouton d'envoi
+                const SizedBox(width: 8),
+                CircleAvatar(
+                  backgroundColor: const Color(0xFF2E7D32),
+                  child: IconButton(
+                    icon: const Icon(Icons.send, color: Colors.white),
+                    onPressed: () => _addUserMessage(_messageController.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessageBubble(ChatMessage message) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment:
+        message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!message.isUser)
+            const CircleAvatar(
+              radius: 16,
+              backgroundColor: Color(0xFF2E7D32),
+              child: Icon(Icons.fitness_center, size: 16, color: Colors.white),
+            ),
+          if (!message.isUser) const SizedBox(width: 8),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: message.isUser
+                    ? const Color(0xFF2E7D32)
+                    : Colors.grey[200],
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message.text,
+                    style: TextStyle(
+                      color: message.isUser ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _formatTime(message.timestamp),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: message.isUser
+                          ? Colors.white70
+                          : Colors.grey[600],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (message.isUser) const SizedBox(width: 8),
+          if (message.isUser)
+            const CircleAvatar(
+              radius: 16,
+              backgroundImage: NetworkImage(
+                'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=500&q=80',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypingIndicator() {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 16,
+            backgroundColor: Color(0xFF2E7D32),
+            child: Icon(Icons.fitness_center, size: 16, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey[200],
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: const BoxDecoration(
+                    color: Colors.grey,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: const BoxDecoration(
+                    color: Colors.grey,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: const BoxDecoration(
+                    color: Colors.grey,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatTime(DateTime timestamp) {
+    return '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
+  }
+
+  void _showClearChatDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Effacer la conversation'),
+        content: const Text('Voulez-vous vraiment effacer toute la conversation ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _messages.clear();
+              });
+              Navigator.pop(context);
+              _addBotMessage('Bonjour ! Comment puis-je vous aider aujourd\'hui ? 💪');
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Effacer'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ChatMessage {
+  final String text;
+  final bool isUser;
+  final DateTime timestamp;
+
+  ChatMessage({
+    required this.text,
+    required this.isUser,
+    required this.timestamp,
+  });
+}

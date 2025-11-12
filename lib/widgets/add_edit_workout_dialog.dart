@@ -1,0 +1,563 @@
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import '../models/workout.dart';
+import '../models/exercise.dart';
+import '../services/workout_service.dart';
+
+class AddEditWorkoutDialog extends StatefulWidget {
+  final Workout? workout;
+
+  const AddEditWorkoutDialog({super.key, this.workout});
+
+  @override
+  State<AddEditWorkoutDialog> createState() => _AddEditWorkoutDialogState();
+}
+
+class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _workoutService = WorkoutService();
+  final _uuid = Uuid();
+
+  late TextEditingController _nameController;
+  late TextEditingController _descriptionController;
+  late TextEditingController _imageUrlController;
+  late TextEditingController _durationController;
+  late TextEditingController _caloriesController;
+
+  String _difficulty = 'Débutant';
+  List<Exercise> _exercises = [];
+
+  final List<String> _difficulties = ['Débutant', 'Intermédiaire', 'Avancé'];
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.workout?.name ?? '');
+    _descriptionController = TextEditingController(text: widget.workout?.description ?? '');
+    _imageUrlController = TextEditingController(text: widget.workout?.imageUrl ?? '');
+    _durationController = TextEditingController(text: widget.workout?.totalDuration.toString() ?? '');
+    _caloriesController = TextEditingController(text: widget.workout?.caloriesBurned.toString() ?? '');
+    _difficulty = widget.workout?.difficulty ?? 'Débutant';
+    _exercises = widget.workout?.exercises ?? [];
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _imageUrlController.dispose();
+    _durationController.dispose();
+    _caloriesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2E7D32),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    widget.workout == null ? 'Ajouter un programme' : 'Modifier le programme',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+
+            // Content
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Basic Info
+                      _buildTextField(
+                        controller: _nameController,
+                        label: 'Nom du programme',
+                        validator: (value) => value?.isEmpty ?? true ? 'Champ requis' : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildTextField(
+                        controller: _descriptionController,
+                        label: 'Description',
+                        maxLines: 3,
+                        validator: (value) => value?.isEmpty ?? true ? 'Champ requis' : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildTextField(
+                        controller: _imageUrlController,
+                        label: 'URL de l\'image',
+                      ),
+                      const SizedBox(height: 16),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildTextField(
+                              controller: _durationController,
+                              label: 'Durée (min)',
+                              keyboardType: TextInputType.number,
+                              validator: (value) => value?.isEmpty ?? true ? 'Champ requis' : null,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _buildTextField(
+                              controller: _caloriesController,
+                              label: 'Calories',
+                              keyboardType: TextInputType.number,
+                              validator: (value) => value?.isEmpty ?? true ? 'Champ requis' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Difficulty Dropdown
+                      DropdownButtonFormField<String>(
+                        initialValue: _difficulty,
+                        decoration: const InputDecoration(
+                          labelText: 'Difficulté',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _difficulties.map((difficulty) {
+                          return DropdownMenuItem(
+                            value: difficulty,
+                            child: Text(difficulty),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _difficulty = value!;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Exercises Section
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Exercices',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: _addExercise,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Ajouter'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2E7D32),
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Exercises List
+                      if (_exercises.isEmpty)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(32),
+                            child: Text(
+                              'Aucun exercice ajouté',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                        )
+                      else
+                        ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _exercises.length,
+                          itemBuilder: (context, index) {
+                            final exercise = _exercises[index];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              child: ListTile(
+                                title: Text(exercise.name),
+                                subtitle: Text('${exercise.category} • ${exercise.difficulty}'),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit, color: Colors.blue),
+                                      onPressed: () => _editExercise(index),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete, color: Colors.red),
+                                      onPressed: () => _deleteExercise(index),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                      const SizedBox(height: 24),
+
+                      // Action Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Text('Annuler'),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: _saveWorkout,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF2E7D32),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text(widget.workout == null ? 'Créer' : 'Modifier'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      validator: validator,
+    );
+  }
+
+  void _addExercise() {
+    _showExerciseDialog();
+  }
+
+  void _editExercise(int index) {
+    _showExerciseDialog(exercise: _exercises[index], index: index);
+  }
+
+  void _deleteExercise(int index) {
+    setState(() {
+      _exercises.removeAt(index);
+    });
+  }
+
+  void _showExerciseDialog({Exercise? exercise, int? index}) {
+    showDialog(
+      context: context,
+      builder: (context) => AddEditExerciseDialog(
+        exercise: exercise,
+        onSave: (newExercise) {
+          setState(() {
+            if (index != null) {
+              _exercises[index] = newExercise;
+            } else {
+              _exercises.add(newExercise);
+            }
+          });
+        },
+      ),
+    );
+  }
+
+  void _saveWorkout() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (_exercises.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez ajouter au moins un exercice')),
+      );
+      return;
+    }
+
+    try {
+      if (widget.workout == null) {
+        // Add new workout
+        await _workoutService.addWorkout(
+          name: _nameController.text,
+          description: _descriptionController.text,
+          imageUrl: _imageUrlController.text,
+          totalDuration: int.parse(_durationController.text),
+          difficulty: _difficulty,
+          caloriesBurned: int.parse(_caloriesController.text),
+          exercises: _exercises,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Programme créé avec succès')),
+        );
+      } else {
+        // Update existing workout
+        await _workoutService.updateWorkout(
+          id: widget.workout!.id,
+          name: _nameController.text,
+          description: _descriptionController.text,
+          imageUrl: _imageUrlController.text,
+          totalDuration: int.parse(_durationController.text),
+          difficulty: _difficulty,
+          caloriesBurned: int.parse(_caloriesController.text),
+          exercises: _exercises,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Programme modifié avec succès')),
+        );
+      }
+
+      Navigator.of(context).pop(true); // Return true to indicate success
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur: $e')),
+      );
+    }
+  }
+}
+
+class AddEditExerciseDialog extends StatefulWidget {
+  final Exercise? exercise;
+  final Function(Exercise) onSave;
+
+  const AddEditExerciseDialog({
+    super.key,
+    this.exercise,
+    required this.onSave,
+  });
+
+  @override
+  State<AddEditExerciseDialog> createState() => _AddEditExerciseDialogState();
+}
+
+class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _uuid = Uuid();
+
+  late TextEditingController _nameController;
+  late TextEditingController _categoryController;
+  late TextEditingController _descriptionController;
+  late TextEditingController _imageUrlController;
+  late TextEditingController _videoUrlController;
+  late TextEditingController _durationController;
+  late TextEditingController _repetitionsController;
+  late TextEditingController _setsController;
+  late TextEditingController _instructionsController;
+
+  String _difficulty = 'Débutant';
+  final List<String> _difficulties = ['Débutant', 'Intermédiaire', 'Avancé'];
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.exercise?.name ?? '');
+    _categoryController = TextEditingController(text: widget.exercise?.category ?? '');
+    _descriptionController = TextEditingController(text: widget.exercise?.description ?? '');
+    _imageUrlController = TextEditingController(text: widget.exercise?.imageUrl ?? '');
+    _videoUrlController = TextEditingController(text: widget.exercise?.videoUrl ?? '');
+    _durationController = TextEditingController(text: widget.exercise?.duration.toString() ?? '0');
+    _repetitionsController = TextEditingController(text: widget.exercise?.repetitions.toString() ?? '10');
+    _setsController = TextEditingController(text: widget.exercise?.sets.toString() ?? '3');
+    _instructionsController = TextEditingController(text: widget.exercise?.instructions.join('\n') ?? '');
+    _difficulty = widget.exercise?.difficulty ?? 'Débutant';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _categoryController.dispose();
+    _descriptionController.dispose();
+    _imageUrlController.dispose();
+    _videoUrlController.dispose();
+    _durationController.dispose();
+    _repetitionsController.dispose();
+    _setsController.dispose();
+    _instructionsController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2E7D32),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    widget.exercise == null ? 'Ajouter un exercice' : 'Modifier l\'exercice',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      _buildTextField(controller: _nameController, label: 'Nom', validator: (v) => v?.isEmpty ?? true ? 'Requis' : null),
+                      const SizedBox(height: 16),
+                      _buildTextField(controller: _categoryController, label: 'Catégorie', validator: (v) => v?.isEmpty ?? true ? 'Requis' : null),
+                      const SizedBox(height: 16),
+                      _buildTextField(controller: _descriptionController, label: 'Description', maxLines: 2),
+                      const SizedBox(height: 16),
+                      _buildTextField(controller: _imageUrlController, label: 'URL Image'),
+                      const SizedBox(height: 16),
+                      _buildTextField(controller: _videoUrlController, label: 'URL Vidéo'),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(child: _buildTextField(controller: _durationController, label: 'Durée (sec)', keyboardType: TextInputType.number)),
+                          const SizedBox(width: 16),
+                          Expanded(child: _buildTextField(controller: _repetitionsController, label: 'Répétitions', keyboardType: TextInputType.number)),
+                          const SizedBox(width: 16),
+                          Expanded(child: _buildTextField(controller: _setsController, label: 'Séries', keyboardType: TextInputType.number)),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        initialValue: _difficulty,
+                        decoration: const InputDecoration(labelText: 'Difficulté', border: OutlineInputBorder()),
+                        items: _difficulties.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
+                        onChanged: (v) => setState(() => _difficulty = v!),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(controller: _instructionsController, label: 'Instructions (une par ligne)', maxLines: 4),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Text('Annuler'),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: _saveExercise,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF2E7D32),
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text(widget.exercise == null ? 'Ajouter' : 'Modifier'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      validator: validator,
+    );
+  }
+
+  void _saveExercise() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final exercise = Exercise(
+      id: widget.exercise?.id ?? _uuid.v4(),
+      name: _nameController.text,
+      category: _categoryController.text,
+      description: _descriptionController.text,
+      imageUrl: _imageUrlController.text,
+      videoUrl: _videoUrlController.text,
+      difficulty: _difficulty,
+      duration: int.tryParse(_durationController.text) ?? 0,
+      repetitions: int.tryParse(_repetitionsController.text) ?? 10,
+      sets: int.tryParse(_setsController.text) ?? 3,
+      instructions: _instructionsController.text.split('\n').where((s) => s.trim().isNotEmpty).toList(),
+    );
+
+    widget.onSave(exercise);
+    Navigator.of(context).pop();
+  }
+}

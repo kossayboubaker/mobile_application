@@ -1,0 +1,381 @@
+import 'package:sqflite/sqflite.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart';
+import 'package:bcrypt/bcrypt.dart';
+import '../models/utilisateur.dart';
+
+class DatabaseHelper {
+  static final DatabaseHelper _instance = DatabaseHelper._internal();
+  factory DatabaseHelper() => _instance;
+  DatabaseHelper._internal();
+
+  static Database? _database;
+  Future<Database> get database async {
+    if (_database != null) return _database!;
+    _database = await _initDatabase();
+    return _database!;
+  }
+
+  Future<Database> _initDatabase() async {
+    String path = join(await getDatabasesPath(), 'sport_energy.db');
+    final db = await openDatabase(
+      path,
+      version: 4,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
+
+    // Defensive: ensure program_assignments table exists even if the onUpgrade didn't run
+    // This helps when a user/device already has an older DB schema.
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS program_assignments(
+        programId TEXT NOT NULL,
+        athleteId TEXT NOT NULL,
+        coachId TEXT,
+        assignedAt TEXT NOT NULL,
+        PRIMARY KEY (programId, athleteId),
+        FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur),
+        FOREIGN KEY (programId) REFERENCES workouts(id)
+      )
+    ''' );
+
+    return db;
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE users(
+        idUtilisateur TEXT PRIMARY KEY,
+        nom TEXT NOT NULL,
+        prenom TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        motDePasse TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'Athlete',
+        createdAt TEXT NOT NULL,
+        isActive INTEGER NOT NULL DEFAULT 1,
+        preferences TEXT,
+        profileImage TEXT,
+        bio TEXT,
+        height REAL,
+        weight REAL,
+        age INTEGER,
+        gender TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE coach_athletes(
+        coachId TEXT NOT NULL,
+        athleteId TEXT NOT NULL,
+        PRIMARY KEY (coachId, athleteId),
+        FOREIGN KEY (coachId) REFERENCES users(idUtilisateur),
+        FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE training_programs(
+        id TEXT PRIMARY KEY,
+        coachId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        goal TEXT,
+        duration INTEGER NOT NULL,
+        exerciseIds TEXT NOT NULL,
+        schedule TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE coach_notes(
+        id TEXT PRIMARY KEY,
+        coachId TEXT NOT NULL,
+        athleteId TEXT NOT NULL,
+        note TEXT NOT NULL,
+        timestamp TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE program_assignments(
+        programId TEXT NOT NULL,
+        athleteId TEXT NOT NULL,
+        coachId TEXT,
+        assignedAt TEXT NOT NULL,
+        PRIMARY KEY (programId, athleteId),
+        FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur),
+        FOREIGN KEY (programId) REFERENCES workouts(id)
+      )
+    ''');
+
+    await _createDefaultAdmin(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  if (oldVersion < 2) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS coach_athletes(
+          coachId TEXT NOT NULL,
+          athleteId TEXT NOT NULL,
+          PRIMARY KEY (coachId, athleteId),
+          FOREIGN KEY (coachId) REFERENCES users(idUtilisateur),
+          FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur)
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS training_programs(
+          id TEXT PRIMARY KEY,
+          coachId TEXT NOT NULL,
+          name TEXT NOT NULL,
+          goal TEXT,
+          duration INTEGER NOT NULL,
+          exerciseIds TEXT NOT NULL,
+          schedule TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS coach_notes(
+          id TEXT PRIMARY KEY,
+          coachId TEXT NOT NULL,
+          athleteId TEXT NOT NULL,
+          note TEXT NOT NULL,
+          timestamp TEXT NOT NULL
+        )
+      ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS program_assignments(
+          programId TEXT NOT NULL,
+          athleteId TEXT NOT NULL,
+          coachId TEXT,
+          assignedAt TEXT NOT NULL,
+          PRIMARY KEY (programId, athleteId),
+          FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur),
+          FOREIGN KEY (programId) REFERENCES workouts(id)
+        )
+      ''');
+    }
+
+    // Ensure program_assignments exists for databases at version 2
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS program_assignments(
+          programId TEXT NOT NULL,
+          athleteId TEXT NOT NULL,
+          coachId TEXT,
+          assignedAt TEXT NOT NULL,
+          PRIMARY KEY (programId, athleteId),
+          FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur),
+          FOREIGN KEY (programId) REFERENCES workouts(id)
+        )
+      ''');
+    }
+
+    // Add IMC fields to users table for version 4
+    if (oldVersion < 4) {
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN height REAL');
+      } catch (e) {
+        // Column already exists
+      }
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN weight REAL');
+      } catch (e) {
+        // Column already exists
+      }
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN age INTEGER');
+      } catch (e) {
+        // Column already exists
+      }
+      try {
+        await db.execute('ALTER TABLE users ADD COLUMN gender TEXT');
+      } catch (e) {
+        // Column already exists
+      }
+    }
+  }
+
+  Future<void> _createDefaultAdmin(Database db) async {
+    final adminId = 'admin-uuid';
+    final hashedPassword = BCrypt.hashpw('123456', BCrypt.gensalt());
+    await db.insert('users', {
+      'idUtilisateur': adminId,
+      'nom': 'Admin',
+      'prenom': 'System',
+      'email': 'admin@admin.com',
+      'motDePasse': hashedPassword,
+      'role': 'Superuser',
+      'createdAt': DateTime.now().toIso8601String(),
+      'isActive': 1,
+      'preferences': '{}',
+      'profileImage': null,
+      'bio': 'System Administrator',
+    });
+  }
+
+  Future<Utilisateur?> getUserByEmail(String email) async {
+    final db = await database;
+    final maps = await db.query(
+      'users',
+      where: 'email = ?',
+      whereArgs: [email],
+      limit: 1,
+    );
+    if (maps.isNotEmpty) {
+      return Utilisateur.fromJson(maps.first);
+    }
+    return null;
+  }
+
+  Future<int> insertUser(Utilisateur user) async {
+    final db = await database;
+    return await db.insert('users', user.toJson());
+  }
+
+  Future<List<Utilisateur>> getAllUsers() async {
+    final db = await database;
+    final maps = await db.query('users');
+    return maps.map((e) => Utilisateur.fromJson(e)).toList();
+  }
+
+  Future<int> updateUserRole(String userId, String newRole) async {
+    final db = await database;
+    return await db.update(
+      'users',
+      {'role': newRole},
+      where: 'idUtilisateur = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<int> deactivateUser(String userId) async {
+    final db = await database;
+    return await db.update(
+      'users',
+      {'isActive': 0},
+      where: 'idUtilisateur = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<int> activateUser(String userId) async {
+    final db = await database;
+    return await db.update(
+      'users',
+      {'isActive': 1},
+      where: 'idUtilisateur = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<int> deleteUser(String userId) async {
+    final db = await database;
+    return await db.delete(
+      'users',
+      where: 'idUtilisateur = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  // Program assignment helpers
+  Future<int> assignProgramToAthlete(String programId, String athleteId, {String? coachId}) async {
+    try {
+      final db = await database;
+      return await db.insert(
+        'program_assignments',
+        {
+          'programId': programId,
+          'athleteId': athleteId,
+          'coachId': coachId,
+          'assignedAt': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    } catch (e) {
+      // Return 0 on error to indicate nothing inserted
+      debugPrint('Error assigning program: $e');
+      return 0;
+    }
+  }
+
+  Future<int> removeProgramAssignment(String programId, String athleteId) async {
+    try {
+      final db = await database;
+      return await db.delete(
+        'program_assignments',
+        where: 'programId = ? AND athleteId = ?',
+        whereArgs: [programId, athleteId],
+      );
+    } catch (e) {
+      debugPrint('Error removing program assignment: $e');
+      return 0;
+    }
+  }
+
+  Future<List<String>> getProgramIdsForAthlete(String athleteId) async {
+    try {
+      final db = await database;
+      final maps = await db.query(
+        'program_assignments',
+        columns: ['programId'],
+        where: 'athleteId = ?',
+        whereArgs: [athleteId],
+      );
+      return maps.map((e) => e['programId'] as String).toList();
+    } catch (e) {
+      debugPrint('Error fetching program ids for athlete: $e');
+      return [];
+    }
+  }
+
+  Future<List<Utilisateur>> getAssignedAthletesForProgram(String programId) async {
+    try {
+      final db = await database;
+      final maps = await db.query(
+        'program_assignments',
+        columns: ['athleteId'],
+        where: 'programId = ?',
+        whereArgs: [programId],
+      );
+      if (maps.isEmpty) return [];
+      final athleteIds = maps.map((e) => e['athleteId'] as String).toList();
+      final users = await db.query(
+        'users',
+        where: 'idUtilisateur IN (${List.filled(athleteIds.length, '?').join(',')})',
+        whereArgs: athleteIds,
+      );
+      return users.map((e) => Utilisateur.fromJson(e)).toList();
+    } catch (e) {
+      debugPrint('Error fetching assigned athletes for program: $e');
+      return [];
+    }
+  }
+
+  // IMC/BMI Methods
+  Future<int> updateUserIMCData({
+    required String userId,
+    required double? height, // in cm
+    required double? weight, // in kg
+    required int? age,
+    required String? gender,
+  }) async {
+    try {
+      final db = await database;
+      return await db.update(
+        'users',
+        {
+          'height': height,
+          'weight': weight,
+          'age': age,
+          'gender': gender,
+        },
+        where: 'idUtilisateur = ?',
+        whereArgs: [userId],
+      );
+    } catch (e) {
+      debugPrint('Error updating user IMC data: $e');
+      return 0;
+    }
+  }
+}
