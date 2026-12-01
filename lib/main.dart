@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:provider/provider.dart';
 import 'package:projetmobile/providers/auth_provider.dart';
+import 'package:projetmobile/providers/subscription_provider.dart';
 import 'package:projetmobile/providers/admin_dashboard_provider.dart';
 import 'package:projetmobile/providers/coach_team_provider.dart';
 import 'package:projetmobile/providers/coach_program_provider.dart';
@@ -106,6 +107,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
         ChangeNotifierProvider(create: (_) => AdminDashboardProvider()),
         ChangeNotifierProvider(create: (_) => CoachTeamProvider()),
         ChangeNotifierProvider(create: (_) => CoachProgramProvider()),
