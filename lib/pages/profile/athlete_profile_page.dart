@@ -480,6 +480,20 @@ class AthleteProfilePage extends StatelessWidget {
                       );
                     },
                   ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.favorite, color: Color(0xFF2E7D32)),
+                    title: const Text('Score de récupération'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.recoveryScore),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.rate_review, color: Color(0xFF2E7D32)),
+                    title: const Text('Évaluer ma dernière séance'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.rpeFeedback),
+                  ),
                 ],
               ),
             ),
