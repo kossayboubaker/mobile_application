@@ -7,6 +7,7 @@ environment:
   sdk: ^3.9.2
 
 dependencies:
+  model_viewer_plus: ^1.9.0
   connectivity_plus: ^6.1.4
   dart_jsonwebtoken: ^2.11.0
   uuid: ^4.5.1
