@@ -1,61 +1,88 @@
 import 'package:http/http.dart' as http;
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 class GroqService {
   static const String _apiKey = String.fromEnvironment('GROQ_API_KEY');
   static const String _baseUrl = 'https://api.groq.com/openai/v1';
-  static const String _model = 'openai/gpt-oss-20b';
+  static const String _model = 'llama-3.3-70b-versatile';
 
   Future<String> calculateCalories(List<String> dishes) async {
     if (_apiKey.isEmpty) {
       return 'Service IA non configuré. Veuillez contacter l\'administrateur.';
     }
+
+    final prompt = '''Tu es un expert en nutrition. Analyse les plats suivants et réponds UNIQUEMENT en JSON valide avec ce format exact :
+{
+  "plats": [
+    {"nom": "...", "portions_g": 100, "kcal": 0, "proteines_g": 0, "glucides_g": 0, "lipides_g": 0}
+  ],
+  "total_kcal": 0,
+  "note": "estimation basée sur une portion standard de 100g"
+}
+
+Plats : ${dishes.join(', ')}
+Réponds uniquement avec le JSON, sans texte avant ni après.''';
+
     try {
-      final prompt = '''
-Calculate the total calories and nutritional information for the following dishes:
-${dishes.join(', ')}
+      final content = await _postCaloriesRequest(prompt);
+      if (content == null) return _fallbackCalorieEstimate(dishes);
 
-Please provide:
-1. Total calories for each dish
-2. Protein, carbs, and fat breakdown
-3. Total combined calories
-4. Nutritional advice
-
-Format the response clearly with each dish on a new line.
-''';
-
-      final response = await http.post(
-        Uri.parse('$_baseUrl/chat/completions'),
-        headers: {
-          'Authorization': 'Bearer $_apiKey',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'model': _model,
-          'messages': [
-            {
-              'role': 'user',
-              'content': prompt,
-            }
-          ],
-          'temperature': 0.7,
-          'max_tokens': 1024,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final content = data['choices'][0]['message']['content'];
-        return content ?? _fallbackCalorieEstimate(dishes);
-      } else {
-        debugPrint('Groq API Error: ${response.statusCode}');
-        debugPrint('Response: ${response.body}');
-        return _fallbackCalorieEstimate(dishes);
+      try {
+        jsonDecode(content);
+        return content;
+      } on FormatException {
+        debugPrint('Groq JSON parse failed on first attempt, retrying…');
+        // Retry once
+        final retryContent = await _postCaloriesRequest(prompt);
+        if (retryContent == null) return _fallbackCalorieEstimate(dishes);
+        try {
+          jsonDecode(retryContent);
+          return retryContent;
+        } on FormatException {
+          debugPrint('Groq JSON parse failed on retry, using fallback.');
+          return _fallbackCalorieEstimate(dishes);
+        }
       }
+    } on TimeoutException {
+      debugPrint('Groq Service Timeout: calculateCalories');
+      return _fallbackCalorieEstimate(dishes);
     } catch (e) {
       debugPrint('Groq Service Error: $e');
       return _fallbackCalorieEstimate(dishes);
+    }
+  }
+
+  /// Performs the HTTP call for calculateCalories.
+  /// Returns the message content string on HTTP 200, or null otherwise.
+  Future<String?> _postCaloriesRequest(String prompt) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl/chat/completions'),
+      headers: {
+        'Authorization': 'Bearer $_apiKey',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'model': _model,
+        'messages': [
+          {
+            'role': 'user',
+            'content': prompt,
+          }
+        ],
+        'temperature': 0.3,
+        'max_tokens': 2048,
+      }),
+    ).timeout(const Duration(seconds: 15));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['choices'][0]['message']['content'] as String?;
+    } else {
+      debugPrint('Groq API Error: ${response.statusCode}');
+      debugPrint('Response: ${response.body}');
+      return null;
     }
   }
 
@@ -63,15 +90,16 @@ Format the response clearly with each dish on a new line.
     if (_apiKey.isEmpty) {
       return 'Service IA non configuré. Veuillez contacter l\'administrateur.';
     }
+
+    final prompt = '''Tu es un coach sportif expert. Réponds en français uniquement.
+Règles importantes :
+- Si la question mentionne une douleur, blessure, grossesse, maladie chronique ou trouble alimentaire : réponds de façon prudente et recommande de consulter un professionnel de santé.
+- Ne prescris jamais de médicaments, suppléments dopants ou régimes extrêmes.
+- Réponses courtes et structurées (maximum 300 mots).
+
+Question : $question''';
+
     try {
-      final prompt = '''
-You are a professional fitness and health expert. Answer the following question about gym, workouts, fitness, health, nutrition, or exercise:
-
-Question: $question
-
-Provide a clear, helpful, and accurate response based on fitness expertise.
-''';
-
       final response = await http.post(
         Uri.parse('$_baseUrl/chat/completions'),
         headers: {
@@ -89,7 +117,7 @@ Provide a clear, helpful, and accurate response based on fitness expertise.
           'temperature': 0.7,
           'max_tokens': 2048,
         }),
-      );
+      ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -100,6 +128,9 @@ Provide a clear, helpful, and accurate response based on fitness expertise.
         debugPrint('Response: ${response.body}');
         return _fallbackGymAnswer(question);
       }
+    } on TimeoutException {
+      debugPrint('Groq Service Timeout: askGymQuestion');
+      return _fallbackGymAnswer(question);
     } catch (e) {
       debugPrint('Groq Service Error: $e');
       return _fallbackGymAnswer(question);
