@@ -9,6 +9,7 @@ import 'package:projetmobile/providers/coach_team_provider.dart';
 import 'package:projetmobile/providers/coach_program_provider.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
+import 'package:projetmobile/services/sync_service.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -91,6 +92,8 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
+
+  SyncService(); // initialize reconnect listener
 
   runApp(
     MultiProvider(
