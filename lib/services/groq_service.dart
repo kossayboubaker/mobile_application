@@ -57,13 +57,9 @@ Réponds uniquement avec le JSON, sans texte avant ni après.''';
   /// Performs the HTTP call for calculateCalories.
   /// Returns the message content string on HTTP 200, or null otherwise.
   Future<String?> _postCaloriesRequest(String prompt) async {
-    final response = await http.post(
+    final response = await _postWithRetry(
       Uri.parse('$_baseUrl/chat/completions'),
-      headers: {
-        'Authorization': 'Bearer $_apiKey',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
+      {
         'model': _model,
         'messages': [
           {
@@ -73,8 +69,8 @@ Réponds uniquement avec le JSON, sans texte avant ni après.''';
         ],
         'temperature': 0.3,
         'max_tokens': 2048,
-      }),
-    ).timeout(const Duration(seconds: 15));
+      },
+    );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -100,13 +96,9 @@ Règles importantes :
 Question : $question''';
 
     try {
-      final response = await http.post(
+      final response = await _postWithRetry(
         Uri.parse('$_baseUrl/chat/completions'),
-        headers: {
-          'Authorization': 'Bearer $_apiKey',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
+        {
           'model': _model,
           'messages': [
             {
@@ -116,8 +108,8 @@ Question : $question''';
           ],
           'temperature': 0.7,
           'max_tokens': 2048,
-        }),
-      ).timeout(const Duration(seconds: 15));
+        },
+      );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -134,6 +126,30 @@ Question : $question''';
     } catch (e) {
       debugPrint('Groq Service Error: $e');
       return _fallbackGymAnswer(question);
+    }
+  }
+
+  Future<http.Response> _postWithRetry(Uri uri, Map<String, dynamic> body, {int maxAttempts = 3}) async {
+    int attempt = 0;
+    while (true) {
+      attempt++;
+      try {
+        final response = await http.post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $_apiKey',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(body),
+        ).timeout(const Duration(seconds: 15));
+        if (response.statusCode == 200 || response.statusCode == 400 || response.statusCode == 401) return response;
+        if (attempt >= maxAttempts) return response;
+      } on TimeoutException {
+        if (attempt >= maxAttempts) rethrow;
+      } catch (e) {
+        if (attempt >= maxAttempts) rethrow;
+      }
+      await Future.delayed(Duration(seconds: 1 << (attempt - 1)));
     }
   }
 
