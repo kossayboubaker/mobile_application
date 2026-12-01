@@ -235,6 +235,33 @@ class WorkoutDatabaseHelper {
     return workouts;
   }
 
+  /// Fetches multiple workouts by their IDs in a single query, avoiding N+1.
+  Future<List<Workout>> getWorkoutsByIds(List<String> ids) async {
+    if (ids.isEmpty) return [];
+    final db = await database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final maps = await db.query(
+      'workouts',
+      where: 'id IN ($placeholders)',
+      whereArgs: ids,
+    );
+    final List<Workout> workouts = [];
+    for (final map in maps) {
+      final exercises = await getExercisesForWorkout(map['id'] as String);
+      workouts.add(Workout(
+        id: map['id'] as String,
+        name: map['name'] as String,
+        description: map['description'] as String,
+        imageUrl: map['imageUrl'] as String? ?? '',
+        exercises: exercises,
+        totalDuration: map['totalDuration'] as int,
+        difficulty: map['difficulty'] as String,
+        caloriesBurned: map['caloriesBurned'] as int,
+      ));
+    }
+    return workouts;
+  }
+
   Future<Workout?> getWorkoutById(String id) async {
     Database db = await database;
     List<Map<String, dynamic>> maps = await db.query(
