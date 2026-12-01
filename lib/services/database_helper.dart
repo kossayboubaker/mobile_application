@@ -1,4 +1,5 @@
-import 'package:sqflite/sqflite.dart';
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:bcrypt/bcrypt.dart';
@@ -17,6 +18,11 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
@@ -25,8 +31,8 @@ class DatabaseHelper {
       onUpgrade: _onUpgrade,
     );
 
-    // Defensive: ensure program_assignments table exists even if the onUpgrade didn't run
-    // This helps when a user/device already has an older DB schema.
+    // Defensive: ensure program_assignments and nutrition tables exist
+    // even if onUpgrade didn't run on an older DB schema.
     await db.execute('''
       CREATE TABLE IF NOT EXISTS program_assignments(
         programId TEXT NOT NULL,
@@ -37,7 +43,29 @@ class DatabaseHelper {
         FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur),
         FOREIGN KEY (programId) REFERENCES workouts(id)
       )
-    ''' );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS meals(
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        description TEXT,
+        calories INTEGER,
+        protein REAL,
+        carbs REAL,
+        fats REAL,
+        imageUrl TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS meal_assignments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        mealId TEXT,
+        athleteId TEXT,
+        assignedAt INTEGER
+      )
+    ''');
 
     return db;
   }
@@ -176,22 +204,22 @@ class DatabaseHelper {
       try {
         await db.execute('ALTER TABLE users ADD COLUMN height REAL');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
       try {
         await db.execute('ALTER TABLE users ADD COLUMN weight REAL');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
       try {
         await db.execute('ALTER TABLE users ADD COLUMN age INTEGER');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
       try {
         await db.execute('ALTER TABLE users ADD COLUMN gender TEXT');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
     }
   }
