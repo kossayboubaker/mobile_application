@@ -26,7 +26,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -136,6 +136,14 @@ class DatabaseHelper {
     ''');
 
     await _createDefaultAdmin(db);
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -221,6 +229,15 @@ class DatabaseHelper {
       } catch (e) {
         debugPrint('[DB Migration] Column may already exist or error: $e');
       }
+    }
+
+    if (oldVersion < 5) {
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
     }
   }
 

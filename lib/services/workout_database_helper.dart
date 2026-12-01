@@ -81,6 +81,10 @@ class WorkoutDatabaseHelper {
         FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
       )
     ''');
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -117,6 +121,10 @@ class WorkoutDatabaseHelper {
         FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
       )
     ''');
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
 
     // Create default workouts
     await _createDefaultWorkouts(db);
