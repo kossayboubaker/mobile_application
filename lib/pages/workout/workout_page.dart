@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../models/workout.dart';
 import '../../services/workout_service.dart';
@@ -34,6 +34,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
             onPressed: () async {
               // Fetch all workouts and their assigned athletes
               final workouts = await WorkoutService().getAllWorkouts();
+              if (!context.mounted) return;
               showDialog(
                 context: context,
                 builder: (ctx) => AlertDialog(
@@ -74,6 +75,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
                                             );
                                             if (confirm != true) return;
                                             final ok = await CoachService().removeProgramAssignment(w.id, a.idUtilisateur);
+                                            if (!context.mounted) return;
                                             Navigator.pop(context); // close dialog
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               SnackBar(content: Text(ok ? 'Unassigned successfully' : 'Unassign failed')),
@@ -148,7 +150,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: Colors.red.withOpacity(0.8),
+                              color: Colors.red.withValues(alpha: 0.8),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
@@ -222,6 +224,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
               onTap: () async {
                 Navigator.pop(context);
                 final athletes = await CoachService().getAssignedAthletesForProgram(workout.id);
+                if (!context.mounted) return;
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
@@ -288,11 +291,14 @@ class _WorkoutPageState extends State<WorkoutPage> {
     if (confirmed == true) {
       try {
         await WorkoutService().deleteWorkout(workout.id);
+        if (!mounted) return;
         setState(() {}); // Refresh the list
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Programme supprimé avec succès')),
         );
       } catch (e) {
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur lors de la suppression: $e')),
         );

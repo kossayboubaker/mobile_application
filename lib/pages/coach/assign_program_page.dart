@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/coach_program_provider.dart';
 import '../../providers/coach_team_provider.dart';
@@ -8,11 +8,10 @@ import '../../models/utilisateur.dart';
 
 class AssignProgramPage extends StatelessWidget {
   final TrainingProgram program;
-  const AssignProgramPage({Key? key, required this.program}) : super(key: key);
+  const AssignProgramPage({super.key, required this.program});
 
   @override
   Widget build(BuildContext context) {
-    final programProvider = Provider.of<CoachProgramProvider>(context, listen: false);
     return ChangeNotifierProvider<CoachTeamProvider>(
       create: (_) => CoachTeamProvider()..loadAthletes(),
       child: Consumer<CoachTeamProvider>(
@@ -63,6 +62,7 @@ class AssignProgramPage extends StatelessWidget {
                           final ok = await programProvider.assignProgram(program.id, athleteId);
                           if (ok) successCount++;
                         }
+                        if (!context.mounted) return;
                         Navigator.of(context).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(successCount > 0 ? 'Assigned $successCount athlete(s)' : 'No assignments made')),

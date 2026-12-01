@@ -1,9 +1,17 @@
 // lib/constants/app_roles.dart
 
 const List<String> kPublicSignupRoles = [
-  'Athlète',
-  'Coach Sportif',
+  'Athlete',
+  'Coach',
   'Nutritionniste',
-  'Physiothérapeute',
-  'Manager / Directeur',
+  'Physiotherapist',
+  'Manager',
 ];
+
+const Map<String, String> kRoleDisplayLabels = {
+  'Athlete':        'Athlète',
+  'Coach':          'Coach Sportif',
+  'Nutritionniste': 'Nutritionniste',
+  'Physiotherapist':'Physiothérapeute',
+  'Manager':        'Manager / Directeur',
+};

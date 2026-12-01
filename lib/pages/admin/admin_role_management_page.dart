@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/common/loading_indicator.dart';
 
@@ -66,15 +66,17 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
               setState(() {
                 _rolePermissions[role] = updatedPermissions;
               });
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Permissions pour $role mises à jour')),
                 );
               }
             } catch (e) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Erreur lors de la mise à jour: $e')),
-              );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Erreur lors de la mise à jour: $e')),
+                );
+              }
             }
           },
         ),
@@ -142,7 +144,7 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.green.withOpacity(0.1),
+                                          color: Colors.green.withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: Text(

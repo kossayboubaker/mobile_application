@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TeamsPage extends StatelessWidget {
   const TeamsPage({super.key});
@@ -221,7 +221,7 @@ class TeamsPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 30, color: color),
@@ -255,7 +255,7 @@ class TeamsPage extends StatelessWidget {
                 Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: const Color(0xFF2E7D32).withOpacity(0.1),
+                      backgroundColor: const Color(0xFF2E7D32).withValues(alpha: 0.1),
                       child: Icon(icon, color: const Color(0xFF2E7D32)),
                     ),
                     const Spacer(),
@@ -319,7 +319,7 @@ class TeamsPage extends StatelessWidget {
   static Widget _buildTeamListItem(String name, String members, IconData icon) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: const Color(0xFF2E7D32).withOpacity(0.1),
+        backgroundColor: const Color(0xFF2E7D32).withValues(alpha: 0.1),
         child: Icon(icon, color: const Color(0xFF2E7D32)),
       ),
       title: Text(name),
@@ -367,7 +367,7 @@ class TeamsPage extends StatelessWidget {
       int rank, String name, String points, IconData icon, Color color) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: color.withOpacity(0.1),
+        backgroundColor: color.withValues(alpha: 0.1),
         child: Icon(icon, color: color, size: 20),
       ),
       title: Text('$rank. $name'),

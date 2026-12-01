@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../models/utilisateur.dart';
 import '../models/audit_log.dart';
+import '../models/training_program.dart';
 import 'database_helper.dart';
 
 class AdminService {
@@ -28,8 +29,14 @@ class AdminService {
   }
 
   Future<String> createUser(Utilisateur user) async {
-    final result = await _dbHelper.insertUser(user);
+    await _dbHelper.insertUser(user);
     return user.idUtilisateur; // Return the user ID as string
+  }
+
+  Future<List<TrainingProgram>> getAllPrograms() async {
+    final db = await _dbHelper.database;
+    final rows = await db.query('training_programs');
+    return rows.map((row) => TrainingProgram.fromJson(row)).toList();
   }
 
   // Role & Permission Management

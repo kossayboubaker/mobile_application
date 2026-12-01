@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/diet.dart';
 
 class DietCard extends StatelessWidget {
@@ -23,7 +23,7 @@ class DietCard extends StatelessWidget {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9800).withOpacity(0.1),
+                    color: const Color(0xFFFF9800).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.restaurant,
@@ -54,7 +54,7 @@ class DietCard extends StatelessWidget {
                 ),
                 Chip(
                   label: Text('${diet.dailyCalories} kcal/jour'),
-                  backgroundColor: const Color(0xFFFF9800).withOpacity(0.2),
+                  backgroundColor: const Color(0xFFFF9800).withValues(alpha: 0.2),
                 ),
               ],
             ),

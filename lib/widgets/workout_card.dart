@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../services/coach_service.dart';
 import '../models/workout.dart';
@@ -33,7 +33,7 @@ class WorkoutCard extends StatelessWidget {
           children: [
             // Image handling: handle empty, local assets and remote URLs safely.
             Builder(builder: (context) {
-              final img = workout.imageUrl ?? '';
+              final img = workout.imageUrl;
               const double imageHeight = 110;
 
               if (img.isEmpty) {
@@ -149,6 +149,7 @@ class WorkoutCard extends StatelessWidget {
                         label: const Text('View', style: TextStyle(fontSize: 11)),
                         onPressed: () async {
                           final athletes = await CoachService().getAssignedAthletesForProgram(workout.id);
+                          if (!context.mounted) return;
                           showDialog(
                             context: context,
                             builder: (ctx) => AlertDialog(
@@ -182,6 +183,7 @@ class WorkoutCard extends StatelessWidget {
                                                 );
                                                 if (confirm != true) return;
                                                 final ok = await CoachService().removeProgramAssignment(workout.id, a.idUtilisateur);
+                                                if (!context.mounted) return;
                                                 Navigator.pop(context); // close the assigned dialog
                                                 ScaffoldMessenger.of(context).showSnackBar(
                                                   SnackBar(content: Text(ok ? 'Unassigned successfully' : 'Unassign failed')),

@@ -8,20 +8,66 @@ import 'auth_service.dart';
 class CoachService {
   /// Fetches all training programs created by the coach
   Future<List<TrainingProgram>> getMyPrograms() async {
-    // TODO: Replace with real data source
-    return [];
+    final dbHelper = DatabaseHelper();
+    final db = await dbHelper.database;
+    final coachId = AuthService().currentUser?.idUtilisateur;
+    final rows = await db.query(
+      'training_programs',
+      where: coachId != null ? 'coachId = ?' : null,
+      whereArgs: coachId != null ? [coachId] : null,
+    );
+    return rows.map((row) => TrainingProgram.fromJson(row)).toList();
   }
 
   /// Creates a new training program
   Future<void> createProgram(TrainingProgram program) async {
-    // TODO: Persist the new program
-    debugPrint('Creating program: \${program.name}');
+    final dbHelper = DatabaseHelper();
+    final db = await dbHelper.database;
+    final coachId = AuthService().currentUser?.idUtilisateur ?? 'coach-default';
+    final data = program.toJson()..['coachId'] = coachId;
+    await db.insert(
+      'training_programs',
+      data,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   /// Updates an existing training program
   Future<void> updateProgram(TrainingProgram program) async {
-    // TODO: Update program in data source
-    debugPrint('Updating program: \${program.id}');
+    final dbHelper = DatabaseHelper();
+    final db = await dbHelper.database;
+    await db.update(
+      'training_programs',
+      program.toJson(),
+      where: 'id = ?',
+      whereArgs: [program.id],
+    );
+  }
+
+  /// Duplicates an existing training program with a new ID
+  Future<void> duplicateProgram(TrainingProgram program) async {
+    final copy = TrainingProgram(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: '${program.name} (copie)',
+      goal: program.goal,
+      duration: program.duration,
+      exerciseIds: List<String>.from(program.exerciseIds),
+      schedule: program.schedule.map(
+        (k, v) => MapEntry(k, List<String>.from(v)),
+      ),
+    );
+    await createProgram(copy);
+  }
+
+  /// Deletes a training program by ID
+  Future<void> deleteProgram(String programId) async {
+    final dbHelper = DatabaseHelper();
+    final db = await dbHelper.database;
+    await db.delete(
+      'training_programs',
+      where: 'id = ?',
+      whereArgs: [programId],
+    );
   }
 
   /// Assigns a program to a specific athlete

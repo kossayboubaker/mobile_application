@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/coach_program_provider.dart';
 import '../../providers/coach_team_provider.dart';
@@ -9,10 +9,10 @@ class AssignProgramDialog extends StatelessWidget {
   final String programId;
   final String programName;
   const AssignProgramDialog({
-    Key? key,
+    super.key,
     required this.programId,
     required this.programName,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -43,14 +43,14 @@ class AssignProgramDialog extends StatelessWidget {
                     children: [
                       DropdownButtonFormField<String>(
                         decoration: const InputDecoration(labelText: 'Select Athlete'),
-                        value: teamProvider.selectedAthleteId,
+                        initialValue: teamProvider.selectedAthleteId,
                         items: athletes.map((Utilisateur athlete) {
                           final already = assignedIds.contains(athlete.idUtilisateur);
                           return DropdownMenuItem<String>(
                             value: athlete.idUtilisateur,
                             enabled: !already,
                             child: Text(
-                              '${athlete.nom} ${athlete.prenom}' + (already ? ' (assigned)' : ''),
+                              '${athlete.nom} ${athlete.prenom}${already ? ' (assigned)' : ''}',
                               style: TextStyle(color: already ? Colors.grey : null),
                             ),
                           );
@@ -86,6 +86,7 @@ class AssignProgramDialog extends StatelessWidget {
                         return;
                       }
                       final success = await programProvider.assignProgram(programId, athleteId);
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(success ? 'Assigned successfully' : 'Assignment failed')),

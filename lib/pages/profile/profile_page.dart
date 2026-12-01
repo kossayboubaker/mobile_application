@@ -1,15 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../providers/auth_provider.dart';
-import '../workout/workout_page.dart';
-import '../diet/diet_page.dart';
 import '../../widgets/stat_card.dart';
 import '../../widgets/social_button.dart';
 import '../../routes/app_routes.dart';
 import '../../services/workout_service.dart';
-import '../../widgets/workout_card.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -48,9 +45,7 @@ class ProfilePage extends StatelessWidget {
   }
 
   void _logout(BuildContext context) {
-    // Ici vous pouvez ajouter la logique de déconnexion (clear tokens, etc.)
-
-    // Navigation vers la page de connexion avec replacement
+    Provider.of<AuthProvider>(context, listen: false).logout();
     Navigator.pushNamedAndRemoveUntil(
         context,
         '/login',
@@ -73,15 +68,6 @@ class ProfilePage extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  // Navigation shortcuts for profile links
-  void _navigateToWorkoutPrograms(BuildContext context) {
-    Navigator.pushNamed(context, AppRoutes.workouts);
-  }
-
-  void _navigateToNutrition(BuildContext context) {
-    Navigator.pushNamed(context, AppRoutes.diet);
   }
 
   void _showAssignedWorkouts(BuildContext context, String athleteId) {
@@ -166,7 +152,7 @@ class ProfilePage extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.green.withOpacity(0.3),
+                  color: Colors.green.withValues(alpha: 0.3),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
@@ -360,17 +346,20 @@ class ProfilePage extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.2),
+                  color: Colors.grey.withValues(alpha: 0.2),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
               ],
             ),
-            child: Column(
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.fitness_center, color: Color(0xFF2E7D32)),
@@ -443,6 +432,7 @@ class ProfilePage extends StatelessWidget {
                 ],
               ],
             ),
+          ),
           ),
           const SizedBox(height: 24),
 

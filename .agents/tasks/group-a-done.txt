@@ -1,0 +1,22 @@
+GROUPE A — Performance and Technical Debt Fixes
+================================================
+Completed on branch: phase/2-architecture-features
+Final flutter analyze: 0 issues
+
+A1 — perf(db): add SQL indexes on filtered columns
+  - database_helper.dart: bumped version 4→5, added 6 indexes in _onCreate and _onUpgrade (< 5 guard)
+  - workout_database_helper.dart: added idx_workouts_difficulty and idx_exercises_workout in _onCreate and _createWorkoutTables
+
+A2 — perf(db): add pagination methods
+  - database_helper.dart: getUsersPaginated(page, pageSize) + getUsersCount()
+  - workout_database_helper.dart: getWorkoutsPaginated(page, pageSize)
+
+A3 — feat(ai): add exponential backoff retry to GroqService
+  - groq_service.dart: added _postWithRetry() with up to 3 attempts, 15 s timeout per attempt, exponential delay (1 s, 2 s, 4 s)
+  - _postCaloriesRequest and askGymQuestion both delegate to _postWithRetry
+
+A4 — refactor(routing): replace hardcoded routes with AppRoutes constants
+  - app_routes.dart: added AppRoutes.forgotPassword and AppRoutes.performanceStats
+  - login_page.dart: '/forgot-password' → AppRoutes.forgotPassword
+  - athlete_profile_page.dart: '/workouts' → AppRoutes.workouts, '/performance/statistiques' → AppRoutes.performanceStats
+  - home_page.dart: '/workouts' → AppRoutes.workouts

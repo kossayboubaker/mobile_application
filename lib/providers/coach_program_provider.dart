@@ -30,6 +30,20 @@ class CoachProgramProvider extends ChangeNotifier {
     await loadPrograms();
   }
 
+  Future<void> duplicateProgram(TrainingProgram program) async {
+    isLoading = true;
+    notifyListeners();
+    await _service.duplicateProgram(program);
+    await loadPrograms();
+  }
+
+  Future<void> deleteProgram(String programId) async {
+    isLoading = true;
+    notifyListeners();
+    await _service.deleteProgram(programId);
+    await loadPrograms();
+  }
+
   Future<bool> assignProgram(String programId, String athleteId) async {
     isLoading = true;
     notifyListeners();

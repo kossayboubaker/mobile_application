@@ -1,6 +1,6 @@
 // lib/widgets/coach/athlete_list_tile.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../models/utilisateur.dart';
 import '../../providers/coach_team_provider.dart';

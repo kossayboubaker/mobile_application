@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CaloriesPage extends StatefulWidget {
   const CaloriesPage({super.key});
@@ -349,7 +349,7 @@ class _CaloriesPageState extends State<CaloriesPage> {
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: _getCategoryColor(foodItem.category).withOpacity(0.2),
+            color: _getCategoryColor(foodItem.category).withValues(alpha: 0.2),
             shape: BoxShape.circle,
           ),
           child: Icon(

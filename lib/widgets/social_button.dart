@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SocialButton extends StatelessWidget {
   final IconData icon;
@@ -20,7 +20,7 @@ class SocialButton extends StatelessWidget {
       color: color,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        backgroundColor: color.withOpacity(0.1),
+        backgroundColor: color.withValues(alpha: 0.1),
         padding: const EdgeInsets.all(12),
       ),
     );

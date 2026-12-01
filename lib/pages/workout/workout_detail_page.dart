@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../models/workout.dart';
 import '../../services/workout_service.dart';
 
@@ -81,7 +81,7 @@ class WorkoutDetailPage extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: _getDifficultyColor(exercise.difficulty).withOpacity(0.1),
+                                    color: _getDifficultyColor(exercise.difficulty).withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(

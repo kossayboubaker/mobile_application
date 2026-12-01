@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/social/nutritionist_detail_page.dart';
 
 class NutritionistsPage extends StatefulWidget {
