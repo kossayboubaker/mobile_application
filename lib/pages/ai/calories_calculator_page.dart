@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/dishes_data.dart';
-import '../../services/groq_service.dart';
+import '../../services/ai_proxy_service.dart';
 import '../../widgets/common/connectivity_banner.dart';
 
 class CaloriesCalculatorPage extends StatefulWidget {
@@ -15,7 +15,7 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
   final List<Map<String, dynamic>> selectedDishes = [];
   bool isLoading = false;
   String? result;
-  final GroqService _groqService = GroqService();
+  final AiProxyService _aiService = AiProxyService();
   String searchQuery = '';
 
   bool _isDishSelected(String name) =>
@@ -342,7 +342,7 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
   Future<void> _calculateCalories() async {
     setState(() => isLoading = true);
     try {
-      final response = await _groqService.calculateCalories(selectedDishes);
+      final response = await _aiService.calculateCalories(selectedDishes);
       setState(() => result = response);
     } catch (e) {
       setState(() => result = 'Erreur: $e');

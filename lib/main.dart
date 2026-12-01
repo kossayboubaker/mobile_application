@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:provider/provider.dart';
 import 'package:projetmobile/providers/auth_provider.dart';
+import 'package:projetmobile/providers/subscription_provider.dart';
 import 'package:projetmobile/providers/admin_dashboard_provider.dart';
 import 'package:projetmobile/providers/coach_team_provider.dart';
 import 'package:projetmobile/providers/coach_program_provider.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
 import 'package:projetmobile/services/sync_service.dart';
+import 'package:projetmobile/services/supabase_service.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -85,10 +87,15 @@ import 'pages/nutritionist/nutritionist_meals_page.dart';
 import 'pages/nutritionist/nutritionist_athletes_page.dart';
 // 3D Muscle Map
 import 'pages/athlete/muscle_map_page.dart';
+// Premium Subscription
+import 'pages/subscription_page.dart';
+import 'pages/admin/admin_backend_status_page.dart';
 import 'routes/app_routes.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await SupabaseService.initialize();
 
   // Initialisation de sqflite pour desktop (Windows, Linux, macOS)
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
@@ -102,6 +109,7 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
         ChangeNotifierProvider(create: (_) => AdminDashboardProvider()),
         ChangeNotifierProvider(create: (_) => CoachTeamProvider()),
         ChangeNotifierProvider(create: (_) => CoachProgramProvider()),
@@ -240,6 +248,8 @@ class MyApp extends StatelessWidget {
           '/nutritionist/athletes': (context) => const NutritionistAthletesPage(),
           // 3D Muscle Map (CDC §9 prototype)
           AppRoutes.muscleMap: (context) => const MuscleMapPage(),
+          AppRoutes.adminBackendStatus: (context) => const AdminBackendStatusPage(),
+          AppRoutes.subscription: (context) => const SubscriptionPage(),
       },
       debugShowCheckedModeBanner: false,
     );

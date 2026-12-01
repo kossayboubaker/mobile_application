@@ -12,6 +12,7 @@ class AppRoutes {
   static const String adminTeamManagement = '/admin/teams';
   static const String adminAuditLogs = '/admin/audit';
   static const String adminSettings = '/admin/settings';
+  static const String adminBackendStatus = '/admin/backend-status';
 
   // Coach routes
   static const String coachPrograms = '/coach/programs';
@@ -93,4 +94,7 @@ class AppRoutes {
 
     // Muscle Map 3D (CDC §9 prototype)
     static const String muscleMap = '/athlete/muscle-map';
+
+    // Subscription / Premium
+    static const String subscription = '/subscription';
 }
