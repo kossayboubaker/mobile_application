@@ -8,10 +8,14 @@ class GroqService {
   static const String _baseUrl = 'https://api.groq.com/openai/v1';
   static const String _model = 'llama-3.3-70b-versatile';
 
-  Future<String> calculateCalories(List<String> dishes) async {
+  Future<String> calculateCalories(List<Map<String, dynamic>> dishesWithPortions) async {
     if (_apiKey.isEmpty) {
       return 'Service IA non configuré. Veuillez contacter l\'administrateur.';
     }
+
+    final dishList = dishesWithPortions
+        .map((d) => '${d['name']} (${d['portionG']}g)')
+        .join(', ');
 
     final prompt = '''Tu es un expert en nutrition. Analyse les plats suivants et réponds UNIQUEMENT en JSON valide avec ce format exact :
 {
@@ -19,15 +23,15 @@ class GroqService {
     {"nom": "...", "portions_g": 100, "kcal": 0, "proteines_g": 0, "glucides_g": 0, "lipides_g": 0}
   ],
   "total_kcal": 0,
-  "note": "estimation basée sur une portion standard de 100g"
+  "note": "estimation basée sur les portions indiquées"
 }
 
-Plats : ${dishes.join(', ')}
+Plats : $dishList
 Réponds uniquement avec le JSON, sans texte avant ni après.''';
 
     try {
       final content = await _postCaloriesRequest(prompt);
-      if (content == null) return _fallbackCalorieEstimate(dishes);
+      if (content == null) return _fallbackCalorieEstimate(dishesWithPortions);
 
       try {
         jsonDecode(content);
@@ -36,21 +40,21 @@ Réponds uniquement avec le JSON, sans texte avant ni après.''';
         debugPrint('Groq JSON parse failed on first attempt, retrying…');
         // Retry once
         final retryContent = await _postCaloriesRequest(prompt);
-        if (retryContent == null) return _fallbackCalorieEstimate(dishes);
+        if (retryContent == null) return _fallbackCalorieEstimate(dishesWithPortions);
         try {
           jsonDecode(retryContent);
           return retryContent;
         } on FormatException {
           debugPrint('Groq JSON parse failed on retry, using fallback.');
-          return _fallbackCalorieEstimate(dishes);
+          return _fallbackCalorieEstimate(dishesWithPortions);
         }
       }
     } on TimeoutException {
       debugPrint('Groq Service Timeout: calculateCalories');
-      return _fallbackCalorieEstimate(dishes);
+      return _fallbackCalorieEstimate(dishesWithPortions);
     } catch (e) {
       debugPrint('Groq Service Error: $e');
-      return _fallbackCalorieEstimate(dishes);
+      return _fallbackCalorieEstimate(dishesWithPortions);
     }
   }
 
@@ -153,7 +157,7 @@ Question : $question''';
     }
   }
 
-  String _fallbackCalorieEstimate(List<String> dishes) {
+  String _fallbackCalorieEstimate(List<Map<String, dynamic>> dishesWithPortions) {
     final Map<String, Map<String, int>> approxMacros = {
       'chicken': {'kcal': 165, 'p': 31, 'c': 0, 'f': 4},
       'salmon': {'kcal': 208, 'p': 20, 'c': 0, 'f': 13},
@@ -175,6 +179,19 @@ Question : $question''';
       'yogurt': {'kcal': 120, 'p': 12, 'c': 8, 'f': 4},
       'pizza': {'kcal': 285, 'p': 12, 'c': 36, 'f': 10},
       'burger': {'kcal': 450, 'p': 25, 'c': 38, 'f': 22},
+      'couscous': {'kcal': 180, 'p': 6, 'c': 36, 'f': 2},
+      'brik': {'kcal': 220, 'p': 8, 'c': 18, 'f': 13},
+      'lablabi': {'kcal': 160, 'p': 9, 'c': 28, 'f': 2},
+      'ojja': {'kcal': 190, 'p': 11, 'c': 10, 'f': 12},
+      'chorba': {'kcal': 120, 'p': 8, 'c': 16, 'f': 3},
+      'merguez': {'kcal': 300, 'p': 14, 'c': 2, 'f': 26},
+      'kefta': {'kcal': 220, 'p': 18, 'c': 5, 'f': 14},
+      'harissa': {'kcal': 50, 'p': 2, 'c': 8, 'f': 2},
+      'dattes': {'kcal': 140, 'p': 1, 'c': 37, 'f': 0},
+      'figue': {'kcal': 100, 'p': 1, 'c': 26, 'f': 0},
+      'amande': {'kcal': 175, 'p': 6, 'c': 6, 'f': 15},
+      'menthe': {'kcal': 2, 'p': 0, 'c': 0, 'f': 0},
+      'grenade': {'kcal': 50, 'p': 0, 'c': 12, 'f': 0},
     };
 
     int totalKcal = 0;
@@ -184,7 +201,9 @@ Question : $question''';
     final buffer = StringBuffer();
     buffer.writeln('📊 Estimation nutritionnelle (mode local) :\n');
 
-    for (final dish in dishes) {
+    for (final d in dishesWithPortions) {
+      final dish = d['name'] as String;
+      final portionG = (d['portionG'] as num).toDouble();
       final lower = dish.toLowerCase();
       Map<String, int> macro = {'kcal': 180, 'p': 10, 'c': 20, 'f': 6};
       for (final entry in approxMacros.entries) {
@@ -193,12 +212,18 @@ Question : $question''';
           break;
         }
       }
-      totalKcal += macro['kcal']!;
-      totalP += macro['p']!;
-      totalC += macro['c']!;
-      totalF += macro['f']!;
+      // Scale by actual portion vs 100g reference
+      final factor = portionG / 100.0;
+      final kcal = (macro['kcal']! * factor).round();
+      final p = (macro['p']! * factor).round();
+      final c = (macro['c']! * factor).round();
+      final f = (macro['f']! * factor).round();
+      totalKcal += kcal;
+      totalP += p;
+      totalC += c;
+      totalF += f;
       buffer.writeln(
-        '• $dish : ~${macro['kcal']} kcal (P: ${macro['p']}g | G: ${macro['c']}g | L: ${macro['f']}g)',
+        '• $dish (${portionG.toStringAsFixed(0)}g) : ~$kcal kcal (P: ${p}g | G: ${c}g | L: ${f}g)',
       );
     }
 
