@@ -5,6 +5,7 @@ import '../../widgets/common/loading_indicator.dart';
 import '/providers/auth_provider.dart';
 import '../../services/workout_service.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../widgets/common/connectivity_banner.dart';
 
 class AthleteHomeDashboardView extends StatelessWidget {
   const AthleteHomeDashboardView({super.key});
@@ -93,6 +94,7 @@ class AthleteHomeDashboardView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const ConnectivityBanner(),
                 // Today's session card - ENHANCED
                 Container(
                   decoration: BoxDecoration(

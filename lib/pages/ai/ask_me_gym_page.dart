@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../services/groq_service.dart';
+import '../../widgets/common/connectivity_banner.dart';
 
 class AskMeGymPage extends StatefulWidget {
   const AskMeGymPage({super.key});
@@ -48,6 +49,7 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const ConnectivityBanner(),
               // Header Info
               Container(
                 decoration: BoxDecoration(
