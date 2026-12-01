@@ -83,6 +83,9 @@ import 'models/workout.dart';
 import 'pages/nutritionist/nutritionist_dashboard_page.dart';
 import 'pages/nutritionist/nutritionist_meals_page.dart';
 import 'pages/nutritionist/nutritionist_athletes_page.dart';
+// 3D Muscle Map
+import 'pages/athlete/muscle_map_page.dart';
+import 'routes/app_routes.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -235,6 +238,8 @@ class MyApp extends StatelessWidget {
           '/nutritionist/dashboard': (context) => const NutritionistDashboardPage(),
           '/nutritionist/meals': (context) => const NutritionistMealsPage(),
           '/nutritionist/athletes': (context) => const NutritionistAthletesPage(),
+          // 3D Muscle Map (CDC §9 prototype)
+          AppRoutes.muscleMap: (context) => const MuscleMapPage(),
       },
       debugShowCheckedModeBanner: false,
     );
