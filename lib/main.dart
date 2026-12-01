@@ -10,6 +10,7 @@ import 'package:projetmobile/providers/coach_program_provider.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
 import 'package:projetmobile/services/sync_service.dart';
+import 'package:projetmobile/services/supabase_service.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -87,8 +88,10 @@ import 'pages/nutritionist/nutritionist_athletes_page.dart';
 import 'pages/athlete/muscle_map_page.dart';
 import 'routes/app_routes.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await SupabaseService.initialize();
 
   // Initialisation de sqflite pour desktop (Windows, Linux, macOS)
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
