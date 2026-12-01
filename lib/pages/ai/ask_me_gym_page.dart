@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../../services/groq_service.dart';
+import '../../services/ai_proxy_service.dart';
 import '../../widgets/common/connectivity_banner.dart';
 
 class AskMeGymPage extends StatefulWidget {
@@ -11,7 +11,7 @@ class AskMeGymPage extends StatefulWidget {
 
 class _AskMeGymPageState extends State<AskMeGymPage> {
   final TextEditingController _questionController = TextEditingController();
-  final GroqService _groqService = GroqService();
+  final AiProxyService _aiService = AiProxyService();
   bool isLoading = false;
   String? answer;
   final ScrollController _scrollController = ScrollController();
@@ -300,7 +300,7 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
 
     setState(() => isLoading = true);
     try {
-      final response = await _groqService.askGymQuestion(question);
+      final response = await _aiService.askGymQuestion(question);
       setState(() => answer = response);
 
       // Scroll to answer
