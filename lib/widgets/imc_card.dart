@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class IMCData {
   final double? height; // cm
@@ -88,9 +88,43 @@ class _IMCCardState extends State<IMCCard> {
     super.dispose();
   }
 
+  /// Returns a French error message if any field is out of medical bounds,
+  /// or null when all entered values are valid.
+  String? _validateInputs() {
+    final heightText = _heightController.text.trim();
+    final weightText = _weightController.text.trim();
+    final ageText = _ageController.text.trim();
+
+    if (heightText.isNotEmpty) {
+      final height = double.tryParse(heightText);
+      if (height == null || height < 50 || height > 280) {
+        return 'La taille doit être comprise entre 50 et 280 cm.';
+      }
+    }
+
+    if (weightText.isNotEmpty) {
+      final weight = double.tryParse(weightText);
+      if (weight == null || weight < 2 || weight > 650) {
+        return 'Le poids doit être compris entre 2 et 650 kg.';
+      }
+    }
+
+    if (ageText.isNotEmpty) {
+      final age = int.tryParse(ageText);
+      if (age == null || age < 5 || age > 120) {
+        return 'L\'âge doit être compris entre 5 et 120 ans.';
+      }
+    }
+
+    return null;
+  }
+
   void _updateIMC() {
-    final height = double.tryParse(_heightController.text);
-    final weight = double.tryParse(_weightController.text);
+    final error = _validateInputs();
+
+    // Use null for height/weight when out of bounds so IMC stays blank.
+    final height = error == null ? double.tryParse(_heightController.text) : null;
+    final weight = error == null ? double.tryParse(_weightController.text) : null;
     final age = int.tryParse(_ageController.text);
 
     _imcData = IMCData(
@@ -103,6 +137,16 @@ class _IMCCardState extends State<IMCCard> {
   }
 
   void _saveIMC() {
+    final error = _validateInputs();
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     widget.onSave(_imcData);
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -195,7 +239,7 @@ class _IMCCardState extends State<IMCCard> {
 
             // Gender Dropdown
             DropdownButtonFormField<String>(
-              value: _selectedGender,
+              initialValue: _selectedGender,
               items: ['Homme', 'Femme', 'Non spécifié']
                   .map((gender) => DropdownMenuItem(
                         value: gender,
@@ -223,7 +267,7 @@ class _IMCCardState extends State<IMCCard> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: categoryColor.withOpacity(0.1),
+                  color: categoryColor.withValues(alpha: 0.1),
                   border: Border.all(color: categoryColor, width: 2),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -295,7 +339,7 @@ class _IMCCardState extends State<IMCCard> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withOpacity(0.1),
+                  color: Colors.grey.withValues(alpha: 0.1),
                   border: Border.all(color: Colors.grey),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -306,6 +350,26 @@ class _IMCCardState extends State<IMCCard> {
                   ),
                 ),
               ),
+            const SizedBox(height: 12),
+
+            // Disclaimer
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              color: Colors.orange.withValues(alpha: 0.15),
+              child: const Row(
+                children: [
+                  Icon(Icons.warning_amber_outlined, size: 16, color: Colors.orange),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '⚠️ L\'IMC est un indicateur imparfait pour les sportifs. Consultez un professionnel de santé pour une évaluation complète.',
+                      style: TextStyle(fontSize: 11, color: Colors.orange),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 24),
 
             // Save Button
