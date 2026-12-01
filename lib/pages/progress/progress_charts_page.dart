@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProgressChartsPage extends StatelessWidget {
   const ProgressChartsPage({super.key});
@@ -14,6 +14,24 @@ class ProgressChartsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            color: Colors.orange.withValues(alpha: 0.15),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "Données d'exemple — fonctionnalité complète à venir",
+                    style: TextStyle(fontSize: 12, color: Colors.orange),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           _buildChartCard(
             'Poids (kg)',
             Icons.monitor_weight,
