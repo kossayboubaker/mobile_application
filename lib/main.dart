@@ -8,6 +8,7 @@ import 'package:projetmobile/providers/admin_dashboard_provider.dart';
 import 'package:projetmobile/providers/coach_team_provider.dart';
 import 'package:projetmobile/providers/coach_program_provider.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
+import 'package:projetmobile/services/connectivity_service.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -98,6 +99,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => AdminDashboardProvider()),
         ChangeNotifierProvider(create: (_) => CoachTeamProvider()),
         ChangeNotifierProvider(create: (_) => CoachProgramProvider()),
+        ChangeNotifierProvider(create: (_) => ConnectivityService()),
       ],
       child: const MyApp(),
     ),

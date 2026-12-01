@@ -7,6 +7,7 @@ environment:
   sdk: ^3.9.2
 
 dependencies:
+  connectivity_plus: ^6.1.4
   dart_jsonwebtoken: ^2.11.0
   uuid: ^4.5.1
   bcrypt: ^1.1.3
