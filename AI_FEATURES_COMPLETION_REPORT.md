@@ -292,7 +292,7 @@ flutter build web
 ### Environment Configuration
 ```dart
 // In groq_service.dart
-const String _apiKey = 'GROQ_API_KEY_REMOVED_FROM_HISTORY';
+const String _apiKey = '[RÉVOQUÉE - voir documentation de déploiement]';
 const String _model = 'openai/gpt-oss-20b';
 const String _baseUrl = 'https://api.groq.com/openai/v1';
 ```

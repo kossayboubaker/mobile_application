@@ -141,7 +141,7 @@ Documentation/
 
 **Credentials Used:**
 ```
-API Key: GROQ_API_KEY_REMOVED_FROM_HISTORY
+API Key: [RÉVOQUÉE - voir documentation de déploiement]
 Model: openai/gpt-oss-20b
 Base URL: https://api.groq.com/openai/v1
 ```
@@ -149,7 +149,7 @@ Base URL: https://api.groq.com/openai/v1
 **Configuration Location:**
 ```dart
 // lib/services/groq_service.dart
-const String _apiKey = 'GROQ_API_KEY_REMOVED_FROM_HISTORY';
+const String _apiKey = '[RÉVOQUÉE - voir documentation de déploiement]';
 const String _model = 'openai/gpt-oss-20b';
 const String _baseUrl = 'https://api.groq.com/openai/v1';
 ```

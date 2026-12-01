@@ -337,7 +337,7 @@ http: ^1.1.0             # HTTP requests
 
 ### Required Environment Variables
 ```
-GROQ_API_KEY=GROQ_API_KEY_REMOVED_FROM_HISTORY
+GROQ_API_KEY=[RÉVOQUÉE - voir documentation de déploiement]
 GROQ_MODEL=openai/gpt-oss-20b
 GROQ_BASE_URL=https://api.groq.com/openai/v1
 ```
