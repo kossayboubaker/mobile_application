@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/athlete_dashboard_provider.dart';
@@ -7,9 +6,8 @@ import '../../widgets/coach/coach_hub_card.dart';
 import 'package:projetmobile/pages/athlete/athlete_home_dashboard_view.dart';
 import '../../widgets/sport_category_card.dart';
 import '../../widgets/action_button.dart';
-import 'package:projetmobile/routes/app_routes.dart';
 import '../../widgets/stat_card.dart';
-import '../../widgets/social_button.dart';
+import '../../routes/app_routes.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -55,13 +53,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _animationController.forward();
   }
 
-  Future<void> _launchURL(String url) async {
-    final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri)) {
-      throw Exception('Could not launch $url');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -105,7 +96,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.green.withOpacity(0.3),
+                        color: Colors.green.withValues(alpha: 0.3),
                         blurRadius: 10,
                         offset: const Offset(0, 5),
                       ),
@@ -135,7 +126,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                         ElevatedButton(
                           onPressed: () {
                             _animateButton();
-                            Navigator.pushNamed(context, '/workouts');
+                            Navigator.pushNamed(context, AppRoutes.workouts);
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFFF9800),
@@ -146,7 +137,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 24, vertical: 12),
                             elevation: 5,
-                            shadowColor: Colors.orange.withOpacity(0.5),
+                            shadowColor: Colors.orange.withValues(alpha: 0.5),
                           ),
                           child: const Text(
                             'COMMENCER MAINTENANT',
@@ -201,7 +192,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.2),
+                      color: Colors.grey.withValues(alpha: 0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -213,7 +204,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       width: 80,
                       height: 80,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEA4335).withOpacity(0.2),
+                        color: const Color(0xFFEA4335).withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

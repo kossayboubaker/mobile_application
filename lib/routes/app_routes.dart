@@ -66,4 +66,10 @@ class AppRoutes {
     // AI Features - Athlete
     static const String caloriesCalculator = '/athlete/calories-calculator';
     static const String askMeGym = '/athlete/ask-me-gym';
+
+    // Auth extras
+    static const String forgotPassword = '/forgot-password';
+
+    // Performance
+    static const String performanceStats = '/performance/statistiques';
 }
