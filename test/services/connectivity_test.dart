@@ -6,10 +6,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Stub the connectivity_plus method channel so no real platform call is made.
-  const _channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
+  const channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_channel, (MethodCall call) async {
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
       if (call.method == 'check') {
         return ['wifi'];
       }
@@ -19,7 +19,7 @@ void main() {
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_channel, null);
+        .setMockMethodCallHandler(channel, null);
   });
 
   group('ConnectivityService', () {
