@@ -388,6 +388,14 @@ class ProfilePage extends StatelessWidget {
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => _shareApp(context),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.star, color: Color(0xFFFF9800)),
+                  title: const Text('Sport Energy Premium ⭐'),
+                  subtitle: const Text('Passez au Premium'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.subscription),
+                ),
                 if (isAdmin) ...[
                   const Divider(height: 1),
                   ListTile(

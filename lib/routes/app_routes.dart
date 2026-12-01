@@ -94,4 +94,7 @@ class AppRoutes {
 
     // Muscle Map 3D (CDC §9 prototype)
     static const String muscleMap = '/athlete/muscle-map';
+
+    // Subscription / Premium
+    static const String subscription = '/subscription';
 }
