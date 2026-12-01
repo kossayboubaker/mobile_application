@@ -7,9 +7,24 @@ import 'connectivity_service.dart';
 import 'offline_queue_service.dart';
 
 class GroqService {
-  static const String _apiKey = String.fromEnvironment('GROQ_API_KEY');
-  static const String _baseUrl = 'https://api.groq.com/openai/v1';
-  static const String _model = 'llama-3.3-70b-versatile';
+  // Priorité 1 : OpenRouter (accessible depuis la Tunisie et partout)
+  // Priorité 2 : Groq (si GROQ_API_KEY défini)
+  // Clés passées via --dart-define ou lues depuis les Edge Functions Supabase
+  static const String _openrouterKey =
+      String.fromEnvironment('OPENROUTER_API_KEY');
+  static const String _groqKey = String.fromEnvironment('GROQ_API_KEY');
+
+  // Utilise OpenRouter si disponible, sinon Groq
+  static String get _apiKey =>
+      _openrouterKey.isNotEmpty ? _openrouterKey : _groqKey;
+  static String get _baseUrl => _openrouterKey.isNotEmpty
+      ? 'https://openrouter.ai/api/v1'
+      : 'https://api.groq.com/openai/v1';
+
+  // llama-3.3-70b disponible sur les deux plateformes
+  static String get _model => _openrouterKey.isNotEmpty
+      ? 'meta-llama/llama-3.3-70b-instruct'
+      : 'llama-3.3-70b-versatile';
 
   Future<String> calculateCalories(List<Map<String, dynamic>> dishesWithPortions) async {
     if (!ConnectivityService().isOnline) {
@@ -158,6 +173,15 @@ Question : $question''';
     }
   }
 
+  Map<String, String> get _headers => {
+    'Authorization': 'Bearer $_apiKey',
+    'Content-Type': 'application/json',
+    if (_openrouterKey.isNotEmpty) ...{
+      'HTTP-Referer': 'https://sportenergy.app',
+      'X-Title': 'Sport Energy',
+    },
+  };
+
   Future<http.Response> _postWithRetry(Uri uri, Map<String, dynamic> body, {int maxAttempts = 3}) async {
     int attempt = 0;
     while (true) {
@@ -165,10 +189,7 @@ Question : $question''';
       try {
         final response = await http.post(
           uri,
-          headers: {
-            'Authorization': 'Bearer $_apiKey',
-            'Content-Type': 'application/json',
-          },
+          headers: _headers,
           body: jsonEncode(body),
         ).timeout(const Duration(seconds: 15));
         if (response.statusCode == 200 || response.statusCode == 400 || response.statusCode == 401) return response;
