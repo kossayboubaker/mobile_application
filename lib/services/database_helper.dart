@@ -397,6 +397,20 @@ class DatabaseHelper {
     }
   }
 
+  // Pagination helpers
+
+  Future<List<Utilisateur>> getUsersPaginated({int page = 0, int pageSize = 20}) async {
+    final db = await database;
+    final maps = await db.query('users', limit: pageSize, offset: page * pageSize, orderBy: 'nom ASC');
+    return maps.map((e) => Utilisateur.fromJson(e)).toList();
+  }
+
+  Future<int> getUsersCount() async {
+    final db = await database;
+    final result = await db.rawQuery('SELECT COUNT(*) as count FROM users');
+    return result.first['count'] as int? ?? 0;
+  }
+
   // IMC/BMI Methods
   Future<int> updateUserIMCData({
     required String userId,

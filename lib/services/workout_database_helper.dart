@@ -398,6 +398,24 @@ class WorkoutDatabaseHelper {
     );
   }
 
+  Future<List<Workout>> getWorkoutsPaginated({int page = 0, int pageSize = 20}) async {
+    final db = await database;
+    final maps = await db.query('workouts', limit: pageSize, offset: page * pageSize, orderBy: 'name ASC');
+    return Future.wait(maps.map((m) async {
+      final exercises = await getExercisesForWorkout(m['id'] as String);
+      return Workout(
+        id: m['id'] as String,
+        name: m['name'] as String,
+        description: m['description'] as String,
+        imageUrl: m['imageUrl'] as String? ?? '',
+        exercises: exercises,
+        totalDuration: m['totalDuration'] as int,
+        difficulty: m['difficulty'] as String,
+        caloriesBurned: m['caloriesBurned'] as int,
+      );
+    }));
+  }
+
   Future<void> close() async {
     Database db = await database;
     db.close();
