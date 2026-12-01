@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
-import '../../models/training_program.dart';
-import '../../services/coach_service.dart';
-import '../../routes/app_routes.dart';
-import '../../widgets/common/loading_indicator.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../models/workout.dart';
+import '../../services/workout_service.dart';
 
 class AdminProgramManagementPage extends StatefulWidget {
-  const AdminProgramManagementPage({Key? key}) : super(key: key);
+  const AdminProgramManagementPage({super.key});
 
   @override
   State<AdminProgramManagementPage> createState() =>
@@ -14,60 +12,112 @@ class AdminProgramManagementPage extends StatefulWidget {
 
 class _AdminProgramManagementPageState
     extends State<AdminProgramManagementPage> {
-  final CoachService _service = CoachService();
-  late Future<List<TrainingProgram>> _programsFuture;
+  late Future<List<Workout>> _future;
 
   @override
   void initState() {
     super.initState();
-    // TODO: Replace with AdminService.getAllPrograms()
-    _programsFuture = _service.getMyPrograms();
+    _future = WorkoutService().getAllWorkouts();
+  }
+
+  void _refresh() {
+    setState(() {
+      _future = WorkoutService().getAllWorkouts();
+    });
+  }
+
+  Future<void> _confirmDelete(BuildContext context, Workout workout) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        title: const Text('Supprimer le programme'),
+        content: Text('Supprimer "${workout.name}" ?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, true),
+            child: const Text(
+              'Supprimer',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await WorkoutService().deleteWorkout(workout.id);
+      if (context.mounted) {
+        _refresh();
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Programmes d'Entraînement"),
+        title: const Text('Gestion des Programmes'),
         backgroundColor: const Color(0xFF2E7D32),
+        foregroundColor: Colors.white,
       ),
-      body: FutureBuilder<List<TrainingProgram>>(
-        future: _programsFuture,
+      body: FutureBuilder<List<Workout>>(
+        future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const LoadingIndicator();
+            return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
             return Center(
-              child: Text('Erreur : ${snapshot.error}'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Erreur : ${snapshot.error}'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _refresh,
+                    child: const Text('Réessayer'),
+                  ),
+                ],
+              ),
             );
           }
-          final programs = snapshot.data ?? [];
+          final workouts = snapshot.data ?? [];
+          if (workouts.isEmpty) {
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.fitness_center, size: 64, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text('Aucun programme trouvé'),
+                ],
+              ),
+            );
+          }
           return ListView.builder(
-            itemCount: programs.length,
+            itemCount: workouts.length,
+            padding: const EdgeInsets.symmetric(vertical: 8),
             itemBuilder: (context, index) {
-              final program = programs[index];
-              return ListTile(
-                title: Text(program.name),
-                subtitle: Text(program.goal),
-                trailing: IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.createProgram,
-                    arguments: program,
+              final workout = workouts[index];
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: ListTile(
+                  title: Text(workout.name),
+                  subtitle: Text(
+                    'Difficulté: ${workout.difficulty} • Exercices: ${workout.exercises.length}',
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => _confirmDelete(context, workout),
                   ),
                 ),
               );
             },
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF2E7D32),
-        onPressed: () =>
-            Navigator.pushNamed(context, AppRoutes.createProgram),
-        child: const Icon(Icons.add),
       ),
     );
   }
