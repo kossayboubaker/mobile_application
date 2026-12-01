@@ -72,4 +72,10 @@ class AppRoutes {
 
     // Performance
     static const String performanceStats = '/performance/statistiques';
+
+    // Ramadan Mode
+    static const String ramadanMode = '/ramadan-mode';
+
+    // Pain Report
+    static const String painReport = '/athlete/pain-report';
 }

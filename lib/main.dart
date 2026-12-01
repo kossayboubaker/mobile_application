@@ -57,6 +57,7 @@ import 'pages/diet/meal_plan_page.dart';
 import 'pages/diet/nutrition_tips_page.dart';
 import 'pages/diet/water_tracker_page.dart';
 import 'pages/diet/calories_page.dart';
+import 'pages/diet/ramadan_mode_page.dart';
 
 // Pages Progress
 import 'pages/progress/progress_page.dart';
@@ -69,6 +70,7 @@ import 'pages/ai/ask_me_gym_page.dart';
 // Athlete pages
 import 'pages/athlete/active_session_page.dart';
 import 'pages/athlete/workout_summary_page.dart';
+import 'pages/athlete/pain_report_page.dart';
 import 'models/workout.dart';
 // Nutritionist pages
 import 'pages/nutritionist/nutritionist_dashboard_page.dart';
@@ -209,6 +211,10 @@ class MyApp extends StatelessWidget {
             return ActiveSessionPage(workout: workout);
           },
           '/athlete/workout_summary': (context) => const WorkoutSummaryPage(),
+          // Ramadan Mode
+          '/ramadan-mode': (context) => const RamadanModePage(),
+          // Pain Report
+          '/athlete/pain-report': (context) => const PainReportPage(),
           // Nutritionist routes
           '/nutritionist/dashboard': (context) => const NutritionistDashboardPage(),
           '/nutritionist/meals': (context) => const NutritionistMealsPage(),
