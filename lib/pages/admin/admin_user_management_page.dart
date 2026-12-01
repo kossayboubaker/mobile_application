@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:bcrypt/bcrypt.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
+import '../../constants/app_roles.dart';
 import '../../models/utilisateur.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/admin/user_management_tile.dart';
@@ -67,10 +70,128 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
   }
 
   Future<void> _showCreateUserDialog() async {
-    // TODO: Implement create user dialog
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Fonctionnalité de création d\'utilisateur à implémenter')),
+    final formKey = GlobalKey<FormState>();
+    final nomController = TextEditingController();
+    final prenomController = TextEditingController();
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    String selectedRole = kPublicSignupRoles.first;
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Créer un utilisateur'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: prenomController,
+                  decoration: const InputDecoration(labelText: 'Prénom *'),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Prénom requis' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: nomController,
+                  decoration: const InputDecoration(labelText: 'Nom *'),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Nom requis' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Email *'),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return 'Email requis';
+                    if (!v.contains('@')) return 'Email invalide';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Mot de passe *'),
+                  validator: (v) =>
+                      (v == null || v.length < 6) ? 'Minimum 6 caractères' : null,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedRole,
+                  decoration: const InputDecoration(labelText: 'Rôle'),
+                  items: [
+                    ...kPublicSignupRoles,
+                    'Administrator',
+                  ].map((role) {
+                    return DropdownMenuItem(
+                      value: role,
+                      child: Text(kRoleDisplayLabels[role] ?? role),
+                    );
+                  }).toList(),
+                  onChanged: (v) {
+                    if (v != null) selectedRole = v;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Annuler'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2E7D32),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Créer'),
+          ),
+        ],
+      ),
     );
+
+    if (created == true) {
+      try {
+        final newUser = Utilisateur(
+          idUtilisateur: const Uuid().v4(),
+          nom: nomController.text.trim(),
+          prenom: prenomController.text.trim(),
+          email: emailController.text.trim(),
+          motDePasse: BCrypt.hashpw(passwordController.text, BCrypt.gensalt()),
+          role: selectedRole,
+          createdAt: DateTime.now(),
+          isActive: true,
+          preferences: {},
+        );
+        await _adminService.createUser(newUser);
+        await _loadUsers();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Utilisateur créé avec succès')),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors de la création: $e')),
+        );
+      }
+    }
+
+    nomController.dispose();
+    prenomController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
   }
 
   Future<void> _showUserDetails(Utilisateur user) async {
@@ -139,10 +260,12 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
       try {
         await _adminService.updateUserRole(user.idUtilisateur, result);
         await _loadUsers();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Rôle changé avec succès')),
+          const SnackBar(content: Text('Rôle changé avec succès')),
         );
       } catch (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur lors du changement de rôle: $e')),
         );
@@ -158,10 +281,12 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
         await _adminService.activateUser(user.idUtilisateur);
       }
       await _loadUsers();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Statut utilisateur mis à jour')),
+        const SnackBar(content: Text('Statut utilisateur mis à jour')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur lors de la mise à jour du statut: $e')),
       );
@@ -191,10 +316,12 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
       try {
         await _adminService.deleteUser(user.idUtilisateur);
         await _loadUsers();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Utilisateur supprimé avec succès')),
         );
       } catch (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur lors de la suppression: $e')),
         );

@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:provider/provider.dart';
 import 'package:projetmobile/providers/auth_provider.dart';
 import 'package:projetmobile/providers/admin_dashboard_provider.dart';
@@ -9,6 +12,7 @@ import 'package:projetmobile/pages/social/team_detail_page.dart';
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
 import 'pages/auth/register_page.dart';
+import 'pages/auth/forgot_password_page.dart';
 
 // Admin pages
 import 'pages/admin/admin_dashboard_page.dart';
@@ -48,12 +52,15 @@ import 'pages/workout/exercice_detail_page.dart';
  import 'pages/coach/assign_program_page.dart';
 
 // Pages Diet
+import 'pages/diet/diet_page.dart';
 import 'pages/diet/meal_plan_page.dart';
 import 'pages/diet/nutrition_tips_page.dart';
 import 'pages/diet/water_tracker_page.dart';
 import 'pages/diet/calories_page.dart';
+import 'pages/diet/ramadan_mode_page.dart';
 
 // Pages Progress
+import 'pages/progress/progress_page.dart';
 import 'pages/progress/progress_charts_page.dart';
 import 'pages/progress/body_metrics_page.dart';
 
@@ -62,6 +69,13 @@ import 'pages/ai/calories_calculator_page.dart';
 import 'pages/ai/ask_me_gym_page.dart';
 // Athlete pages
 import 'pages/athlete/active_session_page.dart';
+import 'pages/athlete/workout_summary_page.dart';
+import 'pages/athlete/pain_report_page.dart';
+import 'pages/athlete/rpe_feedback_page.dart';
+import 'pages/athlete/recovery_score_page.dart';
+// Diet extra pages
+import 'pages/diet/meal_journal_page.dart';
+import 'pages/diet/barcode_scan_page.dart';
 import 'models/workout.dart';
 // Nutritionist pages
 import 'pages/nutritionist/nutritionist_dashboard_page.dart';
@@ -69,6 +83,14 @@ import 'pages/nutritionist/nutritionist_meals_page.dart';
 import 'pages/nutritionist/nutritionist_athletes_page.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialisation de sqflite pour desktop (Windows, Linux, macOS)
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
   runApp(
     MultiProvider(
       providers: [
@@ -94,7 +116,7 @@ class MyApp extends StatelessWidget {
           seedColor: const Color(0xFF2E7D32),
           primary: const Color(0xFF2E7D32),
           secondary: const Color(0xFFFF9800),
-          background: const Color(0xFFF5F5F5),
+          surface: const Color(0xFFF5F5F5),
         ),
         useMaterial3: true,
       ),
@@ -108,7 +130,13 @@ class MyApp extends StatelessWidget {
       routes: {
         '/register': (context) => const RegisterPage(),
         '/login': (context) => const LoginPage(),
+        '/forgot-password': (context) => const ForgotPasswordPage(),
         '/home': (context) => const MainNavigation(),
+        '/profile': (context) {
+          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          final isAthlete = authProvider.user?.role.toLowerCase().contains('athlete') ?? false;
+          return isAthlete ? const AthleteProfilePage() : const ProfilePage();
+        },
         // Workout module
         '/workouts': (context) {
           final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -131,13 +159,18 @@ class MyApp extends StatelessWidget {
         },
 
         // === DIET & NUTRITION ===
+        '/diet': (context) => const DietPage(),
         '/meal-plan': (context) => const MealPlanPage(),
         '/nutrition-tips': (context) => const NutritionTipsPage(),
         '/water-tracker': (context) => const WaterTrackerPage(),
         '/calories': (context) => const CaloriesPage(),
+        '/diet/meal-journal': (context) => const MealJournalPage(),
+        '/diet/barcode-scan': (context) => const BarcodeScanPage(),
 
         // === PROGRESS & STATISTIQUES ===
+        '/progress': (context) => const ProgressPage(),
         '/progress-charts': (context) => const ProgressChartsPage(),
+        '/performance/statistiques': (context) => const ProgressChartsPage(),
         '/body-metrics': (context) => const BodyMetricsPage(),
 
         // === SOCIAL & COMMUNAUTÉ ===
@@ -150,8 +183,14 @@ class MyApp extends StatelessWidget {
         // === NOUVELLES PAGES PROFESSIONNELS ===
         '/coaches': (context) => const CoachesPage(),
         '/nutritionists': (context) => const NutritionistsPage(),
-        // '/coach-detail': (context) => const CoachDetailPage(),
-        // '/nutritionist-detail': (context) => const NutritionistDetailPage(),
+        '/coach-detail': (context) {
+          final coach = ModalRoute.of(context)!.settings.arguments as Coach;
+          return CoachDetailPage(coach: coach);
+        },
+        '/nutritionist-detail': (context) {
+          final nutritionist = ModalRoute.of(context)!.settings.arguments as Nutritionist;
+          return NutritionistDetailPage(nutritionist: nutritionist);
+        },
 
         // Coach Program routes
         '/coach/programs': (context) => CoachProgramsPage(),
@@ -169,6 +208,7 @@ class MyApp extends StatelessWidget {
         '/admin/teams': (context) => const AdminTeamManagementPage(),
         '/admin/audit': (context) => const AdminAuditLogsPage(),
         '/admin/settings': (context) => const AdminSettingsPage(),
+        '/admin/programs': (context) => const AdminProgramManagementPage(),
 
           // === AI FEATURES - ATHLETE ===
           '/athlete/calories-calculator': (context) => const CaloriesCalculatorPage(),
@@ -177,6 +217,15 @@ class MyApp extends StatelessWidget {
             final workout = ModalRoute.of(context)!.settings.arguments as Workout;
             return ActiveSessionPage(workout: workout);
           },
+          '/athlete/workout_summary': (context) => const WorkoutSummaryPage(),
+          // Ramadan Mode
+          '/ramadan-mode': (context) => const RamadanModePage(),
+          // Pain Report
+          '/athlete/pain-report': (context) => const PainReportPage(),
+          // RPE Feedback
+          '/athlete/rpe-feedback': (context) => const RpeFeedbackPage(),
+          // Recovery Score
+          '/athlete/recovery-score': (context) => const RecoveryScorePage(),
           // Nutritionist routes
           '/nutritionist/dashboard': (context) => const NutritionistDashboardPage(),
           '/nutritionist/meals': (context) => const NutritionistMealsPage(),
@@ -467,7 +516,7 @@ class SocialNavigationPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 30, color: color),

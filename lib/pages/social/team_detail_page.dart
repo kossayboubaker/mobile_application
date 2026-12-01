@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TeamDetailPage extends StatelessWidget {
   const TeamDetailPage({super.key});

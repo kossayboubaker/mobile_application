@@ -66,4 +66,28 @@ class AppRoutes {
     // AI Features - Athlete
     static const String caloriesCalculator = '/athlete/calories-calculator';
     static const String askMeGym = '/athlete/ask-me-gym';
+
+    // Auth extras
+    static const String forgotPassword = '/forgot-password';
+
+    // Performance
+    static const String performanceStats = '/performance/statistiques';
+
+    // Ramadan Mode
+    static const String ramadanMode = '/ramadan-mode';
+
+    // Pain Report
+    static const String painReport = '/athlete/pain-report';
+
+    // RPE Feedback
+    static const String rpeFeedback = '/athlete/rpe-feedback';
+
+    // Recovery Score
+    static const String recoveryScore = '/athlete/recovery-score';
+
+    // Meal Journal
+    static const String mealJournal = '/diet/meal-journal';
+
+    // Barcode Scan
+    static const String barcodeScan = '/diet/barcode-scan';
 }

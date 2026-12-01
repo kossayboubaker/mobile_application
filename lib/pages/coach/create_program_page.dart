@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../models/training_program.dart';
 import '../../providers/coach_program_provider.dart';
@@ -9,7 +9,7 @@ class CreateProgramPage extends StatefulWidget {
   const CreateProgramPage({super.key});
 
   @override
-  _CreateProgramPageState createState() => _CreateProgramPageState();
+  State<CreateProgramPage> createState() => _CreateProgramPageState();
 }
 
 class _CreateProgramPageState extends State<CreateProgramPage> {

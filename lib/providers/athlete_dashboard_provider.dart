@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/workout.dart';
 import '../models/meal.dart';
 import '../services/workout_service.dart';

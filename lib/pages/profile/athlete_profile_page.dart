@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/utilisateur.dart';
@@ -67,6 +67,7 @@ class AthleteProfilePage extends StatelessWidget {
   }
 
   void _logout(BuildContext context) {
+    Provider.of<AuthProvider>(context, listen: false).logout();
     Navigator.pushNamedAndRemoveUntil(
       context,
       '/login',
@@ -151,7 +152,7 @@ class AthleteProfilePage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: categoryColor.withOpacity(0.1),
+        color: categoryColor.withValues(alpha: 0.1),
         border: Border.all(color: categoryColor, width: 2),
         borderRadius: BorderRadius.circular(8),
       ),
@@ -265,7 +266,7 @@ class AthleteProfilePage extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.green.withOpacity(0.3),
+                  color: Colors.green.withValues(alpha: 0.3),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
@@ -337,7 +338,7 @@ class AthleteProfilePage extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
+                  color: Colors.grey.withValues(alpha: 0.1),
                   blurRadius: 8,
                 ),
               ],
@@ -361,7 +362,7 @@ class AthleteProfilePage extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.2),
+                        color: Colors.blue.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Text(
@@ -382,9 +383,9 @@ class AthleteProfilePage extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.withOpacity(0.3)),
+                      border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
                     ),
                     child: Center(
                       child: Text(
@@ -430,53 +431,71 @@ class AthleteProfilePage extends StatelessWidget {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.2),
+                  color: Colors.grey.withValues(alpha: 0.2),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
               ],
             ),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.fitness_center, color: Color(0xFF2E7D32)),
-                  title: const Text('Mes Entraînements'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => Navigator.pushNamed(context, '/workouts'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.bar_chart, color: Color(0xFF2E7D32)),
-                  title: const Text('Mes Statistiques'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => Navigator.pushNamed(context, '/performance/statistiques'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.info, color: Color(0xFF2E7D32)),
-                  title: const Text('À propos'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('À propos'),
-                        content: const Text('Sport Energy v1.0.0\n\nApplication de gestion d\'entraînement'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('OK'),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.fitness_center, color: Color(0xFF2E7D32)),
+                    title: const Text('Mes Entraînements'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.workouts),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.bar_chart, color: Color(0xFF2E7D32)),
+                    title: const Text('Mes Statistiques'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.performanceStats),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.info, color: Color(0xFF2E7D32)),
+                    title: const Text('À propos'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('À propos'),
+                          content: const Text('Sport Energy v1.0.0\n\nApplication de gestion d\'entraînement'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('OK'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.favorite, color: Color(0xFF2E7D32)),
+                    title: const Text('Score de récupération'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.recoveryScore),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.rate_review, color: Color(0xFF2E7D32)),
+                    title: const Text('Évaluer ma dernière séance'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.rpeFeedback),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 24),

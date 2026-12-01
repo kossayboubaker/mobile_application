@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 class Utilisateur {
   final String idUtilisateur;
   final String nom;
@@ -44,11 +46,7 @@ class Utilisateur {
       role: json['role'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       isActive: json['isActive'] == 1,
-      preferences: json['preferences'] != null
-          ? Map<String, dynamic>.from(json['preferences'] is String
-              ? {} // Handle string preferences
-              : json['preferences'] as Map)
-          : {},
+      preferences: _decodePreferences(json['preferences']),
       profileImage: json['profileImage'] as String?,
       bio: json['bio'] as String?,
       height: json['height'] != null ? (json['height'] as num).toDouble() : null,
@@ -56,6 +54,18 @@ class Utilisateur {
       age: json['age'] as int?,
       gender: json['gender'] as String?,
     );
+  }
+
+  static Map<String, dynamic> _decodePreferences(dynamic raw) {
+    if (raw == null) return {};
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    return {};
   }
 
   Map<String, dynamic> toJson() {
@@ -68,7 +78,7 @@ class Utilisateur {
       'role': role,
       'createdAt': createdAt.toIso8601String(),
       'isActive': isActive ? 1 : 0,
-      'preferences': preferences,
+      'preferences': jsonEncode(preferences),
       'profileImage': profileImage,
       'bio': bio,
       'height': height,

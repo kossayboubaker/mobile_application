@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'nutritionists_page.dart';
 
 class NutritionistDetailPage extends StatelessWidget {

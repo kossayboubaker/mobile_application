@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BodyMetricsPage extends StatefulWidget {
   const BodyMetricsPage({super.key});
@@ -28,6 +28,24 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              color: Colors.orange.withValues(alpha: 0.15),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "Données d'exemple — fonctionnalité complète à venir",
+                      style: TextStyle(fontSize: 12, color: Colors.orange),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             // Carte de synthèse
             Card(
               child: Padding(
@@ -72,7 +90,7 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                       leading: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2E7D32).withOpacity(0.1),
+                          color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(

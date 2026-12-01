@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../routes/app_routes.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/common/loading_indicator.dart';
 
@@ -48,30 +49,26 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
     try {
       await _adminService.updateSystemSettings(_settings);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Paramètres sauvegardés avec succès')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur lors de la sauvegarde: $e')),
       );
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   void _navigateToExerciseLibrary() {
-    // TODO: Navigate to existing exercise library with admin permissions
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Navigation vers la bibliothèque d\'exercices')),
-    );
+    Navigator.pushNamed(context, AppRoutes.exerciceLibrary);
   }
 
   void _navigateToKnowledgeBase() {
-    // TODO: Navigate to knowledge base management
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Navigation vers la base de connaissances')),
-    );
+    Navigator.pushNamed(context, AppRoutes.nutritionTips);
   }
 
   @override

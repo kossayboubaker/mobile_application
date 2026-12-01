@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart' hide ErrorWidget;
+import 'package:material_ui/material_ui.dart' hide ErrorWidget;
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/auth/auth_text_field.dart';
 import '../../widgets/common/loading_indicator.dart';
 import '../../widgets/common/error_widget.dart';
 import '../../constants/app_roles.dart';
-import '../../widgets/action_button.dart';
 import '../../routes/app_routes.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -98,6 +97,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
       password: _passwordController.text,
       role: _selectedRole!,
     );
+    if (!mounted) return;
     if (auth.errorMessage == null) {
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     }
@@ -119,7 +119,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                 colors: [
                   Theme.of(context).colorScheme.secondary,
                   Theme.of(context).colorScheme.primary,
-                  Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
                 ],
               ),
             ),
@@ -137,7 +137,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                   height: 180,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.1),
+                    color: Colors.white.withValues(alpha: 0.1),
                   ),
                 ),
               );
@@ -155,7 +155,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                   height: 140,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.08),
+                    color: Colors.white.withValues(alpha: 0.08),
                   ),
                 ),
               );
@@ -173,7 +173,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                   height: 90,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.12),
+                    color: Colors.white.withValues(alpha: 0.12),
                   ),
                 ),
               );
@@ -205,7 +205,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                 color: Colors.white,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
+                                    color: Colors.black.withValues(alpha: 0.1),
                                     blurRadius: 20,
                                     spreadRadius: 5,
                                   ),
@@ -228,7 +228,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                 borderRadius: BorderRadius.circular(24),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.15),
+                                    color: Colors.black.withValues(alpha: 0.15),
                                     blurRadius: 30,
                                     spreadRadius: 5,
                                     offset: const Offset(0, 10),
@@ -327,11 +327,11 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                               vertical: 16,
                                             ),
                                           ),
-                                          value: _selectedRole,
+                                          initialValue: _selectedRole,
                                           items: kPublicSignupRoles.map((role) {
                                             return DropdownMenuItem<String>(
                                               value: role,
-                                              child: Text(role),
+                                              child: Text(kRoleDisplayLabels[role] ?? role),
                                             );
                                           }).toList(),
                                           onChanged: (String? newValue) {
@@ -401,7 +401,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                               backgroundColor: Theme.of(context).colorScheme.primary,
                                               foregroundColor: Colors.white,
                                               elevation: 3,
-                                              shadowColor: Theme.of(context).colorScheme.primary.withOpacity(0.4),
+                                              shadowColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
                                               shape: RoundedRectangleBorder(
                                                 borderRadius: BorderRadius.circular(16),
                                               ),

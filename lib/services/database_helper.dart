@@ -1,4 +1,5 @@
-import 'package:sqflite/sqflite.dart';
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:bcrypt/bcrypt.dart';
@@ -17,16 +18,21 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
 
-    // Defensive: ensure program_assignments table exists even if the onUpgrade didn't run
-    // This helps when a user/device already has an older DB schema.
+    // Defensive: ensure program_assignments and nutrition tables exist
+    // even if onUpgrade didn't run on an older DB schema.
     await db.execute('''
       CREATE TABLE IF NOT EXISTS program_assignments(
         programId TEXT NOT NULL,
@@ -37,7 +43,29 @@ class DatabaseHelper {
         FOREIGN KEY (athleteId) REFERENCES users(idUtilisateur),
         FOREIGN KEY (programId) REFERENCES workouts(id)
       )
-    ''' );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS meals(
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        description TEXT,
+        calories INTEGER,
+        protein REAL,
+        carbs REAL,
+        fats REAL,
+        imageUrl TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS meal_assignments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        mealId TEXT,
+        athleteId TEXT,
+        assignedAt INTEGER
+      )
+    ''');
 
     return db;
   }
@@ -108,6 +136,14 @@ class DatabaseHelper {
     ''');
 
     await _createDefaultAdmin(db);
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -176,23 +212,32 @@ class DatabaseHelper {
       try {
         await db.execute('ALTER TABLE users ADD COLUMN height REAL');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
       try {
         await db.execute('ALTER TABLE users ADD COLUMN weight REAL');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
       try {
         await db.execute('ALTER TABLE users ADD COLUMN age INTEGER');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
       try {
         await db.execute('ALTER TABLE users ADD COLUMN gender TEXT');
       } catch (e) {
-        // Column already exists
+        debugPrint('[DB Migration] Column may already exist or error: $e');
       }
+    }
+
+    if (oldVersion < 5) {
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
     }
   }
 
@@ -350,6 +395,20 @@ class DatabaseHelper {
       debugPrint('Error fetching assigned athletes for program: $e');
       return [];
     }
+  }
+
+  // Pagination helpers
+
+  Future<List<Utilisateur>> getUsersPaginated({int page = 0, int pageSize = 20}) async {
+    final db = await database;
+    final maps = await db.query('users', limit: pageSize, offset: page * pageSize, orderBy: 'nom ASC');
+    return maps.map((e) => Utilisateur.fromJson(e)).toList();
+  }
+
+  Future<int> getUsersCount() async {
+    final db = await database;
+    final result = await db.rawQuery('SELECT COUNT(*) as count FROM users');
+    return result.first['count'] as int? ?? 0;
   }
 
   // IMC/BMI Methods

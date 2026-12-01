@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import '../models/workout.dart';
 import '../models/exercise.dart';
@@ -16,7 +16,6 @@ class AddEditWorkoutDialog extends StatefulWidget {
 class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
   final _formKey = GlobalKey<FormState>();
   final _workoutService = WorkoutService();
-  final _uuid = Uuid();
 
   late TextEditingController _nameController;
   late TextEditingController _descriptionController;
@@ -334,6 +333,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
           caloriesBurned: int.parse(_caloriesController.text),
           exercises: _exercises,
         );
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Programme créé avec succès')),
         );
@@ -349,6 +349,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
           caloriesBurned: int.parse(_caloriesController.text),
           exercises: _exercises,
         );
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Programme modifié avec succès')),
         );
@@ -356,6 +357,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
 
       Navigator.of(context).pop(true); // Return true to indicate success
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erreur: $e')),
       );

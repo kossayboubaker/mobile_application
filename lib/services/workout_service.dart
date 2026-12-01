@@ -138,20 +138,12 @@ class WorkoutService {
     return result > 0;
   }
 
-  /// Fetches all programs assigned to a specific athlete
+  /// Fetches all programs assigned to a specific athlete.
+  /// Uses a single batch query instead of one query per program (eliminates N+1).
   Future<List<Workout>> getProgramsForAthlete(String athleteId) async {
-    final dbHelper = DatabaseHelper();
-    final workoutDb = WorkoutDatabaseHelper();
-
-    final programIds = await dbHelper.getProgramIdsForAthlete(athleteId);
+    final programIds = await DatabaseHelper().getProgramIdsForAthlete(athleteId);
     if (programIds.isEmpty) return [];
-
-    final List<Workout> result = [];
-    for (var id in programIds) {
-      final w = await workoutDb.getWorkoutById(id);
-      if (w != null) result.add(w);
-    }
-    return result;
+    return _dbHelper.getWorkoutsByIds(programIds);
   }
 
   /// Gets today's workout for an athlete
@@ -165,8 +157,8 @@ class WorkoutService {
     final programs = await getProgramsForAthlete(athleteId);
     final int workouts = programs.length;
     final int calories = programs.fold(0, (sum, w) => sum + w.caloriesBurned);
-    // TODO: Calculate goal progress properly
-    final double goalProgress = 0.0;
+    const int weeklyWorkoutTarget = 5;
+    final double goalProgress = (workouts / weeklyWorkoutTarget).clamp(0.0, 1.0);
     return {
       'workouts': workouts,
       'calories': calories,

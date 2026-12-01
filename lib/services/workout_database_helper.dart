@@ -81,6 +81,10 @@ class WorkoutDatabaseHelper {
         FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
       )
     ''');
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -117,6 +121,10 @@ class WorkoutDatabaseHelper {
         FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
       )
     ''');
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
 
     // Create default workouts
     await _createDefaultWorkouts(db);
@@ -230,6 +238,33 @@ class WorkoutDatabaseHelper {
         totalDuration: workoutMap['totalDuration'],
         difficulty: workoutMap['difficulty'],
         caloriesBurned: workoutMap['caloriesBurned'],
+      ));
+    }
+    return workouts;
+  }
+
+  /// Fetches multiple workouts by their IDs in a single query, avoiding N+1.
+  Future<List<Workout>> getWorkoutsByIds(List<String> ids) async {
+    if (ids.isEmpty) return [];
+    final db = await database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final maps = await db.query(
+      'workouts',
+      where: 'id IN ($placeholders)',
+      whereArgs: ids,
+    );
+    final List<Workout> workouts = [];
+    for (final map in maps) {
+      final exercises = await getExercisesForWorkout(map['id'] as String);
+      workouts.add(Workout(
+        id: map['id'] as String,
+        name: map['name'] as String,
+        description: map['description'] as String,
+        imageUrl: map['imageUrl'] as String? ?? '',
+        exercises: exercises,
+        totalDuration: map['totalDuration'] as int,
+        difficulty: map['difficulty'] as String,
+        caloriesBurned: map['caloriesBurned'] as int,
       ));
     }
     return workouts;
@@ -361,6 +396,24 @@ class WorkoutDatabaseHelper {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<List<Workout>> getWorkoutsPaginated({int page = 0, int pageSize = 20}) async {
+    final db = await database;
+    final maps = await db.query('workouts', limit: pageSize, offset: page * pageSize, orderBy: 'name ASC');
+    return Future.wait(maps.map((m) async {
+      final exercises = await getExercisesForWorkout(m['id'] as String);
+      return Workout(
+        id: m['id'] as String,
+        name: m['name'] as String,
+        description: m['description'] as String,
+        imageUrl: m['imageUrl'] as String? ?? '',
+        exercises: exercises,
+        totalDuration: m['totalDuration'] as int,
+        difficulty: m['difficulty'] as String,
+        caloriesBurned: m['caloriesBurned'] as int,
+      );
+    }));
   }
 
   Future<void> close() async {

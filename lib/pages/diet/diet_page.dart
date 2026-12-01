@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DietPage extends StatelessWidget {
   const DietPage({super.key});
@@ -44,7 +44,7 @@ class DietPage extends StatelessWidget {
                     'Suivez votre alimentation et restez en forme',
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
                 ],
@@ -86,6 +86,27 @@ class DietPage extends StatelessWidget {
                     Icons.local_fire_department,
                     const Color(0xFFFF9800),
                         () => Navigator.pushNamed(context, '/calories'),
+                  ),
+                  _buildFeatureCard(
+                    context,
+                    'Mode Ramadan',
+                    Icons.nightlight_round,
+                    const Color(0xFF2E7D32),
+                        () => Navigator.pushNamed(context, '/ramadan-mode'),
+                  ),
+                  _buildFeatureCard(
+                    context,
+                    'Mon journal 📓',
+                    Icons.menu_book,
+                    const Color(0xFF795548),
+                        () => Navigator.pushNamed(context, '/diet/meal-journal'),
+                  ),
+                  _buildFeatureCard(
+                    context,
+                    'Scan produit 🔍',
+                    Icons.qr_code_scanner,
+                    const Color(0xFF607D8B),
+                        () => Navigator.pushNamed(context, '/diet/barcode-scan'),
                   ),
                 ],
               ),

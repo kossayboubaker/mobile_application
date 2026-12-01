@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/database_helper.dart';
 import '../../models/utilisateur.dart';
 import '../../services/nutrition_service.dart';
@@ -26,7 +26,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
   Future<void> _loadAthletes() async {
     setState(() => isLoading = true);
     final users = await _db.getAllUsers();
-    final onlyAthletes = users.where((u) => (u.role?.toLowerCase().contains('athlete') ?? false)).toList();
+    final onlyAthletes = users.where((u) => u.role.toLowerCase().contains('athlete')).toList();
     setState(() {
       athletes = onlyAthletes;
       isLoading = false;
@@ -57,6 +57,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
   Future<void> _showAssignDialog(String athleteId, String athleteName) async {
     final meals = await _nutritionService.getAllMeals();
     String? selectedMealId;
+    if (!mounted) return;
 
     await showDialog<bool>(
       context: context,
@@ -71,32 +72,33 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                   const SizedBox(height: 12),
                   const Text('Aucun plat disponible'),
                 ]))
-                : ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: meals.length,
-                    itemBuilder: (ctx, idx) {
-                      final m = meals[idx];
-                      final isSelected = selectedMealId == m.id;
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: isSelected ? const Color(0xFF4CAF50) : Colors.grey[300]!, width: isSelected ? 2 : 1),
-                          borderRadius: BorderRadius.circular(8),
-                          color: isSelected ? const Color(0xFF4CAF50).withOpacity(0.1) : Colors.white,
-                        ),
-                        child: InkWell(
-                          onTap: () => setDialogState(() => selectedMealId = m.id),
-                          borderRadius: BorderRadius.circular(8),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Radio<String>(
-                                  value: m.id,
-                                  groupValue: selectedMealId,
-                                  onChanged: (v) => setDialogState(() => selectedMealId = v),
-                                  activeColor: const Color(0xFF4CAF50),
-                                ),
+                : RadioGroup<String>(
+                    groupValue: selectedMealId,
+                    onChanged: (v) => setDialogState(() => selectedMealId = v),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: meals.length,
+                      itemBuilder: (ctx, idx) {
+                        final m = meals[idx];
+                        final isSelected = selectedMealId == m.id;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: isSelected ? const Color(0xFF4CAF50) : Colors.grey[300]!, width: isSelected ? 2 : 1),
+                            borderRadius: BorderRadius.circular(8),
+                            color: isSelected ? const Color(0xFF4CAF50).withValues(alpha: 0.1) : Colors.white,
+                          ),
+                          child: InkWell(
+                            onTap: () => setDialogState(() => selectedMealId = m.id),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  Radio<String>(
+                                    value: m.id,
+                                    activeColor: const Color(0xFF4CAF50),
+                                  ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
@@ -108,7 +110,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                                         children: [
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(color: Colors.orange.withOpacity(0.2), borderRadius: BorderRadius.circular(4)),
+                                            decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
                                             child: Text('${m.calories} kcal', style: const TextStyle(fontSize: 11, color: Colors.orange, fontWeight: FontWeight.bold)),
                                           ),
                                           const SizedBox(width: 6),
@@ -125,6 +127,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                       );
                     },
                   ),
+                ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
@@ -203,7 +206,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                                 leading: Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: imcColor.withOpacity(0.2),
+                                    color: imcColor.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(Icons.person, color: imcColor, size: 24),
@@ -218,7 +221,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                           decoration: BoxDecoration(
-                                            color: imcColor.withOpacity(0.2),
+                                            color: imcColor.withValues(alpha: 0.2),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(

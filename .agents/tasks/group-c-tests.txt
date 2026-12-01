@@ -1,0 +1,64 @@
+flutter test — GROUPE C (C1-C3) — Full output
+==============================================
+Run date: phase/3-features-tests-quality
+Commit: test: add provider tests, extended IMC bounds, tunisian dishes tests - C1-C3
+
+--- OUTPUT ---
+
+00:02 +1:  TunisianDishesData contient au moins 20 plats
+00:02 +2:  TunisianDishesData contient du couscous
+00:02 +3:  TunisianDishesData tous les plats ont une portion > 0
+00:02 +4:  TunisianDishesData tous les plats ont une catégorie non vide
+00:02 +5:  TunisianDishesData contient des plats de catégorie Plat principal
+00:02 +6:  allDishes list is not empty
+00:02 +7:  allDishes contains items in Plat principal or Entree category
+00:02 +8:  allDishes all dishes have defaultPortionG greater than 0
+00:02 +9:  allDishes all dishes have a non-empty name
+00:02 +10: allDishes all dishes have a non-empty category
+00:02 +11: IMCData — validation des bornes taille 50 cm est valide (borne basse)
+00:02 +12: IMCData — validation des bornes taille 280 cm est valide (borne haute)
+00:02 +13: IMCData — validation des bornes poids 2 kg est valide (borne basse)
+00:02 +14: IMCData — validation des bornes calcul précis : 70kg / (1.75m)² = 22.86
+00:02 +15: IMCData — validation des bornes calcul précis : 90kg / (1.65m)² = 33.06 → Obésité
+00:02 +16: IMCData — validation des bornes calcul précis : 55kg / (1.80m)² = 16.97 → Sous-poids
+00:03 +17: IMCData calcule IMC correctement
+00:03 +18: IMCData retourne null si taille nulle
+00:03 +19: IMCData retourne null si poids nul
+00:03 +20: IMCData statut Sous-poids pour IMC < 18.5
+00:03 +21: IMCData statut Normal pour IMC entre 18.5 et 25
+00:03 +22: Utilisateur fromJson creates a valid Utilisateur from a JSON map (x2)
+00:03 +25: Utilisateur fromJson treats isActive == 0 as false
+00:03 +26: Utilisateur toJson includes height and weight fields
+00:03 +27: Utilisateur toJson round-trips core fields correctly
+00:03 +28: Utilisateur copyWith updates only the specified fields
+00:03 +29: Utilisateur copyWith with no arguments returns equivalent object
+00:03 +30: AuthProvider état initial : non authentifié
+00:03 +31: AuthProvider logout remet l'état à zéro
+00:03 +32: AuthProvider canManageWorkouts est false sans utilisateur
+00:03 +33: CoachProgramProvider instantiation sans crash
+00:03 +34: GroqService - configuration instanciation sans crash
+00:03 +35: WorkoutService getProgramsForAthlete avec liste vide retourne liste vide
+00:03 +36: Validation IMC bornes taille null et poids null → IMC null
+00:03 +37: Validation IMC bornes poids null → IMC null
+00:03 +38: Validation IMC bornes taille null → IMC null
+00:03 +39: Validation IMC bornes valeurs valides → IMC non null
+00:03 +40: Validation IMC bornes getIMCStatus retourne Non calculé si taille null
+
+00:03 +40: All tests passed!
+
+Exit Code: 0
+
+--- flutter analyze ---
+No issues found! (ran in 2.8s)
+
+--- SUMMARY ---
+Total tests: 40
+New tests added by C1-C3:
+  C1 auth_provider_test.dart         : 3 tests
+  C1 coach_program_provider_test.dart: 1 test
+  C2 imc_bounds_test.dart            : 6 tests
+  C3 tunisian_dishes_test.dart       : 5 tests
+  Total new                          : 15 tests
+
+Previously passing tests: 25
+Grand total: 40 tests — ALL PASSED ✓

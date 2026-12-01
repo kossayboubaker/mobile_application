@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
@@ -89,6 +89,13 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     return 'Je ne suis pas sûr de comprendre. Je peux vous aider avec le fitness, la nutrition et la motivation !';
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _scrollToBottom() {
@@ -243,7 +250,7 @@ class _ChatPageState extends State<ChatPage> {
                 BoxShadow(
                   offset: const Offset(0, -2),
                   blurRadius: 4,
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                 ),
               ],
             ),

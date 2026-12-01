@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../data/dishes_data.dart';
 import '../../services/groq_service.dart';
 
@@ -10,15 +10,41 @@ class CaloriesCalculatorPage extends StatefulWidget {
 }
 
 class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
-  final List<String> selectedDishes = [];
+  /// Each entry: {'name': String, 'portionG': double}
+  final List<Map<String, dynamic>> selectedDishes = [];
   bool isLoading = false;
   String? result;
   final GroqService _groqService = GroqService();
   String searchQuery = '';
 
+  bool _isDishSelected(String name) =>
+      selectedDishes.any((d) => d['name'] == name);
+
+  void _toggleDish(Dish dish) {
+    setState(() {
+      if (_isDishSelected(dish.name)) {
+        selectedDishes.removeWhere((d) => d['name'] == dish.name);
+      } else {
+        selectedDishes.add({
+          'name': dish.name,
+          'portionG': dish.defaultPortionG,
+        });
+      }
+    });
+  }
+
+  void _updatePortion(String dishName, double portionG) {
+    setState(() {
+      final idx = selectedDishes.indexWhere((d) => d['name'] == dishName);
+      if (idx != -1) {
+        selectedDishes[idx] = {'name': dishName, 'portionG': portionG};
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filteredDishes = commonDishes
+    final filteredDishes = allDishes
         .where((dish) =>
             dish.name.toLowerCase().contains(searchQuery.toLowerCase()) ||
             dish.description.toLowerCase().contains(searchQuery.toLowerCase()))
@@ -45,7 +71,7 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       blurRadius: 8,
                     ),
                   ],
@@ -83,18 +109,10 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
                 itemCount: filteredDishes.length,
                 itemBuilder: (context, index) {
                   final dish = filteredDishes[index];
-                  final isSelected = selectedDishes.contains(dish.name);
+                  final isSelected = _isDishSelected(dish.name);
 
                   return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        if (isSelected) {
-                          selectedDishes.remove(dish.name);
-                        } else {
-                          selectedDishes.add(dish.name);
-                        }
-                      });
-                    },
+                    onTap: () => _toggleDish(dish),
                     child: Container(
                       decoration: BoxDecoration(
                         color: isSelected
@@ -104,12 +122,12 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
                         border: Border.all(
                           color: isSelected
                               ? const Color(0xFF2E7D32)
-                              : Colors.grey.withOpacity(0.2),
+                              : Colors.grey.withValues(alpha: 0.2),
                           width: 2,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.grey.withOpacity(0.1),
+                            color: Colors.grey.withValues(alpha: 0.1),
                             blurRadius: 8,
                           ),
                         ],
@@ -151,11 +169,11 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
               ),
               const SizedBox(height: 24),
 
-              // Selected Dishes Summary
+              // Selected Dishes Summary with Portion Sliders
               if (selectedDishes.isNotEmpty) ...[
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.1),
+                    color: Colors.blue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.blue, width: 1),
                   ),
@@ -171,48 +189,61 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
                           color: Colors.blue,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: selectedDishes
-                            .map((dish) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
+                      const SizedBox(height: 12),
+                      ...selectedDishes.map((d) {
+                        final name = d['name'] as String;
+                        final portionG = (d['portionG'] as num).toDouble();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    name,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                  decoration: BoxDecoration(
+                                ),
+                                Text(
+                                  '${portionG.toStringAsFixed(0)} g',
+                                  style: const TextStyle(
+                                    fontSize: 13,
                                     color: Colors.blue,
-                                    borderRadius: BorderRadius.circular(20),
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        dish,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            selectedDishes.remove(dish);
-                                          });
-                                        },
-                                        child: const Icon(
-                                          Icons.close,
-                                          color: Colors.white,
-                                          size: 16,
-                                        ),
-                                      ),
-                                    ],
+                                ),
+                                const SizedBox(width: 4),
+                                GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      selectedDishes
+                                          .removeWhere((e) => e['name'] == name);
+                                    });
+                                  },
+                                  child: const Icon(
+                                    Icons.close,
+                                    color: Colors.blue,
+                                    size: 18,
                                   ),
-                                ))
-                            .toList(),
-                      ),
+                                ),
+                              ],
+                            ),
+                            Slider(
+                              value: portionG,
+                              min: 50,
+                              max: 500,
+                              divisions: 90,
+                              activeColor: const Color(0xFF2E7D32),
+                              label: '${portionG.toStringAsFixed(0)} g',
+                              onChanged: (val) => _updatePortion(name, val),
+                            ),
+                            const Divider(height: 8),
+                          ],
+                        );
+                      }),
                     ],
                   ),
                 ),
@@ -256,7 +287,7 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
               if (result != null) ...[
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
+                    color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.green, width: 2),
                   ),

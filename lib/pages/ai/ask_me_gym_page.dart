@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/groq_service.dart';
 
 class AskMeGymPage extends StatefulWidget {
@@ -53,7 +53,7 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF1565C0).withOpacity(0.8),
+                      const Color(0xFF1565C0).withValues(alpha: 0.8),
                       const Color(0xFF0D47A1),
                     ],
                   ),
@@ -84,7 +84,7 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
                           Text(
                             'Posez vos questions sur la gym, l\'entraînement et la santé',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
+                              color: Colors.white.withValues(alpha: 0.9),
                               fontSize: 13,
                             ),
                           ),
@@ -156,7 +156,7 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       blurRadius: 8,
                     ),
                   ],
@@ -215,7 +215,7 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
               if (answer != null) ...[
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.05),
+                    color: Colors.blue.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: const Color(0xFF1565C0),
@@ -338,11 +338,11 @@ class _SuggestionChip extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: const Color(0xFF1565C0).withOpacity(0.3),
+              color: const Color(0xFF1565C0).withValues(alpha: 0.3),
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
+                color: Colors.grey.withValues(alpha: 0.1),
                 blurRadius: 4,
               ),
             ],

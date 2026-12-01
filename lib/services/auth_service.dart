@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:uuid/uuid.dart';
 import 'package:bcrypt/bcrypt.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
-import '../constants/app_roles.dart';
 
 import '../models/utilisateur.dart';
 import 'database_helper.dart';
@@ -13,14 +12,16 @@ class AuthService {
   AuthService._internal();
 
   final DatabaseHelper _dbHelper = DatabaseHelper();
-  final Map<String, String> _passwordResetTokens = {};
 
   Utilisateur? _currentUser;
   String? _token;
   DateTime? _expiryTime;
   Timer? _authTimer;
 
-  static const _jwtSecret = 'superSecretKey';
+  static const String _jwtSecret = String.fromEnvironment(
+    'JWT_SECRET',
+    defaultValue: 'dev-secret-change-in-production',
+  );
 
   Utilisateur? get currentUser => _currentUser;
   String? get token => _token;
@@ -90,6 +91,10 @@ class AuthService {
       _authTimer!.cancel();
       _authTimer = null;
     }
+  }
+
+  void updateCurrentUser(Utilisateur user) {
+    _currentUser = user;
   }
 
   void _generateToken(Utilisateur user) {

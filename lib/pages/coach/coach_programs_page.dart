@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/coach_program_provider.dart';
 import '../../routes/app_routes.dart';
@@ -32,7 +32,7 @@ class CoachProgramsPage extends StatelessWidget {
                     title: Text(program.name),
                     subtitle: Text('Goal: ${program.goal}'),
                     trailing: PopupMenuButton<String>(
-                      onSelected: (action) {
+                      onSelected: (action) async {
                         switch (action) {
                           case 'assign':
                             Navigator.pushNamed(
@@ -42,17 +42,52 @@ class CoachProgramsPage extends StatelessWidget {
                             );
                             break;
                           case 'edit':
-                            Navigator.pushNamed(
+                            await Navigator.pushNamed(
                               context,
                               AppRoutes.createProgram,
                               arguments: program,
                             );
+                            if (context.mounted) {
+                              await provider.loadPrograms();
+                            }
                             break;
                           case 'duplicate':
-                            // TODO: Implement duplication logic
+                            await provider.duplicateProgram(program);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Programme "${program.name}" dupliqué')),
+                              );
+                            }
                             break;
                           case 'delete':
-                            // TODO: Implement deletion
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (dlgCtx) => AlertDialog(
+                                title: const Text('Supprimer le programme'),
+                                content: Text('Supprimer "${program.name}" ?'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(dlgCtx, false),
+                                    child: const Text('Annuler'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(dlgCtx, true),
+                                    child: const Text(
+                                      'Supprimer',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await provider.deleteProgram(program.id);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Programme supprimé')),
+                                );
+                              }
+                            }
                             break;
                         }
                       },

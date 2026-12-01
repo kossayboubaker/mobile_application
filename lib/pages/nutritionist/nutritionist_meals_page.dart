@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../services/nutrition_service.dart';
 import '../../models/meal.dart';
 import 'package:uuid/uuid.dart';
@@ -181,7 +181,7 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
                                 leading: Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: _getCalorieColor(m.calories).withOpacity(0.2),
+                                    color: _getCalorieColor(m.calories).withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(Icons.restaurant_menu, color: _getCalorieColor(m.calories), size: 24),
@@ -198,7 +198,7 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                           decoration: BoxDecoration(
-                                            color: _getCalorieColor(m.calories).withOpacity(0.3),
+                                            color: _getCalorieColor(m.calories).withValues(alpha: 0.3),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(

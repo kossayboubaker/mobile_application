@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/utilisateur.dart';
 import '../services/auth_service.dart';
+import '../services/database_helper.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
@@ -78,10 +79,16 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> refreshUser() async {
     try {
-      _user = _authService.currentUser;
+      if (_user == null) return;
+      final updated = await DatabaseHelper().getUserByEmail(_user!.email);
+      if (updated != null) {
+        _user = updated;
+        _authService.updateCurrentUser(updated);
+      }
       notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
+      notifyListeners();
     }
   }
 
