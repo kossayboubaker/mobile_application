@@ -1,0 +1,38 @@
+Phase 5 (Mode hors ligne) & Phase 7 (Prototype 3D) — Summary
+=============================================================
+
+Tests passing: 46 / 46
+flutter analyze: No issues found (0 errors, 0 warnings, 0 infos)
+
+Commits made on branch phase/5-offline-phase7-3d
+-------------------------------------------------
+fc230d9 feat(offline): add connectivity detection service - A
+179ceda feat(offline): add connectivity banner in main athlete pages - B
+e3b8cab feat(offline): add offline queue service for AI requests - C
+481c388 feat(offline): queue AI requests when offline in GroqService - D
+8f9eaa6 feat(offline): add sync service to process offline queue on reconnect - E
+86ba299 test: add connectivity and offline queue tests - F
+d09431c feat(3d): add model_viewer_plus dependency - G
+588f033 feat(3d): add reusable Model3DViewer widget with fallback - H
+5974d80 feat(3d): add muscle map prototype page with model_viewer_plus - I
+101e548 test: add Model3DViewer widget test - J
+dcf27fc docs: Phase 5 and 7 report (this step — includes analyzer fixes)
+
+Issues encountered and resolved
+--------------------------------
+1. Analyzer error: local variable `_channel` with leading underscore in
+   test/services/connectivity_test.dart — renamed to `channel`.
+
+2. Analyzer error: `package:flutter/material.dart` flagged as deprecated
+   (project uses `package:material_ui/material_ui.dart`) in both
+   test/widgets/model_3d_viewer_test.dart and
+   lib/widgets/common/model_3d_viewer.dart — replaced with material_ui import.
+   The `// ignore: deprecated_member_use` comment in model_3d_viewer.dart was
+   also removed as it is no longer needed.
+
+3. Analyzer error: `webview_flutter_platform_interface` used in
+   test/widgets/model_3d_viewer_test.dart but not declared as a dependency —
+   added to dev_dependencies in pubspec.yaml at ^2.15.1 (matches the
+   transitive version already resolved by model_viewer_plus).
+
+All three issues were fixed before the final commit.

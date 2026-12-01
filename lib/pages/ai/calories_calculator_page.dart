@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/dishes_data.dart';
 import '../../services/groq_service.dart';
+import '../../widgets/common/connectivity_banner.dart';
 
 class CaloriesCalculatorPage extends StatefulWidget {
   const CaloriesCalculatorPage({super.key});
@@ -64,6 +65,7 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const ConnectivityBanner(),
               // Search Bar
               Container(
                 decoration: BoxDecoration(

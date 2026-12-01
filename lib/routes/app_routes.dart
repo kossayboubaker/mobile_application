@@ -90,4 +90,7 @@ class AppRoutes {
 
     // Barcode Scan
     static const String barcodeScan = '/diet/barcode-scan';
+
+    // Muscle Map 3D (CDC §9 prototype)
+    static const String muscleMap = '/athlete/muscle-map';
 }

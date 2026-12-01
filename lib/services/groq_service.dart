@@ -2,6 +2,9 @@ import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+import 'connectivity_service.dart';
+import 'offline_queue_service.dart';
 
 class GroqService {
   static const String _apiKey = String.fromEnvironment('GROQ_API_KEY');
@@ -9,6 +12,17 @@ class GroqService {
   static const String _model = 'llama-3.3-70b-versatile';
 
   Future<String> calculateCalories(List<Map<String, dynamic>> dishesWithPortions) async {
+    if (!ConnectivityService().isOnline) {
+      final entry = OfflineQueueEntry(
+        id: const Uuid().v4(),
+        type: 'calories',
+        payload: jsonEncode({'dishes': dishesWithPortions}),
+        createdAt: DateTime.now(),
+      );
+      await OfflineQueueService().enqueue(entry);
+      return 'Vous êtes hors ligne. Votre calcul a été mis en file d\'attente et sera traité dès la connexion rétablie.';
+    }
+
     if (_apiKey.isEmpty) {
       return 'Service IA non configuré. Veuillez contacter l\'administrateur.';
     }
@@ -87,6 +101,17 @@ Réponds uniquement avec le JSON, sans texte avant ni après.''';
   }
 
   Future<String> askGymQuestion(String question) async {
+    if (!ConnectivityService().isOnline) {
+      final entry = OfflineQueueEntry(
+        id: const Uuid().v4(),
+        type: 'ask_gym',
+        payload: jsonEncode({'question': question}),
+        createdAt: DateTime.now(),
+      );
+      await OfflineQueueService().enqueue(entry);
+      return 'Vous êtes hors ligne. Votre question a été mise en file d\'attente et sera traitée dès la connexion rétablie.';
+    }
+
     if (_apiKey.isEmpty) {
       return 'Service IA non configuré. Veuillez contacter l\'administrateur.';
     }
