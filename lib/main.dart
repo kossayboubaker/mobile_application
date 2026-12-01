@@ -86,6 +86,7 @@ import 'pages/nutritionist/nutritionist_meals_page.dart';
 import 'pages/nutritionist/nutritionist_athletes_page.dart';
 // 3D Muscle Map
 import 'pages/athlete/muscle_map_page.dart';
+import 'pages/admin/admin_backend_status_page.dart';
 import 'routes/app_routes.dart';
 
 void main() async {
@@ -243,6 +244,7 @@ class MyApp extends StatelessWidget {
           '/nutritionist/athletes': (context) => const NutritionistAthletesPage(),
           // 3D Muscle Map (CDC §9 prototype)
           AppRoutes.muscleMap: (context) => const MuscleMapPage(),
+          AppRoutes.adminBackendStatus: (context) => const AdminBackendStatusPage(),
       },
       debugShowCheckedModeBanner: false,
     );

@@ -12,6 +12,7 @@ class AppRoutes {
   static const String adminTeamManagement = '/admin/teams';
   static const String adminAuditLogs = '/admin/audit';
   static const String adminSettings = '/admin/settings';
+  static const String adminBackendStatus = '/admin/backend-status';
 
   // Coach routes
   static const String coachPrograms = '/coach/programs';
