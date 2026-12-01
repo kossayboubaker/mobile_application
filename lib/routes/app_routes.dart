@@ -78,4 +78,16 @@ class AppRoutes {
 
     // Pain Report
     static const String painReport = '/athlete/pain-report';
+
+    // RPE Feedback
+    static const String rpeFeedback = '/athlete/rpe-feedback';
+
+    // Recovery Score
+    static const String recoveryScore = '/athlete/recovery-score';
+
+    // Meal Journal
+    static const String mealJournal = '/diet/meal-journal';
+
+    // Barcode Scan
+    static const String barcodeScan = '/diet/barcode-scan';
 }

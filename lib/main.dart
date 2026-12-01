@@ -71,6 +71,11 @@ import 'pages/ai/ask_me_gym_page.dart';
 import 'pages/athlete/active_session_page.dart';
 import 'pages/athlete/workout_summary_page.dart';
 import 'pages/athlete/pain_report_page.dart';
+import 'pages/athlete/rpe_feedback_page.dart';
+import 'pages/athlete/recovery_score_page.dart';
+// Diet extra pages
+import 'pages/diet/meal_journal_page.dart';
+import 'pages/diet/barcode_scan_page.dart';
 import 'models/workout.dart';
 // Nutritionist pages
 import 'pages/nutritionist/nutritionist_dashboard_page.dart';
@@ -159,6 +164,8 @@ class MyApp extends StatelessWidget {
         '/nutrition-tips': (context) => const NutritionTipsPage(),
         '/water-tracker': (context) => const WaterTrackerPage(),
         '/calories': (context) => const CaloriesPage(),
+        '/diet/meal-journal': (context) => const MealJournalPage(),
+        '/diet/barcode-scan': (context) => const BarcodeScanPage(),
 
         // === PROGRESS & STATISTIQUES ===
         '/progress': (context) => const ProgressPage(),
@@ -215,6 +222,10 @@ class MyApp extends StatelessWidget {
           '/ramadan-mode': (context) => const RamadanModePage(),
           // Pain Report
           '/athlete/pain-report': (context) => const PainReportPage(),
+          // RPE Feedback
+          '/athlete/rpe-feedback': (context) => const RpeFeedbackPage(),
+          // Recovery Score
+          '/athlete/recovery-score': (context) => const RecoveryScorePage(),
           // Nutritionist routes
           '/nutritionist/dashboard': (context) => const NutritionistDashboardPage(),
           '/nutritionist/meals': (context) => const NutritionistMealsPage(),
