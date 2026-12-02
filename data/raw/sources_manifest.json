@@ -1,0 +1,55 @@
+{
+  "generated_at": "2026-12-02T00:44:38.478426+00:00",
+  "sources": [
+    {
+      "id": "free_exercise_db",
+      "filename": "free_exercise_db.json",
+      "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json",
+      "license": "Unlicense (Public Domain)",
+      "commercial_use": "Yes - unrestricted public domain",
+      "purpose": "Exercise catalog (names, muscles, equipment, instructions, images)",
+      "sha256": "5bb747e3fc658f095a60dcbf6d53c96627acdcc6ffb6fffde86f7e26995d40bf",
+      "bytes": 1005327
+    },
+    {
+      "id": "wger_licenses",
+      "filename": "wger_licenses.json",
+      "url": "https://wger.de/api/v2/license/",
+      "license": "Public API metadata",
+      "commercial_use": "Metadata lookup for wger media licenses",
+      "purpose": "License taxonomy for wger exercises and videos",
+      "sha256": "5c0f35f4f321c53a6865f1e8052b001ac051c73d29266102192a51434ec16bdf",
+      "bytes": 761
+    },
+    {
+      "id": "ciqual_2025_xlsx",
+      "filename": "ciqual_2025.xlsx",
+      "url": "https://entrepot.recherche.data.gouv.fr/api/access/datafile/666260",
+      "license": "Etalab Licence Ouverte 2.0 (etalab-2.0)",
+      "commercial_use": "Yes - attribution to ANSES Table CIQUAL 2025 required",
+      "purpose": "Official French nutritional composition database (3,484 foods)",
+      "sha256": "5555c572fa3735991298d832d0427788fa69a11b4fd20a5d580d58942369fbb0",
+      "bytes": 1541998
+    },
+    {
+      "id": "wger_videos",
+      "filename": "wger_videos_all.json",
+      "url": "https://wger.de/api/v2/video/?limit=100",
+      "license": "CC-BY-SA 4.0 (per-video author attribution)",
+      "commercial_use": "Permitted with attribution and ShareAlike for derivative works",
+      "purpose": "Exercise demonstration MP4 videos (1080p H.264)",
+      "sha256": "66196b2aa5579473d88b422cbfdd2bdc67a9f63c29a3ed0d1e8a029386e83ad2",
+      "bytes": 121964
+    },
+    {
+      "id": "wger_exerciseinfo",
+      "filename": "wger_exerciseinfo.json",
+      "url": "https://wger.de/api/v2/exerciseinfo/?limit=100",
+      "license": "CC-BY-SA 3.0 / CC-BY-SA 4.0 (per-item license_author)",
+      "commercial_use": "Permitted with attribution and ShareAlike for derivative works",
+      "purpose": "Multilingual exercise translations (FR/EN) & muscle associations",
+      "sha256": "5ed61539d13ac697083d5ca01e9b5bdb02c84e5d144f43e7c37f6ce6ed398498",
+      "bytes": 7307650
+    }
+  ]
+}

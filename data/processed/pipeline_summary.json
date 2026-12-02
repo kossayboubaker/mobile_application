@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-02T00:45:38.438597+00:00",
+  "exercises": {
+    "total_exercises": 961,
+    "with_verified_video": 92,
+    "cv_annotated": 64,
+    "duplicates_removed": 0
+  },
+  "splits": {
+    "total": 961,
+    "train": 670,
+    "val": 145,
+    "test": 146
+  },
+  "nutrition": {
+    "ciqual_2025": 3484,
+    "sport_energy_curated": 70,
+    "curated_duplicates_removed": 0
+  },
+  "anatomy_groups": 15,
+  "category_distribution": {
+    "strength": 678,
+    "mobility": 123,
+    "plyometrics": 61,
+    "cardio": 14,
+    "legs": 20,
+    "chest": 15,
+    "back": 17,
+    "shoulders": 15,
+    "arms": 18
+  },
+  "difficulty_distribution": {
+    "debutant": 525,
+    "intermediaire": 379,
+    "avance": 57
+  },
+  "sha256": {
+    "exercise_catalog.json": "d303dc7cd577b92dbfacce8f3f698291e072d5cdb5f1e6fa558e41b3cc3edf5d",
+    "nutrition_catalog.json": "d544c3e82bff3f2e2f34948e5e8e98810e6d2567790ab7347284cf0b222d6d70",
+    "anatomy_muscles.json": "cf9d6f2a6cc7a6e3740502f0f354422bfcc4d6348569c20ca4199357730c68d2",
+    "cv_exercise_specs.json": "1b04da45d1ea616e892e135b0ee3b3bc77840b28b035bea800880229d2dd1fe5",
+    "exercise_splits.json": "3049636c0d40bc0d967301fb544d050a0e867822bfed3d6d3f0acfce1a4ae3fb"
+  }
+}
