@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class MealJournalPage extends StatelessWidget {
   const MealJournalPage({super.key});
@@ -38,12 +39,9 @@ class MealJournalPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Journal nutritionnel'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

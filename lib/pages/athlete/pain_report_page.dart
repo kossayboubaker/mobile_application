@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class PainReportPage extends StatefulWidget {
   const PainReportPage({super.key});
@@ -8,7 +9,7 @@ class PainReportPage extends StatefulWidget {
 }
 
 class _PainReportPageState extends State<PainReportPage> {
-  static const Color _primary = Color(0xFF2E7D32);
+  static const Color _primary = SportEnergyColors.lime;
 
   String? _selectedZone;
   double _painLevel = 1;
@@ -227,7 +228,7 @@ class _PainReportPageState extends State<PainReportPage> {
                       labelStyle: TextStyle(
                         color: _selectedZone == zone
                             ? _primary
-                            : Colors.black87,
+                            : SportEnergyColors.textPrimary,
                         fontWeight: _selectedZone == zone
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -302,7 +303,7 @@ class _PainReportPageState extends State<PainReportPage> {
                       labelStyle: TextStyle(
                         color: _selectedType == type
                             ? _primary
-                            : Colors.black87,
+                            : SportEnergyColors.textPrimary,
                         fontWeight: _selectedType == type
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -339,7 +340,7 @@ class _PainReportPageState extends State<PainReportPage> {
                       labelStyle: TextStyle(
                         color: _selectedDuration == dur
                             ? _primary
-                            : Colors.black87,
+                            : SportEnergyColors.textPrimary,
                         fontWeight: _selectedDuration == dur
                             ? FontWeight.bold
                             : FontWeight.normal,

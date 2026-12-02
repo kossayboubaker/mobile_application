@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import '../../models/exercise.dart';
 import '../../services/exercise_data.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
+import '../../widgets/common/sport_image.dart';
 
 class ExerciceDetailPage extends StatelessWidget {
   final String exerciceId;
@@ -26,41 +30,117 @@ class ExerciceDetailPage extends StatelessWidget {
             ));
 
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: Text(exercise.name),
-        backgroundColor: const Color(0xFF2E7D32),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (exercise.imageUrl.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.network(exercise.imageUrl),
-              ),
-            const SizedBox(height: 16),
-            Text(
-              exercise.description,
-              style: const TextStyle(fontSize: 16),
+            SportImage(
+              imageUrl: exercise.imageUrl,
+              height: 190,
+              width: double.infinity,
+              borderRadius: BorderRadius.circular(18),
+              iconSize: 56,
             ),
             const SizedBox(height: 16),
-            Text('Difficulté : ${exercise.difficulty}'),
-            Text('Durée : ${exercise.duration} s'),
-            Text('Répétitions : ${exercise.repetitions}'),
-            Text('Séries : ${exercise.sets}'),
+            SportEnergyCard(
+              elevated: true,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (exercise.category.isNotEmpty) ...[
+                    StatusBadge(
+                      label: exercise.category,
+                      icon: Icons.category_outlined,
+                      color: SportEnergyColors.lime,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Text(
+                    exercise.description.isNotEmpty
+                        ? exercise.description
+                        : 'Description non disponible.',
+                    style: SportEnergyTextStyles.body,
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      StatusBadge(
+                        icon: Icons.signal_cellular_alt,
+                        label: exercise.difficulty.isNotEmpty ? exercise.difficulty : 'N/A',
+                        color: SportEnergyColors.difficultyColor(exercise.difficulty),
+                      ),
+                      StatusBadge(
+                        icon: Icons.timer_outlined,
+                        label: '${exercise.duration} s',
+                        color: SportEnergyColors.lime,
+                      ),
+                      StatusBadge(
+                        icon: Icons.repeat,
+                        label: '${exercise.repetitions} rép',
+                        color: SportEnergyColors.info,
+                      ),
+                      StatusBadge(
+                        icon: Icons.fitness_center,
+                        label: '${exercise.sets} séries',
+                        color: SportEnergyColors.warning,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 20),
-            const Text(
-              'Instructions',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            const SectionHeader(title: 'Instructions'),
+            const SizedBox(height: 10),
+            SportEnergyCard(
+              padding: const EdgeInsets.all(16),
+              child: exercise.instructions.isEmpty
+                  ? const Text(
+                      'Aucune instruction enregistrée.',
+                      style: SportEnergyTextStyles.bodyMuted,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < exercise.instructions.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: SportEnergyColors.lime.withValues(alpha: 0.16),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: SportEnergyColors.lime,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    exercise.instructions[i],
+                                    style: SportEnergyTextStyles.body,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
             ),
-            const SizedBox(height: 8),
-            for (var step in exercise.instructions)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text('• $step'),
-              ),
           ],
         ),
       ),

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../../services/ai_proxy_service.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/common/connectivity_banner.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class AskMeGymPage extends StatefulWidget {
   const AskMeGymPage({super.key});
@@ -35,12 +38,9 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Ask Me'),
-        backgroundColor: const Color(0xFF1565C0),
-        foregroundColor: Colors.white,
-        elevation: 0,
+        title: const Text('Ask Me Gym'),
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
@@ -50,45 +50,30 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const ConnectivityBanner(),
-              // Header Info
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      const Color(0xFF1565C0).withValues(alpha: 0.8),
-                      const Color(0xFF0D47A1),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              SportEnergyCard(
+                elevated: true,
+                borderColor: SportEnergyColors.lime.withValues(alpha: 0.35),
                 padding: const EdgeInsets.all(16),
-                child: Row(
+                child: const Row(
                   children: [
-                    const Icon(
-                      Icons.psychology,
-                      color: Colors.white,
+                    Icon(
+                      Icons.psychology_outlined,
+                      color: SportEnergyColors.lime,
                       size: 32,
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Conseils Personnalisés',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                            style: SportEnergyTextStyles.cardTitle,
                           ),
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(
                             'Posez vos questions sur la gym, l\'entraînement et la santé',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 13,
-                            ),
+                            style: SportEnergyTextStyles.bodyMuted,
                           ),
                         ],
                       ),
@@ -96,16 +81,10 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // Question Topics Suggestions
-              Text(
-                'Exemples de questions',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
+              const SectionHeader(title: 'Exemples de questions'),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -140,122 +119,62 @@ class _AskMeGymPageState extends State<AskMeGymPage> {
                     text: 'Flexibilité',
                     onTap: () => _insertText('Comment augmenter ma flexibilité?'),
                   ),
-                ] ,
+                ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // Question Input
-              Text(
-                'Votre question',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withValues(alpha: 0.1),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-                child: TextField(
-                  controller: _questionController,
-                  maxLines: 4,
-                  minLines: 3,
-                  enabled: !isLoading,
-                  decoration: InputDecoration(
-                    hintText:
-                        'Posez votre question sur l\'entraînement, la santé, la nutrition...',
-                    hintStyle: TextStyle(color: Colors.grey[400]),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.all(16),
-                  ),
+              const SectionHeader(title: 'Votre question'),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _questionController,
+                maxLines: 4,
+                minLines: 3,
+                enabled: !isLoading,
+                style: const TextStyle(color: SportEnergyColors.textPrimary),
+                decoration: const InputDecoration(
+                  hintText:
+                      'Posez votre question sur l\'entraînement, la santé, la nutrition...',
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
-              // Ask Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed:
-                      (_questionController.text.isEmpty || isLoading)
-                          ? null
-                          : _askQuestion,
-                  icon: isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : const Icon(Icons.send),
-                  label: Text(
-                    isLoading ? 'Recherche en cours...' : 'Obtenir une réponse',
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1565C0),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
+              PrimaryActionButton(
+                label: isLoading ? 'Recherche en cours...' : 'Obtenir une réponse',
+                icon: Icons.send_rounded,
+                isLoading: isLoading,
+                onPressed:
+                    (_questionController.text.isEmpty || isLoading)
+                        ? null
+                        : _askQuestion,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // Answer Display
               if (answer != null) ...[
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF1565C0),
-                      width: 2,
-                    ),
-                  ),
+                SportEnergyCard(
+                  elevated: true,
+                  borderColor: SportEnergyColors.lime.withValues(alpha: 0.45),
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      const Row(
                         children: [
-                          const Icon(
-                            Icons.lightbulb,
-                            color: Color(0xFF1565C0),
-                            size: 24,
+                          Icon(
+                            Icons.lightbulb_outline,
+                            color: SportEnergyColors.lime,
+                            size: 22,
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
                             'Réponse',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(
-                                  color: const Color(0xFF1565C0),
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            style: SportEnergyTextStyles.cardTitle,
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       Text(
                         answer!,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.8,
-                          color: Colors.black87,
-                        ),
+                        style: SportEnergyTextStyles.body.copyWith(height: 1.65),
                       ),
                       const SizedBox(height: 12),
                       Align(
@@ -333,34 +252,28 @@ class _SuggestionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      child: GestureDetector(
+      color: SportEnergyColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: const Color(0xFF1565C0).withValues(alpha: 0.3),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withValues(alpha: 0.1),
-                blurRadius: 4,
-              ),
-            ],
+            border: Border.all(color: SportEnergyColors.outline),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 16)),
+              Text(emoji, style: const TextStyle(fontSize: 15)),
               const SizedBox(width: 6),
               Text(
                 text,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF1565C0),
+                  fontWeight: FontWeight.w600,
+                  color: SportEnergyColors.lime,
                 ),
               ),
             ],

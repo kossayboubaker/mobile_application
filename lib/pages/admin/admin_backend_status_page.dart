@@ -67,7 +67,6 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(color: Colors.black87),
             ),
           ),
         ],

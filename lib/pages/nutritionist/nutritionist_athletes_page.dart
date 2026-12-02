@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/database_helper.dart';
 import '../../models/utilisateur.dart';
 import '../../services/nutrition_service.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class NutritionistAthletesPage extends StatefulWidget {
   const NutritionistAthletesPage({super.key});
@@ -158,21 +159,19 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      appBar: AppBar(title: const Text('Liste des athlètes'), backgroundColor: const Color(0xFF4CAF50), foregroundColor: Colors.white, elevation: 0),
+      backgroundColor: SportEnergyColors.background,
+      appBar: AppBar(title: const Text('Liste des athlètes')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             // Search bar
             TextField(
+              style: const TextStyle(color: SportEnergyColors.textPrimary),
               onChanged: (v) => setState(() => searchQuery = v),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Rechercher un athlète...',
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF4CAF50)),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                filled: true,
-                fillColor: Colors.white,
+                prefixIcon: Icon(Icons.search, color: SportEnergyColors.lime),
               ),
             ),
             const SizedBox(height: 16),

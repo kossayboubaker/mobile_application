@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class RecoveryScorePage extends StatelessWidget {
   const RecoveryScorePage({super.key});
@@ -27,12 +28,9 @@ class RecoveryScorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Score de récupération'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

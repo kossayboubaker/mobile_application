@@ -8,6 +8,7 @@ import '../../widgets/workout_card.dart';
 import '../../widgets/add_edit_workout_dialog.dart';
 import '../../providers/auth_provider.dart';
 import '../coach/assign_program_dialog.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class WorkoutPage extends StatefulWidget {
   const WorkoutPage({super.key});
@@ -23,14 +24,13 @@ class _WorkoutPageState extends State<WorkoutPage> {
     final canEditWorkouts = authProvider.canManageWorkouts;
 
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Programmes d’entraînement'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
         actions: canEditWorkouts ? [
           IconButton(
             icon: const Icon(Icons.group),
-            tooltip: 'View all assignments',
+            tooltip: 'Voir toutes les assignations',
             onPressed: () async {
               // Fetch all workouts and their assigned athletes
               final workouts = await WorkoutService().getAllWorkouts();
@@ -38,7 +38,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
               showDialog(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('All Assignments'),
+                  title: const Text('Toutes les assignations'),
                   content: SizedBox(
                     width: double.maxFinite,
                     child: SingleChildScrollView(
@@ -52,24 +52,24 @@ class _WorkoutPageState extends State<WorkoutPage> {
                               final athletes = snap.data!;
                               return ExpansionTile(
                                 title: Text(w.name),
-                                subtitle: Text('${athletes.length} assigned'),
+                                subtitle: Text('${athletes.length} assigné(s)'),
                                 children: athletes.isEmpty
-                                    ? [const ListTile(title: Text('No athletes assigned'))]
+                                    ? [const ListTile(title: Text('Aucun athlète assigné'))]
                                     : athletes.map((a) => ListTile(
                                         title: Text('${a.nom} ${a.prenom}'),
                                         subtitle: Text(a.email),
                                         trailing: IconButton(
                                           icon: const Icon(Icons.remove_circle, color: Colors.red),
-                                          tooltip: 'Unassign',
+                                          tooltip: 'Retirer',
                                           onPressed: () async {
                                             final confirm = await showDialog<bool>(
                                               context: context,
                                               builder: (ctx) => AlertDialog(
-                                                title: const Text('Confirm unassign'),
-                                                content: Text('Remove ${a.nom} ${a.prenom} from "${w.name}"?'),
+                                                title: const Text('Confirmer le retrait'),
+                                                content: Text('Retirer ${a.nom} ${a.prenom} de "${w.name}" ?'),
                                                 actions: [
-                                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                                                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Unassign', style: TextStyle(color: Colors.red))),
+                                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                                                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Retirer', style: TextStyle(color: Colors.red))),
                                                 ],
                                               ),
                                             );
@@ -78,7 +78,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
                                             if (!context.mounted) return;
                                             Navigator.pop(context); // close dialog
                                             ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(content: Text(ok ? 'Unassigned successfully' : 'Unassign failed')),
+                                              SnackBar(content: Text(ok ? 'Athlète retiré avec succès' : 'Échec du retrait')),
                                             );
                                           },
                                         ),
@@ -120,23 +120,16 @@ class _WorkoutPageState extends State<WorkoutPage> {
           }
           return GridView.builder(
             padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: 0.8,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              mainAxisExtent: canEditWorkouts ? 276 : 236,
             ),
             itemCount: workouts.length,
             itemBuilder: (context, index) {
               final workout = workouts[index];
               return GestureDetector(
-                onTap: () {
-                  Navigator.pushNamed(
-                    context,
-                    '/workout/detail',
-                    arguments: workout.id,
-                  );
-                },
                 onLongPress: canEditWorkouts ? () => _showWorkoutOptions(context, workout) : null,
                 child: Stack(
                   children: [
@@ -148,9 +141,9 @@ class _WorkoutPageState extends State<WorkoutPage> {
                         child: GestureDetector(
                           onTap: () => _showWorkoutOptions(context, workout),
                           child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withValues(alpha: 0.8),
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFF9800),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(

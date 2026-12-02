@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AuthTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -19,10 +20,13 @@ class AuthTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       obscureText: isPassword,
+      style: const TextStyle(color: SportEnergyColors.textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(isPassword ? Icons.lock : Icons.email),
-        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          isPassword ? Icons.lock_outline : Icons.email_outlined,
+          color: SportEnergyColors.lime,
+        ),
       ),
       keyboardType:
           isPassword ? TextInputType.visiblePassword : TextInputType.emailAddress,

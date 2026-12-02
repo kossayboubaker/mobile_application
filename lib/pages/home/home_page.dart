@@ -8,6 +8,9 @@ import '../../widgets/sport_category_card.dart';
 import '../../widgets/action_button.dart';
 import '../../widgets/stat_card.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -63,17 +66,16 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       );
     }
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Sport Energy - Home'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
-        elevation: 8,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(16),
+        title: const Text('Sport Energy'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.group_outlined, color: SportEnergyColors.lime),
+            tooltip: 'Communauté',
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.teams),
           ),
-        ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -84,88 +86,52 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               // Header avec animation
               ScaleTransition(
                 scale: _scaleAnimation,
-                child: Container(
-                  width: double.infinity,
+                child: SportEnergyCard(
+                  elevated: true,
+                  borderColor: SportEnergyColors.lime.withValues(alpha: 0.35),
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.green.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const StatusBadge(
+                        label: 'SPORT ENERGY',
+                        icon: Icons.bolt_rounded,
+                        color: SportEnergyColors.lime,
+                      ),
+                      const SizedBox(height: 12),
                       const Text(
-                        'Bienvenue à Sport Energy!',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                        'Bienvenue à Sport Energy !',
+                        style: SportEnergyTextStyles.displayLarge,
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Découvrez nos programmes d\'entraînement et défiez vos limites!',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white70,
-                        ),
+                        'Découvrez nos programmes d\'entraînement et défiez vos limites !',
+                        style: SportEnergyTextStyles.bodyMuted,
                       ),
-                      const SizedBox(height: 16),
-                      if (!(auth.user?.role.toLowerCase().contains('athlete') ?? false))
-                        ElevatedButton(
+                      if (!(auth.user?.role.toLowerCase().contains('athlete') ?? false)) ...[
+                        const SizedBox(height: 16),
+                        PrimaryActionButton(
+                          label: 'COMMENCER MAINTENANT',
+                          icon: Icons.play_arrow_rounded,
                           onPressed: () {
                             _animateButton();
                             Navigator.pushNamed(context, AppRoutes.workouts);
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF9800),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 24, vertical: 12),
-                            elevation: 5,
-                            shadowColor: Colors.orange.withValues(alpha: 0.5),
-                          ),
-                          child: const Text(
-                            'COMMENCER MAINTENANT',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
                         ),
+                      ],
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               if (auth.user?.role.toLowerCase().contains('coach') ?? false)
                 const CoachHubCard(),
-  
+
               // Catégories de sport
-              const Text(
-                'Catégories',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SectionHeader(title: 'Catégories'),
+              const SizedBox(height: 12),
               SizedBox(
-                height: 120,
+                height: 112,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   itemCount: categories.length,
@@ -177,40 +143,26 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               const SizedBox(height: 24),
 
               // Programme du jour
-              const Text(
-                'Programme du jour',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Container(
+              const SectionHeader(title: 'Programme du jour'),
+              const SizedBox(height: 12),
+              SportEnergyCard(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
                 child: Row(
                   children: [
                     Container(
-                      width: 80,
-                      height: 80,
+                      width: 72,
+                      height: 72,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEA4335).withValues(alpha: 0.2),
+                        color: SportEnergyColors.lime.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: SportEnergyColors.lime.withValues(alpha: 0.35),
+                        ),
                       ),
                       child: const Icon(
                         Icons.directions_run,
-                        size: 40,
-                        color: Color(0xFFEA4335),
+                        size: 36,
+                        color: SportEnergyColors.lime,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -220,26 +172,24 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                         children: [
                           const Text(
                             'Course à intervalle',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: SportEnergyTextStyles.cardTitle,
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          const Text(
                             '30 minutes • Niveau Intermédiaire',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[600],
-                            ),
+                            style: SportEnergyTextStyles.bodyMuted,
                           ),
-                          const SizedBox(height: 8),
-                          LinearProgressIndicator(
-                            value: 0.7,
-                            backgroundColor: Colors.grey[300],
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                                Color(0xFFEA4335)),
+                          const SizedBox(height: 10),
+                          ClipRRect(
                             borderRadius: BorderRadius.circular(10),
+                            child: const LinearProgressIndicator(
+                              value: 0.7,
+                              minHeight: 7,
+                              backgroundColor: SportEnergyColors.surfaceElevated,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                SportEnergyColors.lime,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -250,14 +200,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               const SizedBox(height: 24),
 
               // Boutons d'action
-              const Text(
-                'Actions rapides',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SectionHeader(title: 'Actions rapides'),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -265,70 +209,76 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   ActionButton(
                     icon: Icons.calendar_today,
                     label: 'Planning',
-                    color: const Color(0xFF4285F4),
-                    onPressed: _animateButton,
+                    color: SportEnergyColors.info,
+                    onPressed: () {
+                      _animateButton();
+                      Navigator.pushNamed(context, AppRoutes.workouts);
+                    },
                   ),
                   ActionButton(
                     icon: Icons.bar_chart,
                     label: 'Progrès',
-                    color: const Color(0xFF34A853),
-                    onPressed: _animateButton,
+                    color: SportEnergyColors.success,
+                    onPressed: () {
+                      _animateButton();
+                      Navigator.pushNamed(context, AppRoutes.progressCharts);
+                    },
                   ),
                   ActionButton(
                     icon: Icons.group,
                     label: 'Communauté',
-                    color: const Color(0xFFFBBC05),
-                    onPressed: _animateButton,
+                    color: SportEnergyColors.warning,
+                    onPressed: () {
+                      _animateButton();
+                      Navigator.pushNamed(context, AppRoutes.teams);
+                    },
                   ),
                   ActionButton(
                     icon: Icons.settings,
-                    label: 'Réglages',
-                    color: const Color(0xFF9B59B6),
-                    onPressed: _animateButton,
+                    label: 'Profil',
+                    color: SportEnergyColors.lime,
+                    onPressed: () {
+                      _animateButton();
+                      Navigator.pushNamed(context, AppRoutes.profile);
+                    },
                   ),
                 ],
               ),
               const SizedBox(height: 24),
 
               // Statistiques
-              const Text(
-                'Mes Statistiques',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SectionHeader(title: 'Aperçu Général'),
+              const SizedBox(height: 12),
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                children: [
+                children: const [
                   StatCard(
                     title: 'Distance',
                     value: '156 km',
                     icon: Icons.directions_run,
-                    color: const Color(0xFF4285F4),
+                    color: SportEnergyColors.info,
                   ),
                   StatCard(
                     title: 'Calories',
                     value: '12,450',
                     icon: Icons.local_fire_department,
-                    color: const Color(0xFFEA4335),
+                    color: SportEnergyColors.warning,
                   ),
                   StatCard(
                     title: 'Temps',
                     value: '42 h',
                     icon: Icons.timer,
-                    color: const Color(0xFFFBBC05),
+                    color: SportEnergyColors.lime,
                   ),
                   StatCard(
                     title: 'Défi',
                     value: '8/10',
                     icon: Icons.emoji_events,
-                    color: const Color(0xFF34A853),
+                    color: SportEnergyColors.success,
                   ),
                 ],
               ),

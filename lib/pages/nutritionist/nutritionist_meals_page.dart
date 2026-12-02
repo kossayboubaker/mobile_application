@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/nutrition_service.dart';
 import '../../models/meal.dart';
 import 'package:uuid/uuid.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class NutritionistMealsPage extends StatefulWidget {
   const NutritionistMealsPage({super.key});
@@ -131,12 +132,9 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Gérer les plats'),
-        backgroundColor: const Color(0xFF4CAF50),
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -144,13 +142,11 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
           children: [
             // Search bar
             TextField(
+              style: const TextStyle(color: SportEnergyColors.textPrimary),
               onChanged: (v) => setState(() => searchQuery = v),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Rechercher un plat...',
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF4CAF50)),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                filled: true,
-                fillColor: Colors.white,
+                prefixIcon: Icon(Icons.search, color: SportEnergyColors.lime),
               ),
             ),
             const SizedBox(height: 16),

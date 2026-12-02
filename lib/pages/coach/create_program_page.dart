@@ -136,7 +136,7 @@ class _CreateProgramPageState extends State<CreateProgramPage> {
       create: (_) => CoachProgramProvider(),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_existingProgram != null ? 'Edit Program' : 'New Program'),
+          title: Text(_existingProgram != null ? 'Modifier le programme' : 'Nouveau programme'),
         ),
         body: Stepper(
           currentStep: _currentStep,

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../theme/sport_energy_colors.dart';
+import '../theme/sport_energy_text_styles.dart';
 
 class IMCData {
   final double? height; // cm
@@ -123,8 +125,12 @@ class _IMCCardState extends State<IMCCard> {
     final error = _validateInputs();
 
     // Use null for height/weight when out of bounds so IMC stays blank.
-    final height = error == null ? double.tryParse(_heightController.text) : null;
-    final weight = error == null ? double.tryParse(_weightController.text) : null;
+    final height = error == null
+        ? double.tryParse(_heightController.text)
+        : null;
+    final weight = error == null
+        ? double.tryParse(_weightController.text)
+        : null;
     final age = int.tryParse(_ageController.text);
 
     _imcData = IMCData(
@@ -140,10 +146,7 @@ class _IMCCardState extends State<IMCCard> {
     final error = _validateInputs();
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(error), backgroundColor: Colors.red),
       );
       return;
     }
@@ -171,11 +174,10 @@ class _IMCCardState extends State<IMCCard> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Mon IMC (Indice de Masse Corporelle)',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                const Expanded(
+                  child: Text(
+                    'Mon IMC (Indice de Masse Corporelle)',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
@@ -189,7 +191,9 @@ class _IMCCardState extends State<IMCCard> {
             // Height Input
             TextField(
               controller: _heightController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               onChanged: (_) => _updateIMC(),
               decoration: InputDecoration(
                 labelText: 'Taille (cm)',
@@ -206,7 +210,9 @@ class _IMCCardState extends State<IMCCard> {
             // Weight Input
             TextField(
               controller: _weightController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               onChanged: (_) => _updateIMC(),
               decoration: InputDecoration(
                 labelText: 'Poids (kg)',
@@ -241,10 +247,10 @@ class _IMCCardState extends State<IMCCard> {
             DropdownButtonFormField<String>(
               initialValue: _selectedGender,
               items: ['Homme', 'Femme', 'Non spécifié']
-                  .map((gender) => DropdownMenuItem(
-                        value: gender,
-                        child: Text(gender),
-                      ))
+                  .map(
+                    (gender) =>
+                        DropdownMenuItem(value: gender, child: Text(gender)),
+                  )
                   .toList(),
               onChanged: (value) {
                 if (value != null) {
@@ -355,22 +361,36 @@ class _IMCCardState extends State<IMCCard> {
             // Disclaimer
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: Colors.orange.withValues(alpha: 0.15),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: SportEnergyColors.warning.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: SportEnergyColors.warning.withValues(alpha: 0.4),
+                ),
+              ),
               child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning_amber_outlined, size: 16, color: Colors.orange),
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    size: 16,
+                    color: SportEnergyColors.warning,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '⚠️ L\'IMC est un indicateur imparfait pour les sportifs. Consultez un professionnel de santé pour une évaluation complète.',
-                      style: TextStyle(fontSize: 11, color: Colors.orange),
+                      '⚠️ L\'IMC est un indicateur indicatif et imparfait pour les sportifs (masse musculaire), et ne s\'applique pas aux mineurs de moins de 18 ans. Consultez un professionnel de santé.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: SportEnergyColors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
             // Save Button
             SizedBox(
@@ -378,16 +398,16 @@ class _IMCCardState extends State<IMCCard> {
               child: ElevatedButton(
                 onPressed: imc != null ? _saveIMC : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: const Text(
                   'Enregistrer',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -401,73 +421,37 @@ class _IMCCardState extends State<IMCCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Guide IMC:',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[700],
+        const Text('Guide IMC :', style: SportEnergyTextStyles.label),
+        const SizedBox(height: 8),
+        _guideRow(SportEnergyColors.info, '< 18.5 : Sous-poids'),
+        const SizedBox(height: 4),
+        _guideRow(SportEnergyColors.success, '18.5 - 25 : Normal'),
+        const SizedBox(height: 4),
+        _guideRow(SportEnergyColors.warning, '25 - 30 : Surpoids'),
+        const SizedBox(height: 4),
+        _guideRow(SportEnergyColors.error, '> 30 : Obésité'),
+      ],
+    );
+  }
+
+  Widget _guideRow(Color color, String text) {
+    return Row(
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.blue,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text('< 18.5: Sous-poids', style: TextStyle(fontSize: 12)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.green,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text('18.5 - 25: Normal', style: TextStyle(fontSize: 12)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.orange,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text('25 - 30: Surpoids', style: TextStyle(fontSize: 12)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.red,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text('> 30: Obésité', style: TextStyle(fontSize: 12)),
-          ],
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 12,
+            color: SportEnergyColors.textPrimary,
+          ),
         ),
       ],
     );

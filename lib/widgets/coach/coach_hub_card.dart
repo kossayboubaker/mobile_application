@@ -2,66 +2,92 @@
 
 import 'package:material_ui/material_ui.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../common/sport_energy_ui.dart';
 
 class CoachHubCard extends StatelessWidget {
   const CoachHubCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 4,
-      margin: const EdgeInsets.symmetric(vertical: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+    return SportEnergyCard(
+      elevated: true,
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Espace Coach',
+            style: SportEnergyTextStyles.sectionTitle,
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _HubButton(
+                  icon: Icons.group_outlined,
+                  label: 'Mon Équipe',
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.coachTeam),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _HubButton(
+                  icon: Icons.list_alt_rounded,
+                  label: 'Programmes',
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.coachPrograms),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _HubButton(
+                  icon: Icons.bar_chart_rounded,
+                  label: 'Statistiques',
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.progressCharts),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Coach Hub',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+    );
+  }
+}
+
+class _HubButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _HubButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      borderRadius: 12,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: SportEnergyColors.lime, size: 22),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: SportEnergyTextStyles.label.copyWith(
+              color: SportEnergyColors.textPrimary,
             ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pushNamed(context, AppRoutes.coachTeam);
-                    },
-                    icon: const Icon(Icons.group),
-                    label: const Text('My Team'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pushNamed(context, AppRoutes.coachPrograms);
-                    },
-                    icon: const Icon(Icons.list_alt),
-                    label: const Text('My Programs'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pushNamed(context, AppRoutes.progressCharts);
-                    },
-                    icon: const Icon(Icons.bar_chart),
-                    label: const Text('Athlete Stats'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

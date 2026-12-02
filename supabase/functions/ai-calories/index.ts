@@ -1,9 +1,7 @@
+// @ts-nocheck
 // Supabase Edge Function — /ai/calories
-// Priorité : OpenRouter (accessible Tunisie) → Groq (fallback)
-// Déployer avec : supabase functions deploy ai-calories --yes
-// Secrets requis : OPENROUTER_API_KEY ou GROQ_API_KEY
-
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+// Runtime : Deno (pas Node.js — les erreurs TypeScript dans VS Code sont normales)
+// Déployer : supabase functions deploy ai-calories --no-verify-jwt --yes
 
 const OPENROUTER_KEY = Deno.env.get("OPENROUTER_API_KEY") ?? "";
 const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
@@ -14,7 +12,7 @@ const BASE_URL = USE_OPENROUTER
   ? "https://openrouter.ai/api/v1"
   : "https://api.groq.com/openai/v1";
 const MODEL = USE_OPENROUTER
-  ? "meta-llama/llama-3.3-70b-instruct"
+  ? "baidu/ernie-5.5-flash-preview:free"
   : "llama-3.3-70b-versatile";
 
 const corsHeaders = {
@@ -22,14 +20,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, content-type, apikey",
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   if (!API_KEY) {
     return new Response(
-      JSON.stringify({ error: "Clé API non configurée. Ajoutez OPENROUTER_API_KEY comme secret Supabase." }),
+      JSON.stringify({ error: "Clé API non configurée (OPENROUTER_API_KEY ou GROQ_API_KEY)" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -44,7 +42,7 @@ serve(async (req) => {
     }
 
     const dishList = dishes
-      .map((d: { name: string; portionG: number }) => `${d.name} (${d.portionG}g)`)
+      .map((d) => `${d.name} (${d.portionG}g)`)
       .join(", ");
 
     const prompt = `Tu es un expert en nutrition. Analyse les plats suivants et réponds UNIQUEMENT en JSON valide :
@@ -56,14 +54,11 @@ serve(async (req) => {
 Plats : ${dishList}
 Réponds uniquement avec le JSON, sans texte avant ni après.`;
 
-    const fetchHeaders: Record<string, string> = {
+    const fetchHeaders = {
       "Authorization": `Bearer ${API_KEY}`,
       "Content-Type": "application/json",
+      ...(USE_OPENROUTER ? { "HTTP-Referer": "https://sportenergy.app", "X-Title": "Sport Energy" } : {}),
     };
-    if (USE_OPENROUTER) {
-      fetchHeaders["HTTP-Referer"] = "https://sportenergy.app";
-      fetchHeaders["X-Title"] = "Sport Energy";
-    }
 
     const response = await fetch(`${BASE_URL}/chat/completions`, {
       method: "POST",
@@ -79,10 +74,9 @@ Réponds uniquement avec le JSON, sans texte avant ni après.`;
     const data = await response.json();
     const result = data.choices?.[0]?.message?.content ?? "";
     const tokensUsed = data.usage?.total_tokens ?? 0;
-    const provider = USE_OPENROUTER ? "openrouter" : "groq";
 
     return new Response(
-      JSON.stringify({ result, cached: false, tokens_used: tokensUsed, provider }),
+      JSON.stringify({ result, cached: false, tokens_used: tokensUsed, provider: USE_OPENROUTER ? "openrouter" : "groq" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

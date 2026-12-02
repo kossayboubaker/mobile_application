@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class BarcodeScanPage extends StatefulWidget {
   const BarcodeScanPage({super.key});
@@ -39,46 +40,37 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Scan code-barres 📱'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
-        elevation: 0,
+        title: const Text('Scan code-barres'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Barcode icon
             const Icon(
               Icons.qr_code_scanner,
               size: 100,
-              color: Color(0xFF2E7D32),
+              color: SportEnergyColors.lime,
             ),
             const SizedBox(height: 16),
-            Text(
+            const Text(
               'Pointez votre caméra vers le code-barres d\'un produit alimentaire',
-              style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+              style: TextStyle(fontSize: 14, color: SportEnergyColors.textSecondary),
               textAlign: TextAlign.center,
             ),
 
             const SizedBox(height: 32),
 
-            // Manual entry
             TextField(
               controller: _controller,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
+              style: const TextStyle(color: SportEnergyColors.textPrimary),
+              decoration: const InputDecoration(
                 labelText:
                     'Entrer le code-barres manuellement (ex: 3017624010701)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                prefixIcon: const Icon(Icons.edit),
-                filled: true,
-                fillColor: Colors.white,
+                prefixIcon: Icon(Icons.edit),
               ),
             ),
 
@@ -88,14 +80,6 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _search,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
                 child: const Text('Rechercher', style: TextStyle(fontSize: 16)),
               ),
             ),

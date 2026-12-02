@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import '../services/coach_service.dart';
 import '../models/workout.dart';
 import '../providers/auth_provider.dart';
+import '../theme/sport_energy_colors.dart';
+import '../theme/sport_energy_text_styles.dart';
+import 'common/sport_image.dart';
 
 class WorkoutCard extends StatelessWidget {
   final Workout workout;
@@ -11,14 +14,18 @@ class WorkoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final diffColor = SportEnergyColors.difficultyColor(workout.difficulty);
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: EdgeInsets.zero,
+      color: SportEnergyColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: SportEnergyColors.outline),
       ),
-      elevation: 4,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: () {
           Navigator.pushNamed(
             context,
@@ -27,137 +34,104 @@ class WorkoutCard extends StatelessWidget {
           );
         },
         child: Column(
-          // Use min so the card doesn't try to expand beyond its content.
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image handling: handle empty, local assets and remote URLs safely.
-            Builder(builder: (context) {
-              final img = workout.imageUrl;
-              const double imageHeight = 110;
-
-              if (img.isEmpty) {
-                return ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: Container(
-                    height: imageHeight,
-                    width: double.infinity,
-                    color: Colors.grey.shade300,
-                    child: const Icon(
-                      Icons.image,
-                      size: 48,
-                      color: Colors.white70,
-                    ),
-                  ),
-                );
-              }
-
-              if (img.startsWith('assets/') || img.startsWith('/') || img.startsWith('file://')) {
-                final assetPath = img.startsWith('assets/') ? img : img.replaceFirst('file://', '');
-                return ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: Image.asset(
-                    assetPath,
-                    height: imageHeight,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (ctx, err, stack) => Container(
-                      height: imageHeight,
-                      width: double.infinity,
-                      color: Colors.grey.shade300,
-                      child: const Icon(Icons.broken_image, size: 40, color: Colors.white70),
-                    ),
-                  ),
-                );
-              }
-
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.network(
-                  img,
-                  height: imageHeight,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: imageHeight,
-                    width: double.infinity,
-                    color: Colors.grey.shade300,
-                    child: const Icon(Icons.broken_image, size: 40, color: Colors.white70),
-                  ),
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return Container(
-                      height: imageHeight,
-                      width: double.infinity,
-                      color: Colors.grey.shade200,
-                      child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                    );
-                  },
-                ),
-              );
-            }),
+            SportImage(
+              imageUrl: workout.imageUrl,
+              height: 100,
+              width: double.infinity,
+              iconSize: 38,
+            ),
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     workout.name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 14),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
                     workout.description,
-                    style: const TextStyle(fontSize: 12),
+                    style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 12),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Flexible(
-                        child: Text(
-                          workout.difficulty,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: diffColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: diffColor.withValues(alpha: 0.35),
+                            ),
                           ),
-                          overflow: TextOverflow.ellipsis,
+                          child: Text(
+                            workout.difficulty,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                              color: diffColor,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${workout.totalDuration} min',
-                        style: const TextStyle(fontSize: 12),
+                      const SizedBox(width: 6),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.schedule,
+                            size: 13,
+                            color: SportEnergyColors.limeMuted,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${workout.totalDuration} min',
+                            style: SportEnergyTextStyles.label.copyWith(
+                              color: SportEnergyColors.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                   if (Provider.of<AuthProvider>(context, listen: false).canManageWorkouts) ...[
                     const SizedBox(height: 4),
-                    // View assigned athletes button (only for admins, not for athletes)
+                    // Voir les athlètes assignés (coachs et admins uniquement)
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        icon: const Icon(Icons.group, size: 18),
-                        label: const Text('View', style: TextStyle(fontSize: 11)),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.group, size: 16),
+                        label: const Text('Athlètes', style: TextStyle(fontSize: 11)),
                         onPressed: () async {
                           final athletes = await CoachService().getAssignedAthletesForProgram(workout.id);
                           if (!context.mounted) return;
                           showDialog(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: Text('Assigned Athletes for "${workout.name}"'),
+                              title: Text('Athlètes assignés : "${workout.name}"'),
                               content: SizedBox(
                                 width: double.maxFinite,
                                 child: athletes.isEmpty
-                                    ? const Text('No athletes assigned')
+                                    ? const Text('Aucun athlète assigné')
                                     : ListView.builder(
                                         shrinkWrap: true,
                                         itemCount: athletes.length,
@@ -168,25 +142,25 @@ class WorkoutCard extends StatelessWidget {
                                             subtitle: Text(a.email),
                                             trailing: IconButton(
                                               icon: const Icon(Icons.remove_circle, color: Colors.red),
-                                              tooltip: 'Unassign',
+                                              tooltip: 'Retirer',
                                               onPressed: () async {
                                                 final confirm = await showDialog<bool>(
                                                   context: context,
                                                   builder: (ctx) => AlertDialog(
-                                                    title: const Text('Confirm unassign'),
-                                                    content: Text('Remove ${a.nom} ${a.prenom} from "${workout.name}"?'),
+                                                    title: const Text('Confirmer le retrait'),
+                                                    content: Text('Retirer ${a.nom} ${a.prenom} de "${workout.name}" ?'),
                                                     actions: [
-                                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                                                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Unassign', style: TextStyle(color: Colors.red))),
+                                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                                                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Retirer', style: TextStyle(color: Colors.red))),
                                                     ],
                                                   ),
                                                 );
                                                 if (confirm != true) return;
                                                 final ok = await CoachService().removeProgramAssignment(workout.id, a.idUtilisateur);
                                                 if (!context.mounted) return;
-                                                Navigator.pop(context); // close the assigned dialog
+                                                Navigator.pop(context);
                                                 ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(content: Text(ok ? 'Unassigned successfully' : 'Unassign failed')),
+                                                  SnackBar(content: Text(ok ? 'Athlète retiré avec succès' : 'Échec du retrait')),
                                                 );
                                               },
                                             ),
@@ -197,7 +171,7 @@ class WorkoutCard extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(ctx),
-                                  child: const Text('Close'),
+                                  child: const Text('Fermer'),
                                 ),
                               ],
                             ),

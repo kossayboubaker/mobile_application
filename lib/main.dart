@@ -12,6 +12,8 @@ import 'package:projetmobile/pages/social/team_detail_page.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
 import 'package:projetmobile/services/sync_service.dart';
 import 'package:projetmobile/services/supabase_service.dart';
+import 'theme/sport_energy_colors.dart';
+import 'theme/sport_energy_theme.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -127,15 +129,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Sport Energy',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2E7D32),
-          primary: const Color(0xFF2E7D32),
-          secondary: const Color(0xFFFF9800),
-          surface: const Color(0xFFF5F5F5),
-        ),
-        useMaterial3: true,
-      ),
+      theme: SportEnergyTheme.darkTheme(),
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {
           return auth.isAuthenticated
@@ -302,8 +296,13 @@ class _MainNavigationState extends State<MainNavigation> {
 
     return Scaffold(
       body: _pages[_selectedIndex],
-      bottomNavigationBar: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: SportEnergyColors.backgroundSecondary,
+          border: Border(top: BorderSide(color: SportEnergyColors.outline)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: BottomNavigationBar(
           items: isNutritionist
               ? [
@@ -336,11 +335,11 @@ class _MainNavigationState extends State<MainNavigation> {
                     ),
                 ],
           currentIndex: _selectedIndex,
-          selectedItemColor: const Color(0xFF2E7D32),
-          unselectedItemColor: Colors.grey,
+          selectedItemColor: SportEnergyColors.lime,
+          unselectedItemColor: SportEnergyColors.textSecondary,
           onTap: _onItemTapped,
-          backgroundColor: Colors.white,
-          elevation: 8,
+          backgroundColor: SportEnergyColors.backgroundSecondary,
+          elevation: 0,
           showSelectedLabels: true,
           showUnselectedLabels: true,
           type: BottomNavigationBarType.fixed,
@@ -357,27 +356,24 @@ class SocialNavigationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Communauté'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // En-tête
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                color: SportEnergyColors.surfaceElevated,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: SportEnergyColors.lime.withValues(alpha: 0.35),
                 ),
-                borderRadius: BorderRadius.circular(16),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,104 +381,91 @@ class SocialNavigationPage extends StatelessWidget {
                   Text(
                     'Espace Communauté',
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: SportEnergyColors.textPrimary,
                     ),
                   ),
-                  SizedBox(height: 8),
+                  SizedBox(height: 6),
                   Text(
                     'Connectez-vous avec des passionnés et des experts',
                     style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.white,
+                      fontSize: 14,
+                      color: SportEnergyColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-
-            // Grille des fonctionnalités sociales
+            const SizedBox(height: 20),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
                 children: [
-                  // Équipes
                   _buildSocialFeatureCard(
                     context,
                     'Équipes',
                     Icons.people,
-                    const Color(0xFF4285F4),
+                    SportEnergyColors.info,
                     'Rejoignez des groupes',
-                        () => Navigator.push(
+                    () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const TeamsPage()),
                     ),
                   ),
-
-                  // Entraîneurs
                   _buildSocialFeatureCard(
                     context,
                     'Entraîneurs',
                     Icons.sports,
-                    const Color(0xFFEA4335),
+                    SportEnergyColors.error,
                     'Trouvez un coach',
-                        () => Navigator.push(
+                    () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const CoachesPage()),
                     ),
                   ),
-
-                  // Nutritionnistes
                   _buildSocialFeatureCard(
                     context,
                     'Nutritionnistes',
                     Icons.restaurant_menu,
-                    const Color(0xFF34A853),
+                    SportEnergyColors.success,
                     'Experts alimentaires',
-                        () => Navigator.push(
+                    () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const NutritionistsPage()),
                     ),
                   ),
-
-                  // Chat
                   _buildSocialFeatureCard(
                     context,
                     'Chat',
                     Icons.chat,
-                    const Color(0xFFFF9800),
+                    SportEnergyColors.warning,
                     'Discutez en direct',
-                        () => Navigator.push(
+                    () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const ChatPage()),
                     ),
                   ),
-
-                  // Défis
                   _buildSocialFeatureCard(
                     context,
                     'Défis',
                     Icons.emoji_events,
-                    const Color(0xFF9C27B0),
+                    SportEnergyColors.lime,
                     'Relevez des défis',
-                        () => Navigator.push(
+                    () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const ChallengesPage()),
                     ),
                   ),
-
-                  // Créer équipe
                   _buildSocialFeatureCard(
                     context,
                     'Créer Équipe',
                     Icons.add_circle,
-                    const Color(0xFF607D8B),
+                    SportEnergyColors.limeMuted,
                     'Lancez votre groupe',
-                        () => Navigator.push(
+                    () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const CreateTeamPage()),
                     ),
@@ -490,14 +473,13 @@ class SocialNavigationPage extends StatelessWidget {
                 ],
               ),
             ),
-
-            // Statistiques communautaires
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(12),
+                color: SportEnergyColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: SportEnergyColors.outline),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -523,43 +505,52 @@ class SocialNavigationPage extends StatelessWidget {
       String subtitle,
       VoidCallback onTap,
       ) {
-    return Card(
-      elevation: 4,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
+    return Container(
+      decoration: BoxDecoration(
+        color: SportEnergyColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: SportEnergyColors.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 28, color: color),
                 ),
-                child: Icon(icon, size: 30, color: color),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: SportEnergyColors.textPrimary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: SportEnergyColors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -586,14 +577,14 @@ class _CommunityStat extends StatelessWidget {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF2E7D32),
+            color: SportEnergyColors.lime,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
             fontSize: 12,
-            color: Colors.grey,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
@@ -244,36 +245,28 @@ class _ChatPageState extends State<ChatPage> {
           // Zone de saisie
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  offset: const Offset(0, -2),
-                  blurRadius: 4,
-                  color: Colors.black.withValues(alpha: 0.1),
-                ),
-              ],
+            decoration: const BoxDecoration(
+              color: SportEnergyColors.backgroundSecondary,
+              border: Border(top: BorderSide(color: SportEnergyColors.outline)),
             ),
             child: Row(
               children: [
-                // Bouton d'actions rapides
                 IconButton(
-                  icon: const Icon(Icons.add, color: Color(0xFF2E7D32)),
+                  icon: const Icon(Icons.add, color: SportEnergyColors.lime),
                   onPressed: _showQuickReplies,
                 ),
-
-                // Champ de texte
                 Expanded(
                   child: TextField(
                     controller: _messageController,
+                    style: const TextStyle(color: SportEnergyColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Tapez votre message...',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
+                        borderSide: const BorderSide(color: SportEnergyColors.outline),
                       ),
                       filled: true,
-                      fillColor: Colors.grey[100],
+                      fillColor: SportEnergyColors.surface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 12,
@@ -282,13 +275,11 @@ class _ChatPageState extends State<ChatPage> {
                     onSubmitted: _addUserMessage,
                   ),
                 ),
-
-                // Bouton d'envoi
                 const SizedBox(width: 8),
                 CircleAvatar(
-                  backgroundColor: const Color(0xFF2E7D32),
+                  backgroundColor: SportEnergyColors.lime,
                   child: IconButton(
-                    icon: const Icon(Icons.send, color: Colors.white),
+                    icon: const Icon(Icons.send, color: SportEnergyColors.onLime),
                     onPressed: () => _addUserMessage(_messageController.text),
                   ),
                 ),
@@ -305,14 +296,14 @@ class _ChatPageState extends State<ChatPage> {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment:
-        message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+            message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!message.isUser)
             const CircleAvatar(
               radius: 16,
-              backgroundColor: Color(0xFF2E7D32),
-              child: Icon(Icons.fitness_center, size: 16, color: Colors.white),
+              backgroundColor: SportEnergyColors.surfaceElevated,
+              child: Icon(Icons.fitness_center, size: 16, color: SportEnergyColors.lime),
             ),
           if (!message.isUser) const SizedBox(width: 8),
           Flexible(
@@ -320,9 +311,12 @@ class _ChatPageState extends State<ChatPage> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: message.isUser
-                    ? const Color(0xFF2E7D32)
-                    : Colors.grey[200],
+                    ? SportEnergyColors.lime
+                    : SportEnergyColors.surface,
                 borderRadius: BorderRadius.circular(16),
+                border: message.isUser
+                    ? null
+                    : Border.all(color: SportEnergyColors.outline),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +324,9 @@ class _ChatPageState extends State<ChatPage> {
                   Text(
                     message.text,
                     style: TextStyle(
-                      color: message.isUser ? Colors.white : Colors.black87,
+                      color: message.isUser
+                          ? SportEnergyColors.onLime
+                          : SportEnergyColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -339,8 +335,8 @@ class _ChatPageState extends State<ChatPage> {
                     style: TextStyle(
                       fontSize: 10,
                       color: message.isUser
-                          ? Colors.white70
-                          : Colors.grey[600],
+                          ? SportEnergyColors.onLime.withValues(alpha: 0.7)
+                          : SportEnergyColors.textSecondary,
                     ),
                   ),
                 ],

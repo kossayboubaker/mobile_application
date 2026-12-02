@@ -14,16 +14,17 @@ class GroqService {
       String.fromEnvironment('OPENROUTER_API_KEY');
   static const String _groqKey = String.fromEnvironment('GROQ_API_KEY');
 
-  // Utilise OpenRouter si disponible, sinon Groq
+  // OpenRouter prioritaire (accessible Tunisie), Groq en fallback
   static String get _apiKey =>
       _openrouterKey.isNotEmpty ? _openrouterKey : _groqKey;
   static String get _baseUrl => _openrouterKey.isNotEmpty
       ? 'https://openrouter.ai/api/v1'
       : 'https://api.groq.com/openai/v1';
 
-  // llama-3.3-70b disponible sur les deux plateformes
+  // Modèle gratuit OpenRouter validé : Baidu ERNIE Flash
+  // Fallback Groq : llama-3.3-70b-versatile
   static String get _model => _openrouterKey.isNotEmpty
-      ? 'meta-llama/llama-3.3-70b-instruct'
+      ? 'baidu/ernie-5.5-flash-preview:free'
       : 'llama-3.3-70b-versatile';
 
   Future<String> calculateCalories(List<Map<String, dynamic>> dishesWithPortions) async {

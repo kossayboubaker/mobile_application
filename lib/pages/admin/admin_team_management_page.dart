@@ -489,10 +489,12 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                               _selectedCategory = cat;
                             });
                           },
-                          selectedColor: const Color(0xFF2E7D32).withValues(alpha: 0.2),
-                          checkmarkColor: const Color(0xFF2E7D32),
+                          selectedColor: const Color(0xFFB7FF35).withValues(alpha: 0.2),
+                          checkmarkColor: const Color(0xFFB7FF35),
                           labelStyle: TextStyle(
-                            color: isSelected ? const Color(0xFF2E7D32) : Colors.black87,
+                            color: isSelected
+                                ? const Color(0xFFB7FF35)
+                                : Theme.of(context).colorScheme.onSurface,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                           ),
                         ),

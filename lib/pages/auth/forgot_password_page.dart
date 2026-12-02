@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../widgets/auth/auth_text_field.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -76,36 +78,35 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       body: Stack(
         children: [
-          // Gradient background
           Container(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
-                  Theme.of(context).colorScheme.primary,
-                  Theme.of(context).colorScheme.secondary,
+                  SportEnergyColors.backgroundSecondary,
+                  SportEnergyColors.background,
                 ],
               ),
             ),
           ),
 
-          // Animated floating circles
+          // Ambient lime shapes
           AnimatedBuilder(
             animation: _floatingController,
             builder: (context, child) {
               return Positioned(
-                top: 50 + (_floatingController.value * 30),
+                top: 50 + (_floatingController.value * 24),
                 right: -50,
                 child: Container(
                   width: 200,
                   height: 200,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.1),
+                    color: SportEnergyColors.lime.withValues(alpha: 0.05),
                   ),
                 ),
               );
@@ -116,14 +117,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
             animation: _floatingController,
             builder: (context, child) {
               return Positioned(
-                bottom: 100 - (_floatingController.value * 40),
+                bottom: 100 - (_floatingController.value * 30),
                 left: -30,
                 child: Container(
                   width: 150,
                   height: 150,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: SportEnergyColors.lime.withValues(alpha: 0.04),
                   ),
                 ),
               );
@@ -134,14 +135,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
             animation: _floatingController,
             builder: (context, child) {
               return Positioned(
-                top: size.height * 0.3 + (_floatingController.value * 20),
+                top: size.height * 0.3 + (_floatingController.value * 16),
                 left: size.width * 0.7,
                 child: Container(
                   width: 100,
                   height: 100,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: SportEnergyColors.limeMuted.withValues(alpha: 0.05),
                   ),
                 ),
               );
@@ -161,78 +162,53 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Icon circle
                         Container(
-                          width: 100,
-                          height: 100,
+                          width: 88,
+                          height: 88,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                              ),
-                            ],
+                            color: SportEnergyColors.surfaceElevated,
+                            border: Border.all(
+                              color: SportEnergyColors.lime,
+                              width: 2,
+                            ),
                           ),
-                          child: Icon(
+                          child: const Icon(
                             Icons.lock_reset,
-                            size: 50,
-                            color: Theme.of(context).colorScheme.primary,
+                            size: 44,
+                            color: SportEnergyColors.lime,
                           ),
                         ),
 
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 28),
 
-                        // Card container
                         Container(
                           constraints: const BoxConstraints(maxWidth: 450),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: SportEnergyColors.surface,
                             borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 30,
-                                spreadRadius: 5,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
+                            border: Border.all(color: SportEnergyColors.outline),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(32.0),
+                            padding: const EdgeInsets.all(28.0),
                             child: Form(
                               key: _formKey,
                               child: Column(
                                 crossAxisAlignment:
                                     CrossAxisAlignment.stretch,
                                 children: [
-                                  Text(
+                                  const Text(
                                     'Mot de passe oublié',
                                     textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .primary,
-                                        ),
+                                    style: SportEnergyTextStyles.headline,
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(
+                                  const Text(
                                     'Entrez votre email pour recevoir un lien de réinitialisation',
                                     textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
-                                        ?.copyWith(
-                                          color: Colors.grey[600],
-                                        ),
+                                    style: SportEnergyTextStyles.bodyMuted,
                                   ),
-                                  const SizedBox(height: 32),
+                                  const SizedBox(height: 28),
 
                                   AuthTextField(
                                     controller: _emailController,
@@ -250,23 +226,17 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                     },
                                   ),
 
-                                  const SizedBox(height: 28),
+                                  const SizedBox(height: 24),
 
                                   SizedBox(
                                     width: double.infinity,
-                                    height: 56,
+                                    height: 54,
                                     child: ElevatedButton(
                                       onPressed: _submit,
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                        foregroundColor: Colors.white,
-                                        elevation: 3,
-                                        shadowColor: Theme.of(context)
-                                            .colorScheme
-                                            .primary
-                                            .withValues(alpha: 0.4),
+                                        backgroundColor: SportEnergyColors.lime,
+                                        foregroundColor: SportEnergyColors.onLime,
+                                        elevation: 0,
                                         shape: RoundedRectangleBorder(
                                           borderRadius:
                                               BorderRadius.circular(16),
@@ -276,14 +246,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
-                                          Icon(Icons.send, size: 22),
-                                          SizedBox(width: 12),
+                                          Icon(Icons.send, size: 20),
+                                          SizedBox(width: 10),
                                           Text(
                                             'Envoyer',
                                             style: TextStyle(
                                               fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing: 0.5,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
                                         ],
@@ -297,14 +266,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                     child: TextButton(
                                       onPressed: () =>
                                           Navigator.pop(context),
-                                      child: Text(
+                                      child: const Text(
                                         'Retour à la connexion',
                                         style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .primary,
+                                          color: SportEnergyColors.lime,
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 15,
+                                          fontSize: 14,
                                         ),
                                       ),
                                     ),

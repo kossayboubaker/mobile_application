@@ -6,6 +6,9 @@ import '../../services/workout_service.dart';
 import '../../services/database_helper.dart';
 import '../../widgets/imc_card.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class AthleteProfilePage extends StatelessWidget {
   const AthleteProfilePage({super.key});
@@ -137,102 +140,64 @@ class AthleteProfilePage extends StatelessWidget {
 
     if (imc < 18.5) {
       category = 'Sous-poids';
-      categoryColor = Colors.blue;
+      categoryColor = SportEnergyColors.info;
     } else if (imc < 25) {
       category = 'Normal';
-      categoryColor = Colors.green;
+      categoryColor = SportEnergyColors.success;
     } else if (imc < 30) {
       category = 'Surpoids';
-      categoryColor = Colors.orange;
+      categoryColor = SportEnergyColors.warning;
     } else {
       category = 'Obésité';
-      categoryColor = Colors.red;
+      categoryColor = SportEnergyColors.error;
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: categoryColor.withValues(alpha: 0.1),
-        border: Border.all(color: categoryColor, width: 2),
-        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: categoryColor.withValues(alpha: 0.55)),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Column(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Taille: ${height.toStringAsFixed(0)} cm',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[700],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Poids: ${weight.toStringAsFixed(1)} kg',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[700],
-                      ),
-                    ),
-                    if (user.age != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Âge: ${user.age} ans',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[700],
-                        ),
-                      ),
-                    ],
-                  ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Taille : ${height.toStringAsFixed(0)} cm',
+                  style: SportEnergyTextStyles.bodyMuted,
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'IMC',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                  ),
+                const SizedBox(height: 4),
+                Text(
+                  'Poids : ${weight.toStringAsFixed(1)} kg',
+                  style: SportEnergyTextStyles.bodyMuted,
+                ),
+                if (user.age != null) ...[
                   const SizedBox(height: 4),
                   Text(
-                    imc.toStringAsFixed(1),
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: categoryColor,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: categoryColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      category,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
+                    'Âge : ${user.age} ans',
+                    style: SportEnergyTextStyles.bodyMuted,
                   ),
                 ],
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Text('IMC', style: SportEnergyTextStyles.label),
+              const SizedBox(height: 2),
+              Text(
+                imc.toStringAsFixed(1),
+                style: SportEnergyTextStyles.metricLarge.copyWith(
+                  color: categoryColor,
+                ),
               ),
+              const SizedBox(height: 6),
+              StatusBadge(label: category, color: categoryColor),
             ],
           ),
         ],
@@ -246,222 +211,143 @@ class AthleteProfilePage extends StatelessWidget {
     final user = auth.user;
 
     if (user == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingState();
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          // Profile header
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.green.withValues(alpha: 0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 50,
-                  backgroundImage: user.profileImage != null
-                      ? NetworkImage(user.profileImage!)
-                      : null,
-                  child: user.profileImage == null
-                      ? const Icon(Icons.account_circle, size: 50, color: Colors.white)
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  '${user.nom} ${user.prenom}',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  user.email,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.white70,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Athlete • Membre depuis ${user.createdAt.year}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.white70,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Assigned workouts button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.assignment),
-              label: const Text('Mes entraînements assignés'),
-              onPressed: () => _showAssignedWorkouts(context, user.idUtilisateur),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4285F4),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // IMC/BMI Section
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Container(
+      color: SportEnergyColors.background,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            // Profile header
+            SportEnergyCard(
+              elevated: true,
+              borderColor: SportEnergyColors.lime.withValues(alpha: 0.35),
+              padding: const EdgeInsets.all(20),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
                   children: [
-                    const Text(
-                      'Mon IMC',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    CircleAvatar(
+                      radius: 44,
+                      backgroundColor: SportEnergyColors.surface,
+                      backgroundImage: user.profileImage != null
+                          ? NetworkImage(user.profileImage!)
+                          : null,
+                      child: user.profileImage == null
+                          ? const Icon(
+                              Icons.person_outline,
+                              size: 44,
+                              color: SportEnergyColors.lime,
+                            )
+                          : null,
                     ),
+                    const SizedBox(height: 14),
+                    Text(
+                      '${user.nom} ${user.prenom}',
+                      style: SportEnergyTextStyles.headline,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      user.email,
+                      style: SportEnergyTextStyles.bodyMuted,
+                    ),
+                    const SizedBox(height: 10),
+                    StatusBadge(
+                      label: 'Athlète • Membre depuis ${user.createdAt.year}',
+                      color: SportEnergyColors.lime,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // Assigned workouts button
+            PrimaryActionButton(
+              icon: Icons.assignment_outlined,
+              label: 'Mes entraînements assignés',
+              onPressed: () => _showAssignedWorkouts(context, user.idUtilisateur),
+            ),
+            const SizedBox(height: 18),
+
+            // IMC/BMI Section
+            SportEnergyCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Mon IMC',
+                        style: SportEnergyTextStyles.sectionTitle,
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _showIMCDialog(context, user.idUtilisateur, user),
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        label: const Text('Éditer'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (user.height != null && user.weight != null) ...[
+                    _buildIMCDisplay(user),
+                  ] else ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
+                        color: SportEnergyColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: SportEnergyColors.outline),
                       ),
-                      child: const Text(
-                        'Éditer',
-                        style: TextStyle(
-                          color: Colors.blue,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                      child: const Center(
+                        child: Text(
+                          'Aucune donnée IMC. Cliquez sur "Éditer" pour ajouter votre taille et poids.',
+                          textAlign: TextAlign.center,
+                          style: SportEnergyTextStyles.bodyMuted,
                         ),
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 16),
-                if (user.height != null && user.weight != null) ...[
-                  _buildIMCDisplay(user),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                    ),
-                    child: Center(
-                      child: Text(
-                        'Aucune donnée IMC. Cliquez sur "Éditer" pour ajouter votre taille et poids.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
+                  const SizedBox(height: 14),
+                  SecondaryActionButton(
+                    label: 'Mettre à jour IMC',
+                    icon: Icons.monitor_weight_outlined,
+                    fullWidth: true,
+                    onPressed: () => _showIMCDialog(context, user.idUtilisateur, user),
                   ),
                 ],
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => _showIMCDialog(context, user.idUtilisateur, user),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text('Mettre à jour IMC'),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
-          // Quick links section
-          const Text(
-            'Liens Utiles',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withValues(alpha: 0.2),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
+            // Quick links section
+            const SectionHeader(title: 'Liens Utiles'),
+            const SizedBox(height: 12),
+            SportEnergyCard(
+              padding: EdgeInsets.zero,
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.fitness_center, color: Color(0xFF2E7D32)),
+                    leading: const Icon(Icons.fitness_center, color: SportEnergyColors.lime),
                     title: const Text('Mes Entraînements'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, AppRoutes.workouts),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.bar_chart, color: Color(0xFF2E7D32)),
+                    leading: const Icon(Icons.bar_chart, color: SportEnergyColors.lime),
                     title: const Text('Mes Statistiques'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, AppRoutes.performanceStats),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.info, color: Color(0xFF2E7D32)),
+                    leading: const Icon(Icons.info_outline, color: SportEnergyColors.lime),
                     title: const Text('À propos'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
@@ -469,7 +355,9 @@ class AthleteProfilePage extends StatelessWidget {
                         context: context,
                         builder: (context) => AlertDialog(
                           title: const Text('À propos'),
-                          content: const Text('Sport Energy v1.0.0\n\nApplication de gestion d\'entraînement'),
+                          content: const Text(
+                            'Sport Energy v1.0.0\n\nApplication de gestion d\'entraînement',
+                          ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context),
@@ -482,22 +370,22 @@ class AthleteProfilePage extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.favorite, color: Color(0xFF2E7D32)),
+                    leading: const Icon(Icons.favorite_outline, color: SportEnergyColors.success),
                     title: const Text('Score de récupération'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, AppRoutes.recoveryScore),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.rate_review, color: Color(0xFF2E7D32)),
+                    leading: const Icon(Icons.rate_review_outlined, color: SportEnergyColors.info),
                     title: const Text('Évaluer ma dernière séance'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, AppRoutes.rpeFeedback),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.star, color: Color(0xFFFF9800)),
-                    title: const Text('Sport Energy Premium ⭐'),
+                    leading: const Icon(Icons.star_outline, color: SportEnergyColors.warning),
+                    title: const Text('Sport Energy Premium'),
                     subtitle: const Text('Passez au Premium'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () => Navigator.pushNamed(context, AppRoutes.subscription),
@@ -505,33 +393,36 @@ class AthleteProfilePage extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
-          // Logout button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => _showLogoutDialog(context),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEA4335),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            // Logout button
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _showLogoutDialog(context),
+                icon: const Icon(Icons.logout, color: SportEnergyColors.error),
+                label: const Text(
+                  'Déconnexion',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: SportEnergyColors.error,
+                  ),
                 ),
-              ),
-              child: const Text(
-                'Déconnexion',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: SportEnergyColors.error.withValues(alpha: 0.6),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-        ],
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }

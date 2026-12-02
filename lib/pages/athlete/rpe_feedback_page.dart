@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class RpeFeedbackPage extends StatefulWidget {
   final String? workoutName;
@@ -40,7 +41,7 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,9 +54,6 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
               ),
           ],
         ),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -327,9 +325,9 @@ class _SleepButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: enabled ? onTap : null,
       style: ElevatedButton.styleFrom(
-        backgroundColor: selected ? const Color(0xFF2E7D32) : Colors.grey[200],
-        foregroundColor: selected ? Colors.white : Colors.black87,
-        elevation: selected ? 2 : 0,
+        backgroundColor: selected ? SportEnergyColors.lime : SportEnergyColors.surfaceElevated,
+        foregroundColor: selected ? SportEnergyColors.onLime : SportEnergyColors.textPrimary,
+        elevation: 0,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -358,9 +356,9 @@ class _FeelingButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: enabled ? onTap : null,
       style: ElevatedButton.styleFrom(
-        backgroundColor: selected ? const Color(0xFFFF9800) : Colors.grey[200],
-        foregroundColor: selected ? Colors.white : Colors.black87,
-        elevation: selected ? 2 : 0,
+        backgroundColor: selected ? SportEnergyColors.lime : SportEnergyColors.surfaceElevated,
+        foregroundColor: selected ? SportEnergyColors.onLime : SportEnergyColors.textPrimary,
+        elevation: 0,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),

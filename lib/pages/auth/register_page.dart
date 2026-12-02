@@ -6,6 +6,8 @@ import '../../widgets/common/loading_indicator.dart';
 import '../../widgets/common/error_widget.dart';
 import '../../constants/app_roles.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -108,36 +110,35 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       body: Stack(
         children: [
-          // Gradient Background
           Container(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
-                  Theme.of(context).colorScheme.secondary,
-                  Theme.of(context).colorScheme.primary,
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
+                  SportEnergyColors.backgroundSecondary,
+                  SportEnergyColors.background,
                 ],
               ),
             ),
           ),
 
-          // Animated Floating Circles
+          // Ambient lime shapes
           AnimatedBuilder(
             animation: _floatingController,
             builder: (context, child) {
               return Positioned(
-                top: 80 + (_floatingController.value * 25),
+                top: 60 + (_floatingController.value * 24),
                 left: -40,
                 child: Container(
                   width: 180,
                   height: 180,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.1),
+                    color: SportEnergyColors.lime.withValues(alpha: 0.05),
                   ),
                 ),
               );
@@ -148,14 +149,14 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
             animation: _floatingController,
             builder: (context, child) {
               return Positioned(
-                bottom: 120 - (_floatingController.value * 35),
-                right: -20,
+                bottom: 110 - (_floatingController.value * 30),
+                right: -30,
                 child: Container(
                   width: 140,
                   height: 140,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: SportEnergyColors.lime.withValues(alpha: 0.04),
                   ),
                 ),
               );
@@ -173,7 +174,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                   height: 90,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: SportEnergyColors.limeMuted.withValues(alpha: 0.05),
                   ),
                 ),
               );
@@ -194,27 +195,24 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 12),
 
-                            // Logo ou Icon Circle
+                            // Brand Badge
                             Container(
-                              width: 80,
-                              height: 80,
+                              width: 78,
+                              height: 78,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.white,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 20,
-                                    spreadRadius: 5,
-                                  ),
-                                ],
+                                color: SportEnergyColors.surfaceElevated,
+                                border: Border.all(
+                                  color: SportEnergyColors.lime,
+                                  width: 2,
+                                ),
                               ),
-                              child: Icon(
+                              child: const Icon(
                                 Icons.person_add_alt_1,
-                                size: 40,
-                                color: Theme.of(context).colorScheme.primary,
+                                size: 38,
+                                color: SportEnergyColors.lime,
                               ),
                             ),
 
@@ -224,16 +222,9 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                             Container(
                               constraints: const BoxConstraints(maxWidth: 450),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: SportEnergyColors.surface,
                                 borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.15),
-                                    blurRadius: 30,
-                                    spreadRadius: 5,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
+                                border: Border.all(color: SportEnergyColors.outline),
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.all(24.0),
@@ -242,23 +233,18 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      Text(
+                                      const Text(
                                         'Rejoignez-nous !',
                                         textAlign: TextAlign.center,
-                                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: Theme.of(context).colorScheme.primary,
-                                        ),
+                                        style: SportEnergyTextStyles.displayLarge,
                                       ),
                                       const SizedBox(height: 6),
-                                      Text(
+                                      const Text(
                                         'Créez votre compte pour commencer',
                                         textAlign: TextAlign.center,
-                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                          color: Colors.grey[600],
-                                        ),
+                                        style: SportEnergyTextStyles.bodyMuted,
                                       ),
-                                      const SizedBox(height: 18),
+                                      const SizedBox(height: 20),
 
                                       if (auth.errorMessage != null) ...[
                                         AppErrorWidget(message: auth.errorMessage!),
@@ -269,7 +255,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                         controller: _fullNameController,
                                         label: 'Nom complet',
                                         validator: (v) =>
-                                        (v == null || v.isEmpty) ? 'Entrez votre nom' : null,
+                                            (v == null || v.isEmpty) ? 'Entrez votre nom' : null,
                                       ),
                                       const SizedBox(height: 14),
 
@@ -311,39 +297,26 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                       ),
                                       const SizedBox(height: 14),
 
-                                      // Dropdown personnalisé
-                                      Container(
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: Colors.grey[300]!),
+                                      DropdownButtonFormField<String>(
+                                        decoration: const InputDecoration(
+                                          labelText: 'Je suis un *',
                                         ),
-                                        child: DropdownButtonFormField<String>(
-                                          decoration: InputDecoration(
-                                            labelText: 'Je suis un *',
-                                            labelStyle: TextStyle(color: Colors.grey[600]),
-                                            border: InputBorder.none,
-                                            contentPadding: const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 16,
-                                            ),
-                                          ),
-                                          initialValue: _selectedRole,
-                                          items: kPublicSignupRoles.map((role) {
-                                            return DropdownMenuItem<String>(
-                                              value: role,
-                                              child: Text(kRoleDisplayLabels[role] ?? role),
-                                            );
-                                          }).toList(),
-                                          onChanged: (String? newValue) {
-                                            setState(() => _selectedRole = newValue);
-                                          },
-                                          validator: (value) =>
-                                          value == null ? 'Veuillez sélectionner un rôle' : null,
-                                          dropdownColor: Colors.white,
-                                          icon: Icon(
-                                            Icons.keyboard_arrow_down,
-                                            color: Theme.of(context).colorScheme.primary,
-                                          ),
+                                        initialValue: _selectedRole,
+                                        items: kPublicSignupRoles.map((role) {
+                                          return DropdownMenuItem<String>(
+                                            value: role,
+                                            child: Text(kRoleDisplayLabels[role] ?? role),
+                                          );
+                                        }).toList(),
+                                        onChanged: (String? newValue) {
+                                          setState(() => _selectedRole = newValue);
+                                        },
+                                        validator: (value) =>
+                                            value == null ? 'Veuillez sélectionner un rôle' : null,
+                                        dropdownColor: SportEnergyColors.surfaceElevated,
+                                        icon: const Icon(
+                                          Icons.keyboard_arrow_down,
+                                          color: SportEnergyColors.lime,
                                         ),
                                       ),
 
@@ -365,17 +338,14 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                           const SizedBox(width: 10),
                                           Expanded(
                                             child: RichText(
-                                              text: TextSpan(
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: Colors.grey[700],
-                                                ),
+                                              text: const TextSpan(
+                                                style: SportEnergyTextStyles.bodyMuted,
                                                 children: [
-                                                  const TextSpan(text: 'J\'accepte les '),
+                                                  TextSpan(text: "J'accepte les "),
                                                   TextSpan(
                                                     text: 'termes et conditions',
                                                     style: TextStyle(
-                                                      color: Theme.of(context).colorScheme.primary,
+                                                      color: SportEnergyColors.lime,
                                                       fontWeight: FontWeight.w600,
                                                       decoration: TextDecoration.underline,
                                                     ),
@@ -394,29 +364,27 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                       else
                                         SizedBox(
                                           width: double.infinity,
-                                          height: 56,
+                                          height: 54,
                                           child: ElevatedButton(
                                             onPressed: _submit,
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: Theme.of(context).colorScheme.primary,
-                                              foregroundColor: Colors.white,
-                                              elevation: 3,
-                                              shadowColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
+                                              backgroundColor: SportEnergyColors.lime,
+                                              foregroundColor: SportEnergyColors.onLime,
+                                              elevation: 0,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius: BorderRadius.circular(16),
                                               ),
                                             ),
-                                            child: Row(
+                                            child: const Row(
                                               mainAxisAlignment: MainAxisAlignment.center,
-                                              children: const [
+                                              children: [
                                                 Icon(Icons.person_add, size: 22),
-                                                SizedBox(width: 12),
+                                                SizedBox(width: 10),
                                                 Text(
-                                                  'S\'inscrire',
+                                                  "S'inscrire",
                                                   style: TextStyle(
                                                     fontSize: 16,
-                                                    fontWeight: FontWeight.bold,
-                                                    letterSpacing: 0.5,
+                                                    fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
                                               ],
@@ -429,12 +397,9 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
-                                          Text(
-                                            "Déjà un compte ? ",
-                                            style: TextStyle(
-                                              color: Colors.grey[600],
-                                              fontSize: 15,
-                                            ),
+                                          const Text(
+                                            'Déjà un compte ? ',
+                                            style: SportEnergyTextStyles.bodyMuted,
                                           ),
                                           TextButton(
                                             onPressed: () =>
@@ -444,12 +409,12 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
                                               minimumSize: const Size(0, 0),
                                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                             ),
-                                            child: Text(
+                                            child: const Text(
                                               'Se connecter',
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                                color: Theme.of(context).colorScheme.primary,
+                                                fontSize: 14,
+                                                color: SportEnergyColors.lime,
                                               ),
                                             ),
                                           ),

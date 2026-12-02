@@ -160,7 +160,6 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,
@@ -192,7 +191,6 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,

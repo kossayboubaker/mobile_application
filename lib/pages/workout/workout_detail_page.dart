@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import '../../models/workout.dart';
+import '../../routes/app_routes.dart';
 import '../../services/workout_service.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
+import '../../widgets/common/sport_image.dart';
 
 class WorkoutDetailPage extends StatelessWidget {
   final String workoutId;
@@ -13,57 +18,125 @@ class WorkoutDetailPage extends StatelessWidget {
       future: WorkoutService().getWorkoutById(workoutId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          return Scaffold(
+            backgroundColor: SportEnergyColors.background,
+            appBar: AppBar(title: const Text('Programme')),
+            body: const LoadingState(message: 'Chargement du programme...'),
           );
         }
         if (snapshot.hasError) {
           return Scaffold(
-            body: Center(child: Text('Erreur : ${snapshot.error}')),
+            backgroundColor: SportEnergyColors.background,
+            appBar: AppBar(title: const Text('Programme')),
+            body: ErrorState(message: 'Erreur : ${snapshot.error}'),
           );
         }
         if (snapshot.data == null) {
           return Scaffold(
-            body: const Center(child: Text('Programme non trouvé')),
+            backgroundColor: SportEnergyColors.background,
+            appBar: AppBar(title: const Text('Programme')),
+            body: const EmptyState(
+              icon: Icons.fitness_center,
+              title: 'Programme non trouvé',
+            ),
           );
         }
         final workout = snapshot.data!;
+        final diffColor = SportEnergyColors.difficultyColor(workout.difficulty);
         return Scaffold(
+          backgroundColor: SportEnergyColors.background,
           appBar: AppBar(
             title: Text(workout.name),
-            backgroundColor: const Color(0xFF2E7D32),
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.network(workout.imageUrl),
-                const SizedBox(height: 16),
-                Text(
-                  workout.description,
-                  style: const TextStyle(fontSize: 16),
+                SportImage(
+                  imageUrl: workout.imageUrl,
+                  height: 190,
+                  width: double.infinity,
+                  borderRadius: BorderRadius.circular(18),
+                  iconSize: 56,
                 ),
                 const SizedBox(height: 16),
-                Text('Durée : ${workout.totalDuration} min'),
-                Text('Difficulté : ${workout.difficulty}'),
-                Text('Calories burnées : ${workout.caloriesBurned}'),
-                const SizedBox(height: 24),
-                const Text(
-                  'Exercices',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                SportEnergyCard(
+                  elevated: true,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        workout.description,
+                        style: SportEnergyTextStyles.body,
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          StatusBadge(
+                            icon: Icons.timer_outlined,
+                            label: '${workout.totalDuration} min',
+                            color: SportEnergyColors.lime,
+                          ),
+                          StatusBadge(
+                            icon: Icons.signal_cellular_alt,
+                            label: workout.difficulty,
+                            color: diffColor,
+                          ),
+                          StatusBadge(
+                            icon: Icons.local_fire_department_outlined,
+                            label: '${workout.caloriesBurned} kcal brûlées',
+                            color: SportEnergyColors.warning,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      PrimaryActionButton(
+                        label: 'Commencer la séance',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.activeSession,
+                            arguments: workout,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: workout.exercises.length,
-                  itemBuilder: (context, index) {
-                    final exercise = workout.exercises[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Padding(
+                const SizedBox(height: 22),
+                SectionHeader(title: 'Exercices (${workout.exercises.length})'),
+                const SizedBox(height: 12),
+                if (workout.exercises.isEmpty)
+                  const SportEnergyCard(
+                    child: EmptyState(
+                      icon: Icons.fitness_center,
+                      title: 'Aucun exercice dans ce programme.',
+                    ),
+                  )
+                else
+                  ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: workout.exercises.length,
+                    itemBuilder: (context, index) {
+                      final exercise = workout.exercises[index];
+                      final exDiffColor =
+                          SportEnergyColors.difficultyColor(exercise.difficulty);
+                      return SportEnergyCard(
+                        margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            '/exercice/detail',
+                            arguments: exercise.id,
+                          );
+                        },
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -72,70 +145,64 @@ class WorkoutDetailPage extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     exercise.name,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                    style: SportEnergyTextStyles.cardTitle,
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: _getDifficultyColor(exercise.difficulty).withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    exercise.difficulty,
-                                    style: TextStyle(
-                                      color: _getDifficultyColor(exercise.difficulty),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                                const SizedBox(width: 8),
+                                StatusBadge(
+                                  label: exercise.difficulty,
+                                  color: exDiffColor,
                                 ),
                               ],
                             ),
                             const SizedBox(height: 8),
                             Text(
                               exercise.description,
-                              style: const TextStyle(color: Colors.grey),
+                              style: SportEnergyTextStyles.bodyMuted,
                             ),
                             const SizedBox(height: 12),
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
                               children: [
                                 _buildInfoChip(Icons.timer, '${exercise.duration}s'),
-                                const SizedBox(width: 8),
                                 _buildInfoChip(Icons.repeat, '${exercise.repetitions} rép'),
-                                const SizedBox(width: 8),
                                 _buildInfoChip(Icons.fitness_center, '${exercise.sets} séries'),
                               ],
                             ),
                             if (exercise.instructions.isNotEmpty) ...[
                               const SizedBox(height: 12),
                               const Text(
-                                'Instructions:',
-                                style: TextStyle(fontWeight: FontWeight.bold),
+                                'Instructions :',
+                                style: SportEnergyTextStyles.label,
                               ),
-                              const SizedBox(height: 4),
-                              ...exercise.instructions.map((instruction) => Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('• ', style: TextStyle(color: Colors.grey)),
-                                    Expanded(
-                                      child: Text(instruction, style: const TextStyle(fontSize: 14)),
-                                    ),
-                                  ],
+                              const SizedBox(height: 6),
+                              ...exercise.instructions.map(
+                                (instruction) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        '• ',
+                                        style: TextStyle(color: SportEnergyColors.lime),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          instruction,
+                                          style: SportEnergyTextStyles.body,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              )),
+                              ),
                             ],
                           ],
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
@@ -144,37 +211,23 @@ class WorkoutDetailPage extends StatelessWidget {
     );
   }
 
-  Color _getDifficultyColor(String difficulty) {
-    switch (difficulty.toLowerCase()) {
-      case 'débutant':
-        return Colors.green;
-      case 'intermédiaire':
-        return Colors.orange;
-      case 'avancé':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
-
   Widget _buildInfoChip(IconData icon, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(16),
+        color: SportEnergyColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: SportEnergyColors.outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.grey[600]),
+          Icon(icon, size: 15, color: SportEnergyColors.limeMuted),
           const SizedBox(width: 4),
           Text(
             text,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
+            style: SportEnergyTextStyles.label.copyWith(
+              color: SportEnergyColors.textPrimary,
             ),
           ),
         ],

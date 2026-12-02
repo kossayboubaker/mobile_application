@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import '../../providers/athlete_dashboard_provider.dart';
-import '../../widgets/common/loading_indicator.dart';
-import '/providers/auth_provider.dart';
-import '../../services/workout_service.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../providers/athlete_dashboard_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/workout_service.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/common/connectivity_banner.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class AthleteHomeDashboardView extends StatelessWidget {
   const AthleteHomeDashboardView({super.key});
@@ -21,34 +23,60 @@ class AthleteHomeDashboardView extends StatelessWidget {
             future: WorkoutService().getProgramsForAthlete(athleteId),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return const SizedBox(height: 120, child: LoadingState());
               }
               if (snapshot.hasError) {
-                return Center(child: Text('Erreur: ${snapshot.error}'));
+                return ErrorState(message: 'Erreur : ${snapshot.error}');
               }
               final workouts = snapshot.data ?? [];
               if (workouts.isEmpty) {
-                return const Center(child: Text('Aucun entraînement assigné'));
+                return const EmptyState(
+                  icon: Icons.fitness_center,
+                  title: 'Aucun entraînement assigné',
+                );
               }
               return ListView.builder(
                 shrinkWrap: true,
                 itemCount: workouts.length,
                 itemBuilder: (context, index) {
                   final workout = workouts[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      title: Text(workout.name),
-                      subtitle: Text(workout.description),
-                      trailing: Text('${workout.totalDuration} min'),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.pushNamed(
-                          context,
-                          '/workout/detail',
-                          arguments: workout.id,
-                        );
-                      },
+                  return SportEnergyCard(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.pushNamed(
+                        context,
+                        '/workout/detail',
+                        arguments: workout.id,
+                      );
+                    },
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                workout.name,
+                                style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                workout.description,
+                                style: SportEnergyTextStyles.bodyMuted,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        StatusBadge(
+                          label: '${workout.totalDuration} min',
+                          color: SportEnergyColors.lime,
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -72,22 +100,51 @@ class AthleteHomeDashboardView extends StatelessWidget {
       builder: (context, dashboard, _) {
         if (dashboard.isLoading) {
           return const Scaffold(
-            body: Center(child: LoadingIndicator()),
+            backgroundColor: SportEnergyColors.background,
+            body: LoadingState(message: 'Chargement de votre tableau de bord...'),
           );
         }
         if (dashboard.errorMessage != null) {
           return Scaffold(
-            body: Center(child: Text(dashboard.errorMessage!)),
+            backgroundColor: SportEnergyColors.background,
+            body: ErrorState(
+              message: dashboard.errorMessage!,
+              onRetry: dashboard.loadDashboard,
+            ),
           );
         }
+
         final user = Provider.of<AuthProvider>(context, listen: false).user!;
+        final today = dashboard.todayWorkout;
+
         return Scaffold(
-          backgroundColor: const Color(0xFFF5F5F5),
+          backgroundColor: SportEnergyColors.background,
           appBar: AppBar(
-            title: Text("Bienvenue, ${user.prenom}! 💪"),
-            backgroundColor: const Color(0xFF2E7D32),
-            foregroundColor: Colors.white,
-            elevation: 0,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bonjour, ${user.prenom}',
+                  style: SportEnergyTextStyles.headline,
+                ),
+                const Text(
+                  'PRÊT POUR L’EFFORT',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                    color: SportEnergyColors.lime,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.accessibility_new_rounded, color: SportEnergyColors.lime),
+                tooltip: 'Carte musculaire 3D',
+                onPressed: () => Navigator.pushNamed(context, '/athlete/muscle-map'),
+              ),
+            ],
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -95,1070 +152,278 @@ class AthleteHomeDashboardView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const ConnectivityBanner(),
-                // Today's session card - ENHANCED
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFEA4335), Color(0xFFFF7043)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.red.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(20),
+
+                // Today's Hero Card with Progress Ring
+                SportEnergyCard(
+                  elevated: true,
+                  borderColor: SportEnergyColors.lime.withValues(alpha: 0.35),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.local_fire_department,
-                              color: Colors.white,
-                              size: 32,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  dashboard.todayWorkout != null
-                                      ? "Aujourd'hui"
-                                      : "Jour de repos",
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.white70,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                StatusBadge(
+                                  label: today != null ? 'SÉANCE DU JOUR' : 'RÉCUPÉRATION',
+                                  icon: today != null
+                                      ? Icons.local_fire_department
+                                      : Icons.nights_stay_outlined,
+                                  color: today != null
+                                      ? SportEnergyColors.lime
+                                      : SportEnergyColors.info,
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 10),
                                 Text(
-                                  dashboard.todayWorkout != null
-                                      ? dashboard.todayWorkout!.name
-                                      : 'Vous méritez du repos! 😎',
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                  maxLines: 1,
+                                  today != null
+                                      ? today.name
+                                      : 'Jour de repos actif',
+                                  style: SportEnergyTextStyles.headline,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                if (today != null) ...[
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 6,
+                                    children: [
+                                      _HeroMeta(
+                                        icon: Icons.timer_outlined,
+                                        text: '${today.durationMinutes} min',
+                                      ),
+                                      _HeroMeta(
+                                        icon: Icons.trending_up,
+                                        text: today.difficulty,
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
+                          const SizedBox(width: 12),
+                          ProgressRing(
+                            progress: dashboard.goalProgress,
+                            size: 74,
+                            subLabel: 'Objectif',
+                          ),
                         ],
                       ),
-                      if (dashboard.todayWorkout != null) ...[
+                      if (today != null) ...[
                         const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.timer, color: Colors.white70, size: 18),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '${dashboard.todayWorkout!.durationMinutes} min',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.trending_up, color: Colors.white70, size: 18),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    dashboard.todayWorkout!.difficulty,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.pushNamed(
-                                context,
-                                '/athlete/active_session',
-                                arguments: dashboard.todayWorkout,
-                              );
-                            },
-                            icon: const Icon(Icons.play_arrow),
-                            label: const Text('Commencer maintenant'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFFEA4335),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              elevation: 5,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
+                        PrimaryActionButton(
+                          label: 'Commencer maintenant',
+                          icon: Icons.play_arrow_rounded,
+                          onPressed: () {
+                            Navigator.pushNamed(
+                              context,
+                              '/athlete/active_session',
+                              arguments: today,
+                            );
+                          },
                         ),
                       ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
 
-                // My Progress Section
-                Text(
-                  'Mon Progrès',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
+                const SizedBox(height: 24),
+                const SectionHeader(title: 'Mon Progrès'),
                 const SizedBox(height: 12),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.fitness_center,
-                                color: Colors.blue,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${dashboard.workoutsThisWeek}',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'cette semaine',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: MetricCard(
+                        icon: Icons.fitness_center,
+                        value: '${dashboard.workoutsThisWeek}',
+                        label: 'Séances / sem.',
+                        accentColor: SportEnergyColors.lime,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.local_fire_department,
-                                color: Colors.red,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${dashboard.caloriesBurned}',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'calories',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: MetricCard(
+                        icon: Icons.local_fire_department,
+                        value: '${dashboard.caloriesBurned}',
+                        label: 'Calories',
+                        accentColor: SportEnergyColors.warning,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.orange.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.flag,
-                                color: Colors.orange,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${(dashboard.goalProgress * 100).round()}%',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Objectif',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: MetricCard(
+                        icon: Icons.flag_outlined,
+                        value: '${(dashboard.goalProgress * 100).round()}%',
+                        label: 'Objectif',
+                        accentColor: SportEnergyColors.success,
                       ),
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 24),
-
-                // Quick Actions - IMPROVED
-                Text(
-                  'Actions Rapides',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
+                const SectionHeader(title: 'Assistant IA'),
                 const SizedBox(height: 12),
-                Column(
+                Row(
                   children: [
-                    // View Assigned Workouts
-                    GestureDetector(
-                      onTap: () {
-                        _showAssignedWorkouts(context, user.idUtilisateur);
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.purple.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.assignment,
-                                color: Colors.purple,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Mes Entraînements',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Voir tous vos entraînements assignés',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios,
-                              color: Colors.grey,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Statistics
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(
+                    Expanded(
+                      child: _AiShortcutCard(
+                        icon: Icons.local_dining_outlined,
+                        title: 'Calculer les Calories',
+                        subtitle: 'Analysez vos repas',
+                        accent: SportEnergyColors.lime,
+                        onTap: () => Navigator.pushNamed(
                           context,
-                          '/performance/statistiques',
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.teal.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.bar_chart,
-                                color: Colors.teal,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Mes Statistiques',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Analysez votre progression',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios,
-                              color: Colors.grey,
-                              size: 18,
-                            ),
-                          ],
+                          '/athlete/calories-calculator',
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-
-                    // Download PDF Report
-                    GestureDetector(
-                      onTap: () async {
-                        _downloadPDFReport(context, dashboard);
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.picture_as_pdf,
-                                color: Colors.red,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Télécharger Mon Rapport',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'PDF avec tous vos détails',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios,
-                              color: Colors.grey,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Pain Report
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _AiShortcutCard(
+                        icon: Icons.psychology_outlined,
+                        title: 'Ask Me Gym',
+                        subtitle: 'Posez vos questions',
+                        accent: SportEnergyColors.info,
+                        onTap: () => Navigator.pushNamed(
                           context,
-                          '/athlete/pain-report',
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.orange.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.healing,
-                                color: Colors.orange,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Signaler une douleur',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Obtenez des exercices adaptes',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios,
-                              color: Colors.grey,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Recovery Score
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(
-                          context,
-                          '/athlete/recovery-score',
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.green.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.monitor_heart,
-                                color: Colors.green,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Score de récupération 💚',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Évaluez votre récupération',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios,
-                              color: Colors.grey,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Muscle Map 3D
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(
-                          context,
-                          '/athlete/muscle-map',
-                        );
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.indigo.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.accessibility_new,
-                                color: Colors.indigo,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Carte musculaire 3D 🫀',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Explorez les groupes musculaires',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios,
-                              color: Colors.grey,
-                              size: 18,
-                            ),
-                          ],
+                          '/athlete/ask-me-gym',
                         ),
                       ),
                     ),
                   ],
                 ),
-                  const SizedBox(height: 24),
 
-                  // AI Features Section
-                  Text(
-                    'Assistant IA',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
+                const SizedBox(height: 24),
+                const SectionHeader(title: 'Actions Rapides'),
+                const SizedBox(height: 12),
+                _QuickActionTile(
+                  icon: Icons.accessibility_new,
+                  title: 'Carte musculaire 3D',
+                  subtitle: 'Explorez les groupes musculaires',
+                  accent: SportEnergyColors.lime,
+                  onTap: () => Navigator.pushNamed(context, '/athlete/muscle-map'),
+                ),
+                _QuickActionTile(
+                  icon: Icons.assignment_outlined,
+                  title: 'Mes Entraînements',
+                  subtitle: 'Voir tous vos entraînements assignés',
+                  accent: SportEnergyColors.info,
+                  onTap: () => _showAssignedWorkouts(context, user.idUtilisateur),
+                ),
+                _QuickActionTile(
+                  icon: Icons.bar_chart_rounded,
+                  title: 'Mes Statistiques',
+                  subtitle: 'Analysez votre progression',
+                  accent: SportEnergyColors.success,
+                  onTap: () => Navigator.pushNamed(context, '/performance/statistiques'),
+                ),
+                _QuickActionTile(
+                  icon: Icons.monitor_heart_outlined,
+                  title: 'Score de récupération',
+                  subtitle: 'Évaluez votre récupération',
+                  accent: SportEnergyColors.success,
+                  onTap: () => Navigator.pushNamed(context, '/athlete/recovery-score'),
+                ),
+                _QuickActionTile(
+                  icon: Icons.healing_outlined,
+                  title: 'Signaler une douleur',
+                  subtitle: 'Obtenez des exercices adaptés',
+                  accent: SportEnergyColors.warning,
+                  onTap: () => Navigator.pushNamed(context, '/athlete/pain-report'),
+                ),
+                _QuickActionTile(
+                  icon: Icons.picture_as_pdf_outlined,
+                  title: 'Télécharger Mon Rapport',
+                  subtitle: 'PDF avec tous vos détails',
+                  accent: SportEnergyColors.error,
+                  onTap: () => _downloadPDFReport(context, dashboard),
+                ),
+
+                const SizedBox(height: 20),
+                const SectionHeader(title: 'Mes Plats'),
+                const SizedBox(height: 12),
+                if (dashboard.assignedMeals.isEmpty)
+                  const SportEnergyCard(
+                    child: EmptyState(
+                      icon: Icons.restaurant_menu,
+                      title: 'Aucun plat assigné',
+                      subtitle: 'Votre nutritionniste vous assignera des plats bientôt.',
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      // Calories Calculator
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              '/athlete/calories-calculator',
-                            );
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey.withValues(alpha: 0.1),
-                                  blurRadius: 8,
-                                ),
-                              ],
+                  )
+                else
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: List.generate(
+                        dashboard.assignedMeals.length,
+                        (index) {
+                          final meal = dashboard.assignedMeals[index];
+                          final Color calorieColor;
+                          if (meal.calories < 200) {
+                            calorieColor = SportEnergyColors.success;
+                          } else if (meal.calories < 500) {
+                            calorieColor = SportEnergyColors.warning;
+                          } else {
+                            calorieColor = SportEnergyColors.error;
+                          }
+
+                          return SportEnergyCard(
+                            margin: EdgeInsets.only(
+                              right: index == dashboard.assignedMeals.length - 1 ? 0 : 12,
                             ),
                             padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(10),
+                            onTap: () => _showMealDetails(context, meal),
+                            child: SizedBox(
+                              width: 248,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          meal.name,
+                                          style: SportEnergyTextStyles.cardTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      StatusBadge(
+                                        label: '${meal.calories} kcal',
+                                        color: calorieColor,
+                                      ),
+                                    ],
                                   ),
-                                  child: const Text(
-                                    '🍽️',
-                                    style: TextStyle(fontSize: 28),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    meal.description,
+                                    style: SportEnergyTextStyles.bodyMuted,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'Calculer les Calories',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Analysez vos repas',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey[600],
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-
-                      // Ask Me
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              '/athlete/ask-me-gym',
-                            );
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey.withValues(alpha: 0.1),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Text(
-                                    '❓',
-                                    style: TextStyle(fontSize: 28),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'Ask Me',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Posez vos questions',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey[600],
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // My Meals Section
-                  Text(
-                    'Mes Plats',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (dashboard.assignedMeals.isEmpty)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        children: [
-                          Text(
-                            '🍽️',
-                            style: TextStyle(fontSize: 48),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Aucun plat assigné',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Votre nutritionniste vous assignera des plats bientôt',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: List.generate(
-                          dashboard.assignedMeals.length,
-                          (index) {
-                            final meal = dashboard.assignedMeals[index];
-                            
-                            // Color coding for calories
-                            Color calorieColor;
-                            if (meal.calories < 200) {
-                              calorieColor = Colors.green;
-                            } else if (meal.calories < 500) {
-                              calorieColor = Colors.orange;
-                            } else {
-                              calorieColor = Colors.red;
-                            }
-                            
-                            return Container(
-                              width: 280,
-                              margin: EdgeInsets.only(
-                                right: index == dashboard.assignedMeals.length - 1 ? 0 : 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.grey.withValues(alpha: 0.1),
-                                    blurRadius: 8,
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      _MacroColumn(label: 'Protéines', value: '${meal.protein}g'),
+                                      _MacroColumn(label: 'Glucides', value: '${meal.carbs}g'),
+                                      _MacroColumn(label: 'Lipides', value: '${meal.fats}g'),
+                                    ],
                                   ),
                                 ],
                               ),
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () {
-                                    _showMealDetails(context, meal);
-                                  },
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    meal.name,
-                                                    style: const TextStyle(
-                                                      fontSize: 16,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                    maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    meal.description,
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      color: Colors.grey[600],
-                                                    ),
-                                                    maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            const Text(
-                                              '🍽️',
-                                              style: TextStyle(fontSize: 32),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: calorieColor.withValues(alpha: 0.1),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            '${meal.calories} cal',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                              color: calorieColor,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    'Protéines',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.grey[600],
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    '${meal.protein}g',
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    'Glucides',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.grey[600],
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    '${meal.carbs}g',
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    'Lipides',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.grey[600],
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    '${meal.fats}g',
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                            ),
+                          );
+                        },
                       ),
                     ),
+                  ),
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -1177,26 +442,17 @@ class AthleteHomeDashboardView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                meal.description,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[700],
-                ),
-              ),
-              const SizedBox(height: 20),
+              Text(meal.description, style: SportEnergyTextStyles.bodyMuted),
+              const SizedBox(height: 18),
               const Text(
                 'Informations Nutritionnelles',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: SportEnergyTextStyles.cardTitle,
               ),
               const SizedBox(height: 12),
-              _buildNutritionRow('Calories', '${meal.calories} cal', Colors.orange),
-              _buildNutritionRow('Protéines', '${meal.protein}g', Colors.red),
-              _buildNutritionRow('Glucides', '${meal.carbs}g', Colors.blue),
-              _buildNutritionRow('Lipides', '${meal.fats}g', Colors.yellow[700]!),
+              _buildNutritionRow('Calories', '${meal.calories} kcal', SportEnergyColors.warning),
+              _buildNutritionRow('Protéines', '${meal.protein}g', SportEnergyColors.error),
+              _buildNutritionRow('Glucides', '${meal.carbs}g', SportEnergyColors.info),
+              _buildNutritionRow('Lipides', '${meal.fats}g', SportEnergyColors.lime),
             ],
           ),
         ),
@@ -1212,62 +468,42 @@ class AthleteHomeDashboardView extends StatelessWidget {
 
   Widget _buildNutritionRow(String label, String value, Color color) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              value,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ),
+          Text(label, style: SportEnergyTextStyles.body),
+          StatusBadge(label: value, color: color),
         ],
       ),
     );
   }
 
   void _downloadPDFReport(BuildContext context, AthleteDashboardProvider dashboard) async {
-    // Show loading dialog
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => const AlertDialog(
         content: Row(
           children: [
-            const CircularProgressIndicator(),
-            const SizedBox(width: 16),
-            const Text('Génération du PDF...'),
+            CircularProgressIndicator(color: SportEnergyColors.lime),
+            SizedBox(width: 16),
+            Text('Génération du PDF...'),
           ],
         ),
       ),
     );
 
     try {
-      // Generate PDF
       final pdfFile = await dashboard.generateAthleteReport();
-
-      // Close loading dialog
-      if (context.mounted) {
-        Navigator.pop(context);
-      }
+      if (context.mounted) Navigator.pop(context);
 
       if (pdfFile != null && context.mounted) {
-        // Show success dialog with options
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('✅ PDF Généré'),
-            content: const Text('Votre rapport PDF a été généré avec succès!'),
+            title: const Text('PDF Généré'),
+            content: const Text('Votre rapport PDF a été généré avec succès !'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
@@ -1276,7 +512,6 @@ class AthleteHomeDashboardView extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  // Share the PDF file
                   try {
                     await SharePlus.instance.share(
                       ShareParams(
@@ -1287,7 +522,7 @@ class AthleteHomeDashboardView extends StatelessWidget {
                   } catch (e) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Erreur: $e')),
+                        SnackBar(content: Text('Erreur : $e')),
                       );
                     }
                   }
@@ -1302,21 +537,164 @@ class AthleteHomeDashboardView extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Erreur lors de la génération du PDF'),
-            backgroundColor: Colors.red,
+            backgroundColor: SportEnergyColors.error,
           ),
         );
       }
     } catch (e) {
-      // Close loading dialog if still open
       if (context.mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur: $e'),
-            backgroundColor: Colors.red,
+            content: Text('Erreur : $e'),
+            backgroundColor: SportEnergyColors.error,
           ),
         );
       }
     }
+  }
+}
+
+class _HeroMeta extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _HeroMeta({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: SportEnergyColors.limeMuted),
+        const SizedBox(width: 5),
+        Text(text, style: SportEnergyTextStyles.bodyMuted),
+      ],
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _QuickActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: accent, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 12)),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            color: SportEnergyColors.textSecondary,
+            size: 16,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AiShortcutCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _AiShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 28, color: accent),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 11),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MacroColumn extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _MacroColumn({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: SportEnergyTextStyles.label.copyWith(fontSize: 10)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: SportEnergyTextStyles.metricMedium.copyWith(fontSize: 13),
+          ),
+        ],
+      ),
+    );
   }
 }

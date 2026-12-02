@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../../models/exercise.dart';
 import '../../services/exercise_data.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 /// Full exercise library with search and category filtering — B5.
 class ExerciceLibraryPage extends StatefulWidget {
@@ -11,8 +14,8 @@ class ExerciceLibraryPage extends StatefulWidget {
 }
 
 class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
-  static const Color _primary = Color(0xFF2E7D32);
-  static const Color _accent = Color(0xFFFF9800);
+  static const Color _primary = SportEnergyColors.lime;
+  static const Color _accent = SportEnergyColors.warning;
 
   /// All available categories shown as filter chips.
   static const List<String> _allCategories = [
@@ -131,19 +134,6 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
     }
   }
 
-  Color _difficultyColor(String difficulty) {
-    switch (difficulty.toLowerCase()) {
-      case 'débutant':
-        return Colors.green;
-      case 'intermédiaire':
-        return Colors.orange;
-      case 'avancé':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
-
   String _durationLabel(Exercise e) {
     final parts = <String>[];
     if (e.duration > 0) parts.add('${e.duration} min');
@@ -168,11 +158,9 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
     final filtered = _filtered;
 
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Bibliothèque d\'exercices'),
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
       ),
       body: Column(
         children: [
@@ -194,6 +182,7 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: TextField(
         controller: _searchController,
+        style: const TextStyle(color: SportEnergyColors.textPrimary),
         onChanged: (value) => setState(() => _searchQuery = value),
         decoration: InputDecoration(
           hintText: 'Rechercher un exercice...',
@@ -207,18 +196,6 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
                   },
                 )
               : null,
-          filled: true,
-          fillColor: Colors.grey.shade100,
-          contentPadding:
-              const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: _primary, width: 1.5),
-          ),
         ),
       ),
     );
@@ -241,16 +218,18 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
                 onSelected: (_) =>
                     setState(() => _selectedCategory = cat),
                 selectedColor: _primary,
-                checkmarkColor: Colors.white,
+                checkmarkColor: SportEnergyColors.onLime,
                 labelStyle: TextStyle(
-                  color: isSelected ? Colors.white : Colors.black87,
+                  color: isSelected
+                      ? SportEnergyColors.onLime
+                      : SportEnergyColors.textPrimary,
                   fontWeight:
                       isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
-                backgroundColor: Colors.grey.shade200,
-                side: isSelected
-                    ? const BorderSide(color: _primary)
-                    : BorderSide(color: Colors.grey.shade300),
+                backgroundColor: SportEnergyColors.surface,
+                side: BorderSide(
+                  color: isSelected ? _primary : SportEnergyColors.outline,
+                ),
               ),
             );
           }).toList(),
@@ -269,112 +248,68 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
 
   Widget _buildItem(Exercise exercise) {
     final catColor = _categoryColor(exercise.category);
-    final diffColor = _difficultyColor(exercise.difficulty);
+    final diffColor = SportEnergyColors.difficultyColor(exercise.difficulty);
 
-    return Card(
+    return SportEnergyCard(
       margin: const EdgeInsets.only(bottom: 10),
-      elevation: 2,
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        leading: CircleAvatar(
-          backgroundColor: catColor.withValues(alpha: 0.15),
-          child: Icon(
-            _categoryIcon(exercise.category),
-            color: catColor,
-            size: 22,
-          ),
-        ),
-        title: Text(
-          exercise.name,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 2),
-            Text(
-              _durationLabel(exercise),
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: () => _onTap(exercise),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: catColor.withValues(alpha: 0.16),
+            child: Icon(
+              _categoryIcon(exercise.category),
+              color: catColor,
+              size: 22,
             ),
-            const SizedBox(height: 4),
-            Row(
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: diffColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                        color: diffColor.withValues(alpha: 0.4)),
-                  ),
-                  child: Text(
-                    exercise.difficulty,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: diffColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                Text(
+                  exercise.name,
+                  style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15),
                 ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: _accent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    exercise.category,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _accent,
-                      fontWeight: FontWeight.w500,
+                const SizedBox(height: 2),
+                Text(
+                  _durationLabel(exercise),
+                  style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 12),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    StatusBadge(
+                      label: exercise.difficulty,
+                      color: diffColor,
                     ),
-                  ),
+                    StatusBadge(
+                      label: exercise.category,
+                      color: _accent,
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-        trailing: const Icon(
-          Icons.chevron_right,
-          color: _primary,
-        ),
-        onTap: () => _onTap(exercise),
+          ),
+          const Icon(
+            Icons.chevron_right,
+            color: _primary,
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.search_off, size: 64, color: Colors.grey.shade400),
-          const SizedBox(height: 16),
-          Text(
-            'Aucun exercice trouvé',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey.shade600,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Essayez un autre mot-clé ou catégorie',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
-          ),
-        ],
-      ),
+    return const EmptyState(
+      icon: Icons.search_off,
+      title: 'Aucun exercice trouvé',
+      subtitle: 'Essayez un autre mot-clé ou catégorie',
     );
   }
 }

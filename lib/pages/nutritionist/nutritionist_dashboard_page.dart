@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../services/nutrition_service.dart';
 import '../../services/database_helper.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
 
 class NutritionistDashboardPage extends StatefulWidget {
   const NutritionistDashboardPage({super.key});
@@ -38,11 +40,9 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        elevation: 0,
-        backgroundColor: const Color(0xFF4CAF50),
-        title: const Text('Tableau de bord Nutritionniste', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Tableau de bord Nutritionniste'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -55,25 +55,23 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF4CAF50), Color(0xFF66BB6A)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                color: SportEnergyColors.surfaceElevated,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: SportEnergyColors.lime.withValues(alpha: 0.35),
                 ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 12, offset: const Offset(0, 4))],
               ),
-              child: Column(
+              child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
-                    'Bienvenue! 👋',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                    'Bienvenue !',
+                    style: SportEnergyTextStyles.displayLarge,
                   ),
                   SizedBox(height: 8),
                   Text(
                     'Gérez les plans nutritionnels de vos athlètes',
-                    style: TextStyle(fontSize: 14, color: Colors.white70),
+                    style: SportEnergyTextStyles.bodyMuted,
                   ),
                 ],
               ),
@@ -89,7 +87,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
                       icon: Icons.restaurant_menu,
                       label: 'Plats',
                       value: mealsCount.toString(),
-                      color: Colors.orange,
+                      color: SportEnergyColors.warning,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -98,7 +96,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
                       icon: Icons.people,
                       label: 'Athlètes',
                       value: athletesCount.toString(),
-                      color: Colors.blue,
+                      color: SportEnergyColors.lime,
                     ),
                   ),
                 ],
@@ -106,9 +104,9 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
             else
               Row(
                 children: [
-                  Expanded(child: Container(height: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.white))),
+                  Expanded(child: Container(height: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: SportEnergyColors.surface))),
                   const SizedBox(width: 12),
-                  Expanded(child: Container(height: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.white))),
+                  Expanded(child: Container(height: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: SportEnergyColors.surface))),
                 ],
               ),
 
@@ -190,9 +188,9 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
+        color: SportEnergyColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: SportEnergyColors.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,14 +199,14 @@ class _StatCard extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: color, size: 24),
           ),
           const SizedBox(height: 12),
-          Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+          Text(value, style: SportEnergyTextStyles.metricLarge),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
+          Text(label, style: SportEnergyTextStyles.bodyMuted),
         ],
       ),
     );
@@ -226,15 +224,16 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      color: SportEnergyColors.surface,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: SportEnergyColors.outline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -248,7 +247,11 @@ class _ActionTile extends StatelessWidget {
                 child: Icon(icon, color: color, size: 28),
               ),
               const SizedBox(height: 12),
-              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 13),
+              ),
             ],
           ),
         ),
@@ -268,34 +271,35 @@ class _FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      color: SportEnergyColors.surface,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: SportEnergyColors.outline),
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF4CAF50).withValues(alpha: 0.15),
+                  color: SportEnergyColors.lime.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: const Color(0xFF4CAF50), size: 24),
+                child: Icon(icon, color: SportEnergyColors.lime, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(title, style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15)),
                     const SizedBox(height: 4),
-                    Text(description, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                    Text(description, style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 12)),
                   ],
                 ),
               ),

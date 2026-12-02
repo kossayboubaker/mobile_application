@@ -13,14 +13,28 @@ class CoachProgramsPage extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => CoachProgramProvider()..loadPrograms(),
       child: Scaffold(
-        appBar: AppBar(title: Text('My Training Programs')),
+        appBar: AppBar(
+          title: const Text('Mes Programmes'),
+        ),
         body: Consumer<CoachProgramProvider>(
           builder: (context, provider, _) {
             if (provider.isLoading) {
-              return Center(child: CircularProgressIndicator());
+              return const Center(child: CircularProgressIndicator());
             }
             if (provider.programs.isEmpty) {
-              return Center(child: Text('No programs created yet.'));
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.fitness_center, size: 56, color: Colors.grey.shade400),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Aucun programme créé pour le moment.',
+                      style: TextStyle(fontSize: 15, color: Colors.grey.shade700),
+                    ),
+                  ],
+                ),
+              );
             }
             return ListView.builder(
               itemCount: provider.programs.length,
@@ -92,10 +106,10 @@ class CoachProgramsPage extends StatelessWidget {
                         }
                       },
                       itemBuilder: (_) => [
-                        PopupMenuItem(value: 'assign', child: Text('Assign')),
-                        PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        const PopupMenuItem(value: 'assign', child: Text('Assigner')),
+                        const PopupMenuItem(value: 'edit', child: Text('Modifier')),
+                        const PopupMenuItem(value: 'duplicate', child: Text('Dupliquer')),
+                        const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
                       ],
                     ),
                   ),
@@ -106,8 +120,10 @@ class CoachProgramsPage extends StatelessWidget {
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () => Navigator.pushNamed(context, AppRoutes.createProgram),
-          tooltip: 'New Program',
-          child: Icon(Icons.add),
+          backgroundColor: const Color(0xFF2E7D32),
+          foregroundColor: Colors.white,
+          tooltip: 'Nouveau programme',
+          child: const Icon(Icons.add),
         ),
       ),
     );

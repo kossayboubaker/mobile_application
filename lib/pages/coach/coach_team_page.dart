@@ -71,7 +71,9 @@ class _CoachTeamPageState extends State<CoachTeamPage> {
     return ChangeNotifierProvider.value(
       value: _provider,
       child: Scaffold(
-        appBar: AppBar(title: const Text('My Team')),
+        appBar: AppBar(
+          title: const Text('Mon Équipe'),
+        ),
         body: Consumer<CoachTeamProvider>(
           builder: (context, provider, _) {
             if (provider.isLoading) {
@@ -81,7 +83,7 @@ class _CoachTeamPageState extends State<CoachTeamPage> {
               return Center(child: Text(provider.error!));
             }
             if (provider.athletes.isEmpty) {
-              return const Center(child: Text('No athletes assigned'));
+              return const Center(child: Text('Aucun athlète assigné'));
             }
             return ListView.builder(
               itemCount: provider.athletes.length,
