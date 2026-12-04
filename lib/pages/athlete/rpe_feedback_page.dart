@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
 
 class RpeFeedbackPage extends StatefulWidget {
@@ -37,6 +40,30 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
   }
 
   bool get _canSubmit => _sleepQuality != null && _generalFeeling != null;
+
+  Future<void> _submit() async {
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Utilisateur non connecté')),
+      );
+      return;
+    }
+
+    await DatabaseHelper().insertRpeSession(
+      userId: userId,
+      rpe: _rpe.round(),
+      sleep: _sleepQuality,
+      feeling: _generalFeeling,
+    );
+
+    if (!mounted) return;
+    setState(() => _submitted = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Évaluation enregistrée')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -237,9 +264,7 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _canSubmit
-                      ? () => setState(() => _submitted = true)
-                      : null,
+                  onPressed: _canSubmit ? _submit : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: SportEnergyColors.lime,
                     foregroundColor: SportEnergyColors.onLime,

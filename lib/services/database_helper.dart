@@ -26,7 +26,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -71,9 +71,37 @@ class DatabaseHelper {
       )
     ''');
 
+    // Feedback tables (pain reports + RPE sessions) — v7
+    await _createFeedbackTables(db);
+
     await _seedDefaultWorkouts(db);
 
     return db;
+  }
+
+  Future<void> _createFeedbackTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pain_reports(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        zone TEXT NOT NULL,
+        intensity INTEGER NOT NULL,
+        type TEXT,
+        duration TEXT,
+        reportedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS rpe_sessions(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        rpe INTEGER NOT NULL,
+        sleep TEXT,
+        feeling TEXT,
+        recordedAt TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createWorkoutTables(Database db) async {
@@ -273,6 +301,8 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
+
+    await _createFeedbackTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -374,6 +404,11 @@ class DatabaseHelper {
       await _createWorkoutTables(db);
       await _seedDefaultWorkouts(db);
     }
+
+    // v7: pain reports + RPE sessions
+    if (oldVersion < 7) {
+      await _createFeedbackTables(db);
+    }
   }
 
   Future<void> _createDefaultAdmin(Database db) async {
@@ -411,6 +446,62 @@ class DatabaseHelper {
   Future<int> insertUser(Utilisateur user) async {
     final db = await database;
     return await db.insert('users', user.toJson());
+  }
+
+  // Pain report persistence (D3)
+  Future<int> insertPainReport({
+    required String userId,
+    required String zone,
+    required int intensity,
+    String? type,
+    String? duration,
+  }) async {
+    final db = await database;
+    return await db.insert('pain_reports', {
+      'userId': userId,
+      'zone': zone,
+      'intensity': intensity,
+      'type': type,
+      'duration': duration,
+      'reportedAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getPainReportsForUser(String userId) async {
+    final db = await database;
+    return await db.query(
+      'pain_reports',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'reportedAt DESC',
+    );
+  }
+
+  // RPE session persistence (D4)
+  Future<int> insertRpeSession({
+    required String userId,
+    required int rpe,
+    String? sleep,
+    String? feeling,
+  }) async {
+    final db = await database;
+    return await db.insert('rpe_sessions', {
+      'userId': userId,
+      'rpe': rpe,
+      'sleep': sleep,
+      'feeling': feeling,
+      'recordedAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getRpeSessionsForUser(String userId) async {
+    final db = await database;
+    return await db.query(
+      'rpe_sessions',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'recordedAt DESC',
+    );
   }
 
   Future<List<Utilisateur>> getAllUsers() async {
