@@ -26,7 +26,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -74,6 +74,9 @@ class DatabaseHelper {
     // Feedback tables (pain reports + RPE sessions) — v7
     await _createFeedbackTables(db);
 
+    // Body measurements — v8
+    await _createBodyMeasurementsTable(db);
+
     await _seedDefaultWorkouts(db);
 
     return db;
@@ -102,6 +105,21 @@ class DatabaseHelper {
         recordedAt TEXT NOT NULL
       )
     ''');
+  }
+
+  // Body measurements — v8
+  Future<void> _createBodyMeasurementsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS body_measurements(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        height REAL NOT NULL,
+        weight REAL NOT NULL,
+        imc REAL NOT NULL,
+        recordedAt TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_body_measurements_user ON body_measurements(userId)');
   }
 
   Future<void> _createWorkoutTables(Database db) async {
@@ -303,6 +321,9 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
 
     await _createFeedbackTables(db);
+
+    // Body measurements — v8
+    await _createBodyMeasurementsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -409,6 +430,11 @@ class DatabaseHelper {
     if (oldVersion < 7) {
       await _createFeedbackTables(db);
     }
+
+    // v8: body measurements
+    if (oldVersion < 8) {
+      await _createBodyMeasurementsTable(db);
+    }
   }
 
   Future<void> _createDefaultAdmin(Database db) async {
@@ -501,6 +527,34 @@ class DatabaseHelper {
       where: 'userId = ?',
       whereArgs: [userId],
       orderBy: 'recordedAt DESC',
+    );
+  }
+
+  // Body measurement persistence (G2)
+  Future<int> insertBodyMeasurement({
+    required String userId,
+    required double height,
+    required double weight,
+    required double imc,
+    DateTime? recordedAt,
+  }) async {
+    final db = await database;
+    return await db.insert('body_measurements', {
+      'userId': userId,
+      'height': height,
+      'weight': weight,
+      'imc': imc,
+      'recordedAt': (recordedAt ?? DateTime.now()).toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getBodyMeasurementsForUser(String userId) async {
+    final db = await database;
+    return await db.query(
+      'body_measurements',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'recordedAt ASC',
     );
   }
 

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/utilisateur.dart';
@@ -120,6 +122,19 @@ class AthleteProfilePage extends StatelessWidget {
             age: imcData.age,
             gender: imcData.gender,
           );
+          // Record a history row for every IMC save
+          final height = imcData.height ?? 0;
+          final weight = imcData.weight ?? 0;
+          if (height > 0 && weight > 0) {
+            final heightInMeters = height / 100;
+            final imc = weight / (heightInMeters * heightInMeters);
+            await DatabaseHelper().insertBodyMeasurement(
+              userId: userId,
+              height: height,
+              weight: weight,
+              imc: imc,
+            );
+          }
           // Refresh the provider to get updated user data
           if (context.mounted) {
             Provider.of<AuthProvider>(context, listen: false).refreshUser();
@@ -202,6 +217,108 @@ class AthleteProfilePage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildIMCHistory(String userId) {
+    return FutureBuilder<List<Map<String, Object?>>>(
+      future: DatabaseHelper().getBodyMeasurementsForUser(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Text(
+            'Erreur de chargement de l\'historique IMC.',
+            style: SportEnergyTextStyles.bodyMuted,
+          );
+        }
+        final measurements = snapshot.data ?? [];
+        if (measurements.length < 2) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'Historique indisponible — enregistrez au moins deux mesures IMC.',
+              style: SportEnergyTextStyles.bodyMuted,
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final spots = <FlSpot>[];
+        final dates = <DateTime>[];
+        for (var i = 0; i < measurements.length; i++) {
+          spots.add(FlSpot(i.toDouble(), (measurements[i]['imc'] as num).toDouble()));
+          dates.add(DateTime.tryParse(measurements[i]['recordedAt'] as String? ?? '') ?? DateTime.now());
+        }
+        final firstLabel = DateFormat('dd/MM').format(dates.first);
+        final lastLabel = DateFormat('dd/MM').format(dates.last);
+
+        return SizedBox(
+          height: 180,
+          child: LineChart(
+            LineChartData(
+              minX: 0,
+              maxX: (measurements.length - 1).toDouble(),
+              minY: 10,
+              maxY: 40,
+              gridData: FlGridData(
+                show: true,
+                getDrawingHorizontalLine: (value) =>
+                    FlLine(color: SportEnergyColors.outline.withValues(alpha: 0.4), strokeWidth: 1),
+                getDrawingVerticalLine: (value) =>
+                    FlLine(color: SportEnergyColors.outline.withValues(alpha: 0.4), strokeWidth: 1),
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: Border.all(color: SportEnergyColors.outline),
+              ),
+              lineTouchData: const LineTouchData(enabled: true),
+              titlesData: FlTitlesData(
+                leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 28,
+                    interval: 1,
+                    getTitlesWidget: (value, meta) {
+                      final x = value.toInt();
+                      final label = (x == 0 || x == measurements.length - 1)
+                          ? (x == 0 ? firstLabel : lastLabel)
+                          : '';
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: SportEnergyColors.textSecondary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: spots,
+                  isCurved: true,
+                  color: SportEnergyColors.lime,
+                  barWidth: 2.5,
+                  dotData: const FlDotData(show: true),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: SportEnergyColors.lime.withValues(alpha: 0.15),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -313,6 +430,11 @@ class AthleteProfilePage extends StatelessWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 14),
+                  // IMC history chart (real body_measurements rows)
+                  const SectionHeader(title: 'Historique IMC'),
+                  const SizedBox(height: 8),
+                  _buildIMCHistory(user.idUtilisateur),
                   const SizedBox(height: 14),
                   SecondaryActionButton(
                     label: 'Mettre à jour IMC',
