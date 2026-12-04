@@ -1,19 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'supabase_service.dart';
-import 'groq_service.dart';
 import 'connectivity_service.dart';
 
-/// Service proxy IA qui route les requêtes vers :
-/// 1. La Supabase Edge Function si Supabase est configuré
-/// 2. GroqService direct en fallback (clé côté client — à révoquer en production)
+/// Service proxy IA qui route les requêtes vers la Supabase Edge Function
+/// (clé API côté serveur uniquement, jamais embarquée dans le client).
 class AiProxyService {
   static final AiProxyService _instance = AiProxyService._internal();
   factory AiProxyService() => _instance;
   AiProxyService._internal();
 
-  final GroqService _fallback = GroqService();
+  static const String _unavailableMessage =
+      'Service IA temporairement indisponible. Réessayez dans quelques instants.';
 
-  /// Calcule les calories via le proxy (ou GroqService en fallback).
+  /// Calcule les calories via le proxy Edge Function.
   Future<String> calculateCalories(List<Map<String, dynamic>> dishesWithPortions) async {
     if (!ConnectivityService().isOnline) {
       return 'Service IA indisponible hors connexion. Votre demande a été mise en file d\'attente.';
@@ -35,15 +34,14 @@ class AiProxyService {
           }
         }
       } catch (e) {
-        debugPrint('[AiProxy] Edge Function indisponible, fallback Groq direct: $e');
+        debugPrint('[AiProxy] Edge Function indisponible: $e');
       }
     }
 
-    debugPrint('[AiProxy] Utilisation du fallback GroqService direct.');
-    return _fallback.calculateCalories(dishesWithPortions);
+    return _unavailableMessage;
   }
 
-  /// Répond aux questions fitness via le proxy (ou GroqService en fallback).
+  /// Répond aux questions fitness via le proxy Edge Function.
   Future<String> askGymQuestion(String question) async {
     if (!ConnectivityService().isOnline) {
       return 'Service IA indisponible hors connexion. Votre demande a été mise en file d\'attente.';
@@ -65,10 +63,10 @@ class AiProxyService {
           }
         }
       } catch (e) {
-        debugPrint('[AiProxy] Edge Function indisponible, fallback Groq direct: $e');
+        debugPrint('[AiProxy] Edge Function indisponible: $e');
       }
     }
 
-    return _fallback.askGymQuestion(question);
+    return _unavailableMessage;
   }
 }
