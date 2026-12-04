@@ -10,6 +10,8 @@ class Exercise {
   final List<String> instructions;
   final int repetitions;
   final int sets;
+  final List<String> muscleGroups;
+  final String equipment;
 
   Exercise({
     required this.id,
@@ -23,5 +25,7 @@ class Exercise {
     required this.instructions,
     this.repetitions = 10,
     this.sets = 3,
+    this.muscleGroups = const [],
+    this.equipment = 'Non spécifié',
   });
 }
