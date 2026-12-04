@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "GROUPE C — real exercise catalog data + enriched detail page. The Exercise model currently lacks muscleGroups/equipment fields (add as optional params so existing call sites and the DB column map compile unchanged); the catalog's videoUrl values point to example.com (dead) and only 4 exercises exist; the detail page lacks the muscles section, video placeholder, and add-to-session button. Two atomic commits.",
+  "status": "completed",
+  "steps": [
+    "C1, lib/models/exercise.dart: add 'final List<String> muscleGroups;' (optional named param, default const []) and 'final String equipment;' (optional, default 'Non spécifié'). No other change.",
+    "C1, lib/services/exercise_data.dart: set videoUrl: '' on ALL exercises (existing 4 too — example.com links are dead); normalize existing 4 imageUrls to the https://images.unsplash.com/photo-XXX?w=400&q=80 format; add the 10 exercises from the brief with French names, category from {Cardio, Musculation, Flexibilité, HIIT, Yoga, Plein air}, muscleGroups, equipment, 4-6 French instruction steps, difficulty in {Débutant, Intermédiaire, Avancé}, imageUrl https://images.unsplash.com/photo-<id>?w=400&q=80, videoUrl ''. The 10 (photo ids verbatim from the brief): Squat (Musculation, Quadriceps/Fessiers, Aucun, Débutant, photo-1566241440091-ec10de8db2e1); Fente avant (photo-1534258936925-c58bed479fcb); Planche (Gainage) (photo-1571019613454-1cb2f99b2d8b); Pompes inclinées (photo-1598971639058-fab3c3109a00); Soulevé de terre roumain (photo-1517963879433-6ad2b056d712); Tractions (photo-1578762560042-46ad127c82ce); Burpee (photo-1601422407692-ec4eeec1d9b3); Mountain Climber (photo-1538805060514-97d9cc17730c); Étirement quadriceps debout (photo-1566241477600-ac026ad43874); Salutation au soleil (photo-1575052814086-f385e2e2ad1b). Sensible duration/repetitions/sets per exercise. Add the comment: // Données: ExerciseDB (https://github.com/yuhonas/free-exercise-db) — Licence à vérifier pour usage commercial.",
+    "Commit 1: git commit -m 'feat(exercises): enrich exercise catalog with 10 real exercises, fix dead video URLs - C1' (after flutter analyze 0 + flutter test pass).",
+    "C2, lib/pages/workout/exercice_detail_page.dart (keep existing structure, enrich): add a 'Muscles sollicités' section with one StatusBadge per exercise.muscleGroups entry (only if non-empty) plus an equipment badge; add a video placeholder card when videoUrl is empty — SportEnergyColors.surface container, centered lime Icons.play_circle_outline, text 'Vidéo disponible dans une prochaine mise à jour'; add a PrimaryActionButton 'Ajouter à ma séance' visible only when the user role contains 'athlete' (Provider.of<AuthProvider>(context, listen: false).user?.role, pattern from lib/pages/home/home_page.dart; add provider + auth_provider imports), on tap Navigator.pushNamed(context, AppRoutes.workouts) — there is no per-séance add flow yet, do not invent persistent behavior.",
+    "Commit 2: git commit -m 'feat(exercises): enrich exercise detail page - C2' (after flutter analyze 0 + flutter test pass)."
+  ],
+  "acceptance_criteria": [
+    "No videoUrl in lib/services/exercise_data.dart contains 'example.com'",
+    "getExercises() returns 14 exercises; the 10 new ones have French names, muscleGroups, equipment, non-empty French instructions, and imageUrls of the form https://images.unsplash.com/photo-XXX?w=400&q=80",
+    "Exercise model has muscleGroups (default []) and equipment (default 'Non spécifié') as optional params; all existing constructors still compile",
+    "ExerciceDetailPage shows the muscles section, the video placeholder, and the athlete-only add button",
+    "flutter analyze 0 issues, flutter test pass after each commit"
+  ],
+  "verification": [
+    "flutter analyze  (expect: No issues found)",
+    "flutter test  (expect: all pass)",
+    "Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern 'example\\.com'  (expect: no matches)"
+  ],
+  "blocked_reason": null,
+  "findings": "Commit 1 (C1) 01f15e6: Exercise model gained optional muscleGroups (default const []) and equipment (default 'Non spécifié') — all existing constructors and the DB column map compile unchanged. exercise_data.dart now returns 14 exercises: the 4 originals keep their categories (Poitrine/Dos/Jambes/Cardio) with videoUrl '' (example.com links removed), imageUrls normalized to ?w=400&q=80, and muscleGroups/equipment added; 10 new exercises with French names, categories from {Musculation, Cardio, HIIT, Flexibilité, Yoga}, muscleGroups, equipment, 4-6 French instruction steps, difficulties in {Débutant, Intermédiaire, Avancé}, and the verbatim Unsplash photo ids; ExerciseDB licence comment added. Commit 2 (C2) e529421: ExerciceDetailPage shows a 'Muscles sollicités' card (StatusBadge per muscle + equipment badge), a video placeholder card when videoUrl is empty (surface container, lime play_circle_outline, 'Vidéo disponible dans une prochaine mise à jour'), and an athlete-only 'Ajouter à ma séance' PrimaryActionButton that pushNamed's AppRoutes.workouts. Verified after each commit: analyze 0 issues, tests 66/66, no example.com videoUrl in lib/ (admin_service mock emails user@example.com are unrelated)."
+}

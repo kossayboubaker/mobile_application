@@ -1,0 +1,26 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "GROUPE B — finish the Athletic Dark theme sweep. NOTE: the brief's B1/B2/B3 targets are ALREADY themed (main.dart uses SportEnergyTheme.darkTheme(); home_page.dart and athlete_home_dashboard_view.dart contain no 0xFF2E7D32 / 0xFFF5F5F5; theme files exist with slightly different hexes than the brief — keep the existing tokens, do not churn). The real work: ~38 remaining files (admin, diet, social, progress, coach, nutritionist, athlete extras, subscription, workout_page, add_edit_workout_dialog, imc_card, premium_guard) still hardcode 0xFF2E7D32/0xFF4CAF50 and white backgrounds. One atomic commit, colors only, no restructuring.",
+  "status": "completed",
+  "steps": [
+    "Refresh the target list before editing: Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern '0xFF2E7D32|0xFF4CAF50' -List, and the same for 'backgroundColor: Colors\\.white|0xFFF5F5F5|0xFFFAFAFA'. Expected targets: lib/pages/subscription_page.dart; all 9 lib/pages/admin/*_page.dart; lib/pages/athlete/recovery_score_page.dart, rpe_feedback_page.dart, workout_summary_page.dart; lib/pages/auth/forgot_password_page.dart; lib/pages/coach/assign_program_page.dart, coach_programs_page.dart; lib/pages/diet/{calories,diet,meal_journal,meal_plan,nutrition_tips,ramadan_mode,water_tracker}_page.dart; lib/pages/nutritionist/{nutritionist_athletes,nutritionist_meals}_page.dart; lib/pages/progress/{body_metrics,progress_charts,progress}_page.dart; all 10 lib/pages/social/*.dart; lib/pages/workout/workout_page.dart; lib/widgets/add_edit_workout_dialog.dart, imc_card.dart, common/premium_guard.dart.",
+    "Per file, apply the mechanical mapping (colors ONLY, keep layout): Color(0xFF2E7D32) -> SportEnergyColors.lime; Color(0xFF4CAF50) in gradients -> SportEnergyColors.limeMuted; Scaffold backgroundColor: Colors.white -> SportEnergyColors.background; white card/container fills inside BoxDecoration -> SportEnergyColors.surface; foregroundColor: Colors.white on lime-filled buttons -> SportEnergyColors.onLime; activeThumbColor green -> SportEnergyColors.lime. Colors.white used for text/icon ON DARK surfaces -> SportEnergyColors.textPrimary (only where the surface is now dark). Add the sport_energy_colors.dart import at the correct relative depth where missing.",
+    "Verify-only (no edit expected): lib/theme/sport_energy_colors.dart, sport_energy_text_styles.dart, sport_energy_theme.dart (do NOT change token hexes), lib/pages/home/home_page.dart, lib/pages/athlete/athlete_home_dashboard_view.dart.",
+    "After the sweep, re-run the 0xFF2E7D32|0xFF4CAF50 search on lib/ — must return zero matches.",
+    "Commit: git add only the changed page/widget files; git commit -m 'feat(theme): apply Athletic Dark theme consistently across remaining pages - B' (after flutter analyze 0 issues and flutter test pass — test/widgets/workout_ui_test.dart asserts theme tokens; theme files are untouched so it must stay green)."
+  ],
+  "acceptance_criteria": [
+    "No 0xFF2E7D32 or 0xFF4CAF50 occurrences remain under lib/",
+    "No Scaffold in lib/ uses backgroundColor: Colors.white",
+    "Theme token hexes in lib/theme/ are unchanged from baseline",
+    "flutter analyze 0 issues, flutter test all pass"
+  ],
+  "verification": [
+    "flutter analyze  (expect: No issues found)",
+    "flutter test  (expect: all pass)",
+    "Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern '0xFF2E7D32|0xFF4CAF50'  (expect: no output)"
+  ],
+  "blocked_reason": null,
+  "findings": "Sweep landed as commit a20b294 (plus 1797bce which fixed 5 compile/lint issues left in the partial WIP: SportEnergyColors.surfaceElevated subscripted like a MaterialColor in calories/meal_journal/water_tracker/body_metrics pages, unnecessary '!' in nutritionist_athletes_page, and a wrong ../../../theme import depth in premium_guard). All 0xFF2E7D32/0xFF4CAF50 and Colors.white scaffold occurrences eliminated; lib/theme/ token hexes untouched. Verified after commit: flutter analyze 0 issues, flutter test 66/66, grep for 0xFF2E7D32|0xFF4CAF50 in lib/ returns nothing."
+}

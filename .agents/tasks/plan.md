@@ -1,285 +1,89 @@
-# Implementation Plan — Sport Energy Flutter App
+# Implementation Plan — Sport Energy v2 (Groupes A–D)
 
-## Context
+Worktree: `c:\Users\kossa\OneDrive\Desktop\mobile_application` (branch `phase/1-data-preparation`, HEAD 4878fba). Baseline: `flutter analyze` = 0 issues, `flutter test` = 66/66 pass. All commits are local only, never push. Use `;` not `&&` in PowerShell. Read every file before editing it.
 
-- **Project**: Flutter app `projetmobile` (Sport Energy)
-- **SDK constraint**: `^3.9.2`, Material 3
-- **Build command**: `flutter pub get` then `flutter run`
-- **Static analysis**: `flutter analyze` (must finish with 0 errors)
-- **Key packages already in pubspec.yaml**: `provider ^6.0.5`, `sqflite ^2.3.0`,
-  `share_plus ^8.0.0`, `path_provider ^2.1.0`; no new packages needed.
-- **Worktree root**: `c:\Users\kossa\OneDrive\Desktop\mobile_application`
+Contradictions found between the brief and the actual code (verified by reading the code):
 
----
-
-## Bug Fixes
-
----
-
-- [x] 1. Fix role values in `app_roles.dart` and add a French display-label map in `register_page.dart`.
-
-      **What**: `kPublicSignupRoles` currently holds French display strings (`'Athlète'`, `'Coach Sportif'`, etc.). Every role check in the codebase (`auth_provider.dart`, `auth_service.dart`, `home_page.dart`, `main.dart`) uses English values (`'Athlete'`, `'Coach'`, `'Nutritionniste'`). Change the list to English internal values and add a display-label map so the registration dropdown still shows French to the user.
-
-      **Exact changes**:
-
-      In `lib/constants/app_roles.dart`, replace the list with:
-      ```dart
-      const List<String> kPublicSignupRoles = [
-        'Athlete',
-        'Coach',
-        'Nutritionniste',
-        'Physiotherapist',
-        'Manager',
-      ];
-
-      const Map<String, String> kRoleDisplayLabels = {
-        'Athlete':        'Athlète',
-        'Coach':          'Coach Sportif',
-        'Nutritionniste': 'Nutritionniste',
-        'Physiotherapist':'Physiothérapeute',
-        'Manager':        'Manager / Directeur',
-      };
-      ```
-
-      In `lib/pages/auth/register_page.dart`, update the `DropdownButtonFormField` items so each `DropdownMenuItem` displays `kRoleDisplayLabels[role] ?? role` as the child `Text` while keeping `value: role` (the English internal value). No other file needs changing for this bug — `auth_service.dart` already uses `'Athlete'`, `'Coach'`, `'Nutritionniste'`; `auth_provider.dart` defaults to `'Athlete'`; `home_page.dart` and `main.dart` use `.toLowerCase().contains('athlete')` / `.contains('coach')`.
-
-      **Files**: `lib/constants/app_roles.dart`, `lib/pages/auth/register_page.dart`
-
-      **Verify**: `cd c:\Users\kossa\OneDrive\Desktop\mobile_application ; flutter analyze` — no errors introduced. Register as "Athlète" (dropdown label) and confirm the stored role value is `'Athlete'` (visible in the welcome logic that routes to `AthleteHomeDashboardView`).
+1. **B1 already done**: `main.dart` already uses `SportEnergyTheme.darkTheme()`; there is no `ColorScheme.fromSeed(0xFF2E7D32)` left. Theme files exist (`lib/theme/sport_energy_colors.dart`, `sport_energy_text_styles.dart`, `sport_energy_theme.dart`) with slightly different hexes than the brief (background 0xFF090B0A vs #0D0D0D, lime 0xFFB7FF35 vs #C8FF00) — keep the existing tokens, do not churn them.
+2. **B2/B3 already done**: `home_page.dart` and `athlete_home_dashboard_view.dart` contain no `0xFF2E7D32` and no `0xFFF5F5F5`/white cards — they are fully dark-themed. The REAL remaining theme work is ~38 other files (admin, diet, social, progress, coach, nutritionist, athlete extras, subscription_page, add_edit_workout_dialog) that still hardcode `0xFF2E7D32`/`0xFF4CAF50` and white backgrounds. Group B is therefore a sweep of those files.
+3. **D1 already fixed**: `workout_detail_page.dart` already renders `SportImage`; no `Text(workout.imageUrl)` exists anywhere in lib/. D1 is a verify-only item: if nothing to fix, skip the commit and record it as already-fixed.
+4. **A2**: there is no literal API key in `groq_service.dart` — keys come from `--dart-define` (`OPENROUTER_API_KEY`/`GROQ_API_KEY`). The client-side risk is the fallback *call* in `AiProxyService`. Also note: `sync_service.dart` calls `GroqService()` directly (offline queue replay) — outside the brief's scope, leave it, but note it as a known remaining risk in the commit body/findings.
+5. **A3**: `AppRoutes.athletePrograms` and `AppRoutes.programDetail` are defined in `app_routes.dart` and referenced nowhere else (verified by search) → safe to delete.
+6. **A1**: `DatabaseHelper._onCreate` (v5) does NOT create `workouts`/`exercises` (confirmed) — only `WorkoutDatabaseHelper` does. `program_assignments` has an FK to `workouts(id)` even though `workouts` was never created by the main helper, so the new DDL must run before `program_assignments` in `_onCreate`.
+7. **C**: the `Exercise` model (`lib/models/exercise.dart`) has no `muscleGroups`/`equipment` fields — they must be added as optional constructor params (defaults `[]` / `'Non spécifié'`) so DB persistence (fixed column map) and existing constructors compile unchanged. The 10 new exercises live in `ExerciseDataService` static data only; they are not persisted.
+8. **D2**: `SocialNavigationPage` is currently an orphan widget (defined in `main.dart`, referenced nowhere). Keep the page (no feature deletion), only replace the fake stats.
+9. **Test baseline**: `test/utils/validation_test.dart` exists and passes — do not touch test files beyond what a change requires.
 
 ---
 
-- [x] 2. Register the `/performance/statistiques` route in `main.dart`.
-
-      **What**: `athlete_home_dashboard_view.dart` (line ~300) and `athlete_profile_page.dart` both call `Navigator.pushNamed(context, '/performance/statistiques')`. This route is not registered in `main.dart`, so it crashes at runtime. `ProgressChartsPage` already exists at `lib/pages/progress/progress_charts_page.dart` and is already imported in `main.dart`. Simply add the route entry.
-
-      **Exact change** — inside the `routes` map in `main.dart`, after the existing `'/progress-charts'` entry, add:
-      ```dart
-      '/performance/statistiques': (context) => const ProgressChartsPage(),
-      ```
-
-      **Files**: `lib/main.dart`
-
-      **Verify**: `flutter analyze` — 0 errors. Navigate as an athlete to "Mes Statistiques" — `ProgressChartsPage` renders without a "route not found" error.
-
----
-
-- [x] 3. Implement `ForgotPasswordPage` and wire the login button to it.
-
-      **What**: `lib/pages/auth/forgot-passwor.dart` is empty. Create a complete `ForgotPasswordPage` widget matching the visual style of `login_page.dart` (gradient background, animated floating circles, white card container). Then fix the `onPressed: () {}` empty callback in `login_page.dart`, add the route to `main.dart`.
-
-      **Exact steps**:
-
-      3a. Create `lib/pages/auth/forgot-passwor.dart` with a `ForgotPasswordPage` `StatefulWidget` that contains:
-        - The same `TickerProviderStateMixin` / `AnimationController` / `AnimatedBuilder` floating-circle background as `login_page.dart`
-        - A white card container with:
-          - Title: `'Mot de passe oublié'`
-          - Subtitle: `'Entrez votre email pour recevoir un lien de réinitialisation'`
-          - `AuthTextField` for email (import `../../widgets/auth/auth_text_field.dart`)
-          - Full-width `ElevatedButton` labelled `'Envoyer'` that shows a `SnackBar` with message `'Un email de réinitialisation a été envoyé'` on press
-          - `TextButton` labelled `'Retour à la connexion'` that calls `Navigator.pop(context)`
-        - Use `import '../../widgets/auth/auth_text_field.dart'` and no new packages.
-
-      3b. In `lib/pages/auth/login_page.dart`, replace the empty `onPressed`:
-      ```dart
-      onPressed: () {
-        // Navigate to forgot password
-      },
-      ```
-      with:
-      ```dart
-      onPressed: () => Navigator.pushNamed(context, '/forgot-password'),
-      ```
-
-      3c. In `lib/main.dart`, add the import at the top:
-      ```dart
-      import 'pages/auth/forgot-passwor.dart';
-      ```
-      And add the route in the `routes` map:
-      ```dart
-      '/forgot-password': (context) => const ForgotPasswordPage(),
-      ```
-
-      **Files**: `lib/pages/auth/forgot-passwor.dart` (create), `lib/pages/auth/login_page.dart`, `lib/main.dart`
-
-      **Verify**: `flutter analyze` — 0 errors. Tap "Mot de passe oublié ?" on the login screen — the forgot-password page opens. Entering an email and pressing "Envoyer" shows the snackbar. "Retour à la connexion" navigates back.
-
----
-
-- [x] 4. Fix `refreshUser()` to reload from the database, and add `updateCurrentUser()` to `auth_service.dart`.
-
-      **What**: `auth_provider.dart`'s `refreshUser()` currently does `_user = _authService.currentUser`, which just re-reads the in-memory singleton — it never re-queries SQLite. After an IMC update, the profile display never refreshes. Fix it to call the database.
-
-      **Exact changes**:
-
-      In `lib/services/auth_service.dart`, add this method after `logout()`:
-      ```dart
-      void updateCurrentUser(Utilisateur user) {
-        _currentUser = user;
-      }
-      ```
-
-      In `lib/providers/auth_provider.dart`, replace the `refreshUser()` body:
-      ```dart
-      Future<void> refreshUser() async {
-        try {
-          if (_user == null) return;
-          final updated = await DatabaseHelper().getUserByEmail(_user!.email);
-          if (updated != null) {
-            _user = updated;
-            _authService.updateCurrentUser(updated);
-          }
-          notifyListeners();
-        } catch (e) {
-          _errorMessage = e.toString();
-          notifyListeners();
-        }
-      }
-      ```
-      Add the missing import at the top of `auth_provider.dart`:
-      ```dart
-      import '../services/database_helper.dart';
-      ```
-
-      **Files**: `lib/services/auth_service.dart`, `lib/providers/auth_provider.dart`
-
-      **Verify**: `flutter analyze` — 0 errors. After saving IMC data in `AthleteProfilePage`, the profile view refreshes with the new height/weight without requiring logout/login.
-
----
-
-- [x] 5. Fix logout in `athlete_profile_page.dart` and `profile_page.dart` to call `auth.logout()`.
-
-      **What**: Both pages navigate to `/login` on logout but never call `Provider.of<AuthProvider>(context, listen: false).logout()`. This means `AuthService._token` and `AuthService._currentUser` remain set, so `isAuthenticated` returns `true` and the app immediately redirects back to home after login navigation.
-
-      **Exact changes**:
-
-      In `lib/pages/profile/athlete_profile_page.dart`, replace the `_logout` method:
-      ```dart
-      void _logout(BuildContext context) {
-        Provider.of<AuthProvider>(context, listen: false).logout();
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/login',
-          (route) => false,
-        );
-      }
-      ```
-
-      In `lib/pages/profile/profile_page.dart`, replace the `_logout` method:
-      ```dart
-      void _logout(BuildContext context) {
-        Provider.of<AuthProvider>(context, listen: false).logout();
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/login',
-          (route) => false,
-        );
-      }
-      ```
-
-      **Files**: `lib/pages/profile/athlete_profile_page.dart`, `lib/pages/profile/profile_page.dart`
-
-      **Verify**: `flutter analyze` — 0 errors. Tapping "Déconnexion" and confirming clears the session; re-opening the app goes to `LoginPage` instead of directly to `MainNavigation`.
-
----
-
-- [x] 6. Register the `/admin/programs` route in `main.dart`.
-
-      **What**: `AppRoutes.adminProgramManagement = '/admin/programs'` is defined in `app_routes.dart`. `AdminProgramManagementPage` is already imported in `main.dart` (line ~18: `import 'pages/admin/admin_program_management_page.dart'`). The route is simply never registered in the `routes` map.
-
-      **Exact change** — inside the `routes` map in `main.dart`, after `'/admin/settings'`:
-      ```dart
-      '/admin/programs': (context) => const AdminProgramManagementPage(),
-      ```
-
-      **Files**: `lib/main.dart`
-
-      **Verify**: `flutter analyze` — 0 errors. Navigating to `AppRoutes.adminProgramManagement` from admin UI does not throw a "route not found" error.
-
----
-
-## Features to Add
-
----
-
-- [x] 7. Create `WorkoutSummaryPage` and register its route.
-
-      **What**: `AppRoutes.workoutSummary = '/athlete/workout_summary'` exists in `app_routes.dart` but no page file exists. This page is a post-workout summary screen for athletes.
-
-      **Exact steps**:
-
-      7a. Create `lib/pages/athlete/workout_summary_page.dart` as a `StatelessWidget` named `WorkoutSummaryPage`. The page receives no required arguments (it displays a static/mock summary to match the existing pattern of placeholder pages in this codebase):
-        - `AppBar` with title `'Résumé d\'entraînement'`, green background `Color(0xFF2E7D32)`
-        - A scrollable body with a green gradient summary card showing:
-          - Duration: `'45 min'`
-          - Exercises: `'12 exercices'`
-          - Calories estimate: `'320 kcal'`
-          - Each shown with an icon, label, and bold value (match the card style of `athlete_home_dashboard_view.dart`)
-        - A `Share` button using `Share.share()` from `share_plus` (already in `pubspec.yaml`) with the text `'J\'ai terminé mon entraînement ! 45 min, 12 exercices, 320 kcal brûlées 💪 #SportEnergy'`
-        - A full-width `ElevatedButton` labelled `'Retour au Dashboard'` that calls `Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false)`
-        - Import: `import 'package:share_plus/share_plus.dart';`
-
-      7b. In `lib/main.dart`, add the import:
-      ```dart
-      import 'pages/athlete/workout_summary_page.dart';
-      ```
-      And add the route in the `routes` map:
-      ```dart
-      '/athlete/workout_summary': (context) => const WorkoutSummaryPage(),
-      ```
-
-      **Files**: `lib/pages/athlete/workout_summary_page.dart` (create), `lib/main.dart`
-
-      **Verify**: `flutter analyze` — 0 errors. `Navigator.pushNamed(context, '/athlete/workout_summary')` renders `WorkoutSummaryPage`. The Share button invokes the share sheet. The dashboard button returns to home.
-
----
-
-- [x] 8. Fix logout in `profile_page.dart` to properly call `auth.logout()` (covered in item 5 above — this item confirms `profile_page.dart` is complete as a profile page and needs no further structural changes).
-
-      **What**: `profile_page.dart` already has: profile header with name/email/stats, stat cards, quick links, social buttons, and a Logout button. The only missing piece is the `auth.logout()` call, which item 5 fixes. No additional structural work is needed.
-
-      **Confirm**: After item 5 is applied, `profile_page.dart` shows user info (name, email, `Membre depuis ${user.createdAt.year}`), role-conditional buttons (coach workout management, athlete workout view), and a working logout. This satisfies the Feature 2 requirement.
-
-      **Files**: none additional (covered by item 5)
-
-      **Verify**: Same as item 5 — `flutter analyze` passes; logout clears auth state.
-
----
-
-## Final Verification
-
----
-
-- [x] 9. Run `flutter analyze` and fix any remaining errors.
-
-      **What**: After all items above, run the analyzer across the whole project. Fix any errors reported — common sources are unused imports, missing `const`, type mismatches, or a forgotten `await`. Do not suppress warnings with `// ignore` unless the warning is a known Flutter framework issue (e.g., deprecated `withOpacity` in older widget code that is not being touched).
-
-      **Files**: whichever files the analyzer flags
-
-      **Verify**:
-      ```
-      cd c:\Users\kossa\OneDrive\Desktop\mobile_application ; flutter analyze
-      ```
-      Expected output ends with `No issues found!` or `0 errors`. The app must compile with 0 errors before this plan is considered complete.
-
----
-
-## Dependency Order
-
-Items must be applied in this order because later items build on earlier ones:
-
-1. Item 1 (roles) → item 7 depends on correct role routing
-2. Items 2, 6 (route registration) are independent of each other; both depend on item 1 being applied first so the routing logic is consistent
-3. Item 3 (forgot password) is independent
-4. Item 4 (refreshUser) must be done before testing item 5, because proper logout test flow includes re-login which exercises the full auth cycle
-5. Item 5 (logout) depends on item 4 being in place (the import of `DatabaseHelper` added to `auth_provider.dart`)
-6. Items 7–8 (feature pages) are independent of each other but depend on items 1–6 (clean auth and routing)
-7. Item 9 (final analyze) must be last
-
-## Notes and Assumptions
-
-- **`isNutritionist` check in `main.dart`**: `main.dart` line ~190 checks `user?.role == 'Nutritionniste'`. This French value is kept as-is in `kPublicSignupRoles` and matches the existing check — no change needed here.
-- **`isAdmin` check**: Uses `role == 'Administrator' || role == 'Superuser'`. The default admin seed in `database_helper.dart` uses `'Superuser'`. This is consistent; no change needed.
-- **`share_plus` API**: Version `^8.0.0` uses `Share.share(text)` (static method). The import `package:share_plus/share_plus.dart` exposes this directly.
-- **No new packages**: All functionality uses packages already declared in `pubspec.yaml`. `flutter pub get` is not required unless the developer starts from a clean environment.
-- **`forgot-passwor.dart` filename**: The file has a typo in its name. The plan preserves the existing filename to avoid breaking the import already referenced elsewhere; the class inside is named correctly as `ForgotPasswordPage`.
+## GROUPE A — commit 1: `fix(db): unify WorkoutDatabaseHelper to share DatabaseHelper connection - A1`
+
+- [ ] 1. Move workouts/exercises DDL + default seeding into `DatabaseHelper` (`lib/services/database_helper.dart`):
+  - Bump DB version 5 → 6.
+  - Add a private `_createWorkoutTables(Database db)` (DDL copied from `WorkoutDatabaseHelper._createWorkoutTables`, `CREATE TABLE IF NOT EXISTS` + the 2 indexes) and `_seedDefaultWorkouts(Database db)` (the 2 workouts + 3 exercises from `WorkoutDatabaseHelper._createDefaultWorkouts`; guard: `SELECT COUNT(*) FROM workouts` == 0 before seeding).
+  - `_onCreate`: call `_createWorkoutTables(db)` BEFORE creating `program_assignments` (FK references `workouts(id)`), then `_seedDefaultWorkouts(db)`.
+  - `_onUpgrade`: add `if (oldVersion < 6) { await _createWorkoutTables(db); await _seedDefaultWorkouts(db); }`.
+  - `_initDatabase`: add the same `CREATE TABLE IF NOT EXISTS` workout/exercise statements to the defensive post-open block (covers DBs already at v5 where onUpgrade to 6 already ran or where tables pre-exist — IF NOT EXISTS makes both idempotent).
+  - Files: `lib/services/database_helper.dart`
+- [ ] 2. Delegate `WorkoutDatabaseHelper` to `DatabaseHelper` (`lib/services/workout_database_helper.dart`):
+  - Replace the class's `static Database? _database`, `get database`, `_initDatabase`, `_onUpgrade`, `_ensureWorkoutTablesExist`, `_createWorkoutTables`, `_onCreate`, `_createDefaultWorkouts` with `Future<Database> get database async => DatabaseHelper().database;`.
+  - Keep ALL CRUD methods (insertWorkout, getAllWorkouts, getWorkoutsByIds, getWorkoutById, updateWorkout, deleteWorkout, insertExercise, getExercisesForWorkout, updateExercise, deleteExercise, getWorkoutsPaginated, close) untouched.
+  - Remove now-unused imports (`package:path/path.dart`, the `openDatabase`/`getDatabasesPath` usage); add `import 'database_helper.dart';`. Careful: `close()` closes the SHARED connection — acceptable, it already did; keep as-is.
+  - Files: `lib/services/workout_database_helper.dart`
+  - Verify: `flutter analyze` (0 issues) and `flutter test` (all pass). This removes the v5-vs-v2 double-open of `sport_energy.db` (sqflite rejects a lower version on second open, which is the bug being fixed).
+
+## GROUPE A — commit 2: `fix(security): remove direct GroqService fallback from AiProxyService - A2`
+
+- [ ] 3. In `lib/services/ai_proxy_service.dart`: delete the `_fallback` field, the `groq_service.dart` import, and both fallback call sites. Both `calculateCalories` and `askGymQuestion`: when Supabase is not configured, or the Edge Function throws, or returns no usable `result`, return `'Service IA temporairement indisponible. Réessayez dans quelques instants.'`. Keep the existing offline message for `!ConnectivityService().isOnline`. Update the class doc comment (no more "fallback Groq direct").
+  - Files: `lib/services/ai_proxy_service.dart`
+- [ ] 4. In `lib/services/groq_service.dart`: add a header comment block right above `class GroqService` (French, per brief): `// USAGE DÉVELOPPEMENT UNIQUEMENT — en production, passer par AiProxyService/Supabase Edge Functions. Ne jamais embarquer ni distribuer de clé API côté client (les clés arrivent via --dart-define et ne doivent être définies qu'en dev).` Note in the commit body that `sync_service.dart` still uses GroqService directly for offline-queue replay (out of scope, documented).
+  - Files: `lib/services/groq_service.dart`
+  - Verify: `flutter analyze` 0 issues; `flutter test` green (incl. `test/services/ai_proxy_test.dart` — only an instantiation test, must keep passing).
+
+## GROUPE A — commit 3: `fix(routing): remove orphan AppRoutes constants - A3`
+
+- [ ] 5. Delete the two unused constants `athletePrograms` and `programDetail` from `lib/routes/app_routes.dart` (verified: zero references outside the file; they are not in `main.dart`'s routes map). Run the search again before deleting to confirm no usage appeared. If a usage is found, instead wire them into `main.dart` routes toward existing pages — do not delete.
+  - Files: `lib/routes/app_routes.dart`
+  - Verify: `flutter analyze` 0 issues, `flutter test` green.
+
+## GROUPE B — commit: `feat(theme): apply Athletic Dark theme consistently across remaining pages - B`
+
+- [ ] 6. Theme files: verify only (they already implement Athletic Dark; main.dart already applies `SportEnergyTheme.darkTheme()`). Do NOT change the token hexes. If `sport_energy_text_styles.dart` or `sport_energy_theme.dart` reference missing tokens, fix; otherwise no edit.
+  - Files: `lib/theme/*` (read-only check)
+- [ ] 7. Sweep the ~38 files still carrying the old light/green look. Full list (from search, re-run to refresh): `lib/pages/subscription_page.dart`, all 9 `lib/pages/admin/*` pages, `lib/pages/athlete/{recovery_score,rpe_feedback,workout_summary}_page.dart`, `lib/pages/auth/forgot_password_page.dart`, `lib/pages/coach/{assign_program,coach_programs}_page.dart`, `lib/pages/diet/{calories,diet,meal_journal,meal_plan,nutrition_tips,ramadan_mode,water_tracker}_page.dart`, `lib/pages/nutritionist/{nutritionist_athletes,nutritionist_meals}_page.dart`, `lib/pages/progress/{body_metrics,progress_charts,progress}_page.dart`, all 10 `lib/pages/social/*` pages, `lib/pages/workout/workout_page.dart` (white bg only), `lib/widgets/add_edit_workout_dialog.dart`, `lib/widgets/imc_card.dart`, `lib/widgets/common/premium_guard.dart`. Re-run `Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern '0xFF2E7D32|0xFF4CAF50' -List` and `... 'backgroundColor: Colors\.white|0xFFF5F5F5'` to get the live list before editing.
+  - Mechanical mapping (colors only, NO restructuring): `Color(0xFF2E7D32)` → `SportEnergyColors.lime`; `Color(0xFF4CAF50)` in gradients → `SportEnergyColors.limeMuted`; `backgroundColor: Colors.white` on Scaffolds → `SportEnergyColors.background`; white card/container fills (`color: Colors.white` inside `BoxDecoration`) → `SportEnergyColors.surface`; `foregroundColor: Colors.white` on lime-filled buttons → `SportEnergyColors.onLime`; `activeThumbColor: Color(0xFF2E7D32)` → `SportEnergyColors.lime`. Do NOT touch `Colors.white` used for icon/text color on dark surfaces — map those to `SportEnergyColors.textPrimary` only when they sit on a now-dark background (use judgment, minimal edits). Add `import '../../theme/sport_energy_colors.dart';` (correct relative depth per file) where missing.
+  - `home_page.dart` and `athlete_home_dashboard_view.dart`: no change needed (already themed) — verify only.
+  - Verify: `flutter analyze` 0 issues; `flutter test` green (note `test/widgets/workout_ui_test.dart` asserts theme tokens; theme files untouched so it stays green); spot-check that grep for `0xFF2E7D32` in `lib/` returns 0 matches.
+
+## GROUPE C — commit 1: `feat(exercises): enrich exercise catalog, fix dead video URLs - C1`
+
+- [ ] 8. Add optional fields to `lib/models/exercise.dart`: `final List<String> muscleGroups;` (default `const []`) and `final String equipment;` (default `'Non spécifié'`) as optional named constructor params. No other change; all existing call sites compile.
+- [ ] 9. Rewrite the catalog in `lib/services/exercise_data.dart`:
+  - `videoUrl: ''` on ALL exercises (existing 4 included — they point to example.com, dead).
+  - Normalize existing 4 imageUrls to `https://images.unsplash.com/photo-XXX?w=400&q=80` format.
+  - Add the 10 exercises from the brief with French names, `category` from {Cardio, Musculation, Flexibilité, HIIT, Yoga, Plein air}, `muscleGroups`, `equipment`, French `instructions` (4–6 numbered steps each), `difficulty` in {Débutant, Intermédiaire, Avancé}, `imageUrl` = `https://images.unsplash.com/photo-<id>?w=400&q=80`, `videoUrl: ''`. The 10 (photo ids verbatim from the brief): Squat (Musculation, Quadriceps/Fessiers, Aucun, Débutant, photo-1566241440091-ec10de8db2e1); Fente avant (photo-1534258936925-c58bed479fcb); Planche (Gainage) (photo-1571019613454-1cb2f99b2d8b); Pompes inclinées (photo-1598971639058-fab3c3109a00); Soulevé de terre roumain (photo-1517963879433-6ad2b056d712); Tractions (photo-1578762560042-46ad127c82ce); Burpee (photo-1601422407692-ec4eeec1d9b3); Mountain Climber (photo-1538805060514-97d9cc17730c); Étirement quadriceps debout (photo-1566241477600-ac026ad43874); Salutation au soleil (photo-1575052814086-f385e2e2ad1b). Assign sensible duration/repetitions/sets per exercise.
+  - Add the comment: `// Données: ExerciseDB (https://github.com/yuhonas/free-exercise-db) — Licence à vérifier pour usage commercial.`
+  - Files: `lib/models/exercise.dart`, `lib/services/exercise_data.dart`
+  - Verify: `flutter analyze` 0 issues, `flutter test` green.
+
+## GROUPE C — commit 2: `feat(exercises): enrich exercise detail page - C2`
+
+- [ ] 10. In `lib/pages/workout/exercice_detail_page.dart` (already partially rich; keep existing structure):
+  - Add a "Muscles sollicités" section: `StatusBadge` per entry of `exercise.muscleGroups` (only when non-empty), plus an equipment badge (`Icons.build_outlined` or similar).
+  - Add a video placeholder card when `exercise.videoUrl.isEmpty`: styled `SportEnergyColors.surface` container, centered `Icons.play_circle_outline` (lime), text `'Vidéo disponible dans une prochaine mise à jour'`. If `videoUrl` is non-empty keep current behavior (none currently).
+  - Add a `PrimaryActionButton` 'Ajouter à ma séance' shown only when the current user's role contains 'athlete' (read `Provider.of<AuthProvider>(context, listen: false).user?.role` — needs `package:provider` + auth_provider import, same pattern as `home_page.dart`). On tap: `Navigator.pushNamed(context, AppRoutes.workouts)` (sends the athlete to pick a séance; there is no per-séance add flow yet — do not invent persistent behavior).
+  - Files: `lib/pages/workout/exercice_detail_page.dart`
+  - Verify: `flutter analyze` 0 issues, `flutter test` green.
+
+## GROUPE D — commits: `fix(ui): ...` (per fix)
+
+- [ ] 11. D1 — verify-only: re-run `Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern 'Text\(.*imageUrl'`. Expected: no matches (`workout_detail_page.dart` already uses `SportImage`). If a match appears, replace that `Text(...imageUrl...)` with `SportImage`. If nothing to change, do NOT create an empty commit — record "D1 already fixed" in findings.
+- [ ] 12. D2 — in `lib/main.dart`, `SocialNavigationPage`: replace the `_CommunityStat` row ('150+', '25', '12', '8') with a single honest centered text: `'Rejoignez la communauté Sport Energy'` styled with `SportEnergyColors.textSecondary`, inside the existing container (lime border, `surface` fill). Delete the now-unused `_CommunityStat` widget class. Commit: `fix(ui): remove hardcoded community stats in SocialNavigationPage - D2`.
+  - Files: `lib/main.dart`
+  - Verify: `flutter analyze` 0 issues, `flutter test` green.
+
+## Final gate (after all groups)
+
+- [ ] 13. Full verification: `flutter analyze` (0 issues) ; `flutter test` (all pass). Reviewer writes `.agents/tasks/review.json` with `{"verdict": "APPROVED" | "CHANGES_REQUESTED", findings, reviewDoc}`; loop fixes until APPROVED.
+
+Group order: A (P0 critical) → B (theme sweep) → C (catalog) → D (UI fixes). Groups are independent of each other; order follows the brief's priority.
