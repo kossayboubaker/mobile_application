@@ -125,7 +125,7 @@ class _ChatPageState extends State<ChatPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
               ),
             ),
             const SizedBox(height: 16),
@@ -154,8 +154,8 @@ class _ChatPageState extends State<ChatPage> {
         Navigator.pop(context);
         _addUserMessage(text);
       },
-      backgroundColor: const Color(0xFF2E7D32),
-      labelStyle: const TextStyle(color: Colors.white),
+      backgroundColor: SportEnergyColors.lime,
+      labelStyle: const TextStyle(color: SportEnergyColors.onLime),
     );
   }
 
@@ -167,17 +167,17 @@ class _ChatPageState extends State<ChatPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Assistant Fitness',
+              'Assistant Fitness 🤖',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             Text(
-              'En ligne',
-              style: TextStyle(fontSize: 12, color: Colors.white70),
+              'Réponses automatiques',
+              style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
@@ -198,15 +198,15 @@ class _ChatPageState extends State<ChatPage> {
           // En-tête du chat
           Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.green[50],
+            color: SportEnergyColors.surface,
             child: const Row(
               children: [
-                Icon(Icons.info_outline, size: 16, color: Color(0xFF2E7D32)),
+                Icon(Icons.info_outline, size: 16, color: SportEnergyColors.textSecondary),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Je peux vous aider avec exercices, nutrition et motivation !',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF2E7D32)),
+                    "Cet assistant répond à des questions générales de fitness. Pour des conseils personnalisés par IA, utilisez 'Ask Me Gym' depuis votre dashboard.",
+                    style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                   ),
                 ),
               ],
@@ -220,11 +220,11 @@ class _ChatPageState extends State<ChatPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.chat, size: 64, color: Colors.grey),
+                  Icon(Icons.chat, size: 64, color: SportEnergyColors.textSecondary),
                   SizedBox(height: 16),
                   Text(
                     'Commencez une conversation !',
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                    style: TextStyle(fontSize: 16, color: SportEnergyColors.textSecondary),
                   ),
                 ],
               ),
@@ -363,14 +363,14 @@ class _ChatPageState extends State<ChatPage> {
         children: [
           const CircleAvatar(
             radius: 16,
-            backgroundColor: Color(0xFF2E7D32),
-            child: Icon(Icons.fitness_center, size: 16, color: Colors.white),
+            backgroundColor: SportEnergyColors.lime,
+            child: Icon(Icons.fitness_center, size: 16, color: SportEnergyColors.onLime),
           ),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.grey[200],
+              color: SportEnergyColors.surfaceElevated,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -381,7 +381,7 @@ class _ChatPageState extends State<ChatPage> {
                   height: 8,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: const BoxDecoration(
-                    color: Colors.grey,
+                    color: SportEnergyColors.textSecondary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -390,7 +390,7 @@ class _ChatPageState extends State<ChatPage> {
                   height: 8,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: const BoxDecoration(
-                    color: Colors.grey,
+                    color: SportEnergyColors.textSecondary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -399,7 +399,7 @@ class _ChatPageState extends State<ChatPage> {
                   height: 8,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: const BoxDecoration(
-                    color: Colors.grey,
+                    color: SportEnergyColors.textSecondary,
                     shape: BoxShape.circle,
                   ),
                 ),

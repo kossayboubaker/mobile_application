@@ -6,6 +6,10 @@ import 'package:uuid/uuid.dart';
 import 'connectivity_service.dart';
 import 'offline_queue_service.dart';
 
+// USAGE DÉVELOPPEMENT UNIQUEMENT — en production, passer par
+// AiProxyService/Supabase Edge Functions. Ne jamais embarquer ni distribuer de
+// clé API côté client (les clés arrivent via --dart-define et ne doivent être
+// définies qu'en développement).
 class GroqService {
   // Priorité 1 : OpenRouter (accessible depuis la Tunisie et partout)
   // Priorité 2 : Groq (si GROQ_API_KEY défini)

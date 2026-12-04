@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class RamadanModePage extends StatelessWidget {
   const RamadanModePage({super.key});
 
-  static const Color _primary = Color(0xFF2E7D32);
+  static const Color _primary = SportEnergyColors.lime;
   static const Color _accent = Color(0xFFFF9800);
 
   @override
@@ -14,9 +15,9 @@ class RamadanModePage extends StatelessWidget {
         backgroundColor: _primary,
         title: const Text(
           'Mode Ramadan',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: SportEnergyColors.textPrimary),
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: SportEnergyColors.textPrimary),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -45,7 +46,7 @@ class RamadanModePage extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: SportEnergyColors.textPrimary,
                           ),
                         ),
                         SizedBox(height: 6),
@@ -53,7 +54,7 @@ class RamadanModePage extends StatelessWidget {
                           'Entrainement et nutrition adaptes au jeune',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Colors.white70,
+                            color: SportEnergyColors.textSecondary,
                           ),
                         ),
                       ],
@@ -267,7 +268,7 @@ class RamadanModePage extends StatelessWidget {
                       fontWeight: FontWeight.bold, fontSize: 14)),
               Text(subtitle,
                   style: const TextStyle(
-                      fontSize: 12, color: Colors.grey)),
+                      fontSize: 12, color: SportEnergyColors.textSecondary)),
             ],
           ),
         ),
@@ -331,7 +332,7 @@ class RamadanModePage extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(details,
                       style: const TextStyle(
-                          fontSize: 12, color: Colors.grey)),
+                          fontSize: 12, color: SportEnergyColors.textSecondary)),
                 ],
               ),
             ),
@@ -363,7 +364,7 @@ class RamadanModePage extends StatelessWidget {
             const SizedBox(height: 4),
             Text(advice,
                 style:
-                    const TextStyle(fontSize: 11, color: Colors.grey)),
+                    const TextStyle(fontSize: 11, color: SportEnergyColors.textSecondary)),
           ],
         ),
       ),

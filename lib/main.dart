@@ -481,14 +481,15 @@ class SocialNavigationPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: SportEnergyColors.outline),
               ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _CommunityStat(number: '150+', label: 'Membres'),
-                  _CommunityStat(number: '25', label: 'Coachs'),
-                  _CommunityStat(number: '12', label: 'Nutritionnistes'),
-                  _CommunityStat(number: '8', label: 'Équipes'),
-                ],
+              child: const Center(
+                child: Text(
+                  'Rejoignez la communauté Sport Energy',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: SportEnergyColors.textSecondary,
+                  ),
+                ),
               ),
             ),
           ],
@@ -554,40 +555,6 @@ class SocialNavigationPage extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// Widget pour les statistiques communautaires
-class _CommunityStat extends StatelessWidget {
-  final String number;
-  final String label;
-
-  const _CommunityStat({
-    required this.number,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          number,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: SportEnergyColors.lime,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: SportEnergyColors.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

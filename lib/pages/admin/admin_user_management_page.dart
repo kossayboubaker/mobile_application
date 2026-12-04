@@ -6,6 +6,7 @@ import '../../models/utilisateur.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/admin/user_management_tile.dart';
 import '../../widgets/common/loading_indicator.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminUserManagementPage extends StatefulWidget {
   const AdminUserManagementPage({super.key});
@@ -152,8 +153,8 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2E7D32),
-              foregroundColor: Colors.white,
+              backgroundColor: SportEnergyColors.lime,
+              foregroundColor: SportEnergyColors.onLime,
             ),
             child: const Text('Créer'),
           ),
@@ -334,8 +335,8 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Utilisateurs'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [
@@ -351,7 +352,7 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: Colors.grey[50],
+                fillColor: SportEnergyColors.surfaceElevated,
               ),
             ),
           ),
@@ -397,7 +398,7 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showCreateUserDialog,
-        backgroundColor: const Color(0xFF2E7D32),
+        backgroundColor: SportEnergyColors.lime,
         child: const Icon(Icons.add),
       ),
     );

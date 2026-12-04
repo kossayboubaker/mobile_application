@@ -1,0 +1,23 @@
+{
+  "id": "FEAT-004",
+  "type": "fix",
+  "description": "GROUPE D — UI honesty fixes. D1: workout_detail_page.dart ALREADY uses SportImage and no Text(imageUrl) exists anywhere in lib/ (verified) — verify-only, skip the commit if nothing to fix. D2: SocialNavigationPage in main.dart shows hardcoded fake stats ('150+','25','12','8'); replace with honest text. Note: SocialNavigationPage is currently an orphan widget (referenced nowhere) — keep it, only replace the stats. One commit (D2 only, unless D1 turns up a real finding).",
+  "status": "completed",
+  "steps": [
+    "D1: run Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern 'Text\\(.*imageUrl'. If no matches: record 'D1 already fixed (SportImage in use)' in findings and skip. If a match appears, replace that Text with SportImage (pattern from lib/pages/workout/workout_detail_page.dart) and commit 'fix(ui): remove image URL displayed as text in workout detail - D1'.",
+    "D2, lib/main.dart, SocialNavigationPage: replace the Container row of four _CommunityStat widgets ('150+','25','12','8') with a single honest centered text 'Rejoignez la communauté Sport Energy' (SportEnergyTextStyles or TextStyle color SportEnergyColors.textSecondary) inside the existing container. Delete the now-unused _CommunityStat widget class.",
+    "Commit: git add lib/main.dart (and any D1 file); git commit -m 'fix(ui): remove hardcoded community stats in SocialNavigationPage - D2' (after flutter analyze 0 issues and flutter test pass)."
+  ],
+  "acceptance_criteria": [
+    "No Text widget in lib/ renders an imageUrl string",
+    "main.dart no longer contains '_CommunityStat' or the values '150+','25','12','8'",
+    "flutter analyze 0 issues, flutter test pass"
+  ],
+  "verification": [
+    "flutter analyze  (expect: No issues found)",
+    "flutter test  (expect: all pass)",
+    "Get-ChildItem -Recurse lib -Filter *.dart | Select-String -Pattern '150\\+'  (expect: no matches)"
+  ],
+  "blocked_reason": null,
+  "findings": "D1 already fixed (SportImage in use): the Text(imageUrl search across lib/ returns no matches, no D1 commit needed. D2 landed as commit 8a1b4ea: the four _CommunityStat usages ('150+','25','12','8') replaced by a single centered 'Rejoignez la communauté Sport Energy' text (textSecondary) inside the existing container; the unused _CommunityStat class deleted. SocialNavigationPage remains an orphan widget (referenced nowhere), kept as instructed. Verified: analyze 0 issues, tests 66/66, grep '150\\+' no matches."
+}

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/coach_program_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class CoachProgramsPage extends StatelessWidget {
   static const routeName = AppRoutes.coachPrograms;
@@ -26,11 +27,11 @@ class CoachProgramsPage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.fitness_center, size: 56, color: Colors.grey.shade400),
+                    Icon(Icons.fitness_center, size: 56, color: SportEnergyColors.textSecondary),
                     const SizedBox(height: 12),
                     Text(
                       'Aucun programme créé pour le moment.',
-                      style: TextStyle(fontSize: 15, color: Colors.grey.shade700),
+                      style: TextStyle(fontSize: 15, color: SportEnergyColors.textSecondary),
                     ),
                   ],
                 ),
@@ -120,8 +121,8 @@ class CoachProgramsPage extends StatelessWidget {
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () => Navigator.pushNamed(context, AppRoutes.createProgram),
-          backgroundColor: const Color(0xFF2E7D32),
-          foregroundColor: Colors.white,
+          backgroundColor: SportEnergyColors.lime,
+          foregroundColor: SportEnergyColors.onLime,
           tooltip: 'Nouveau programme',
           child: const Icon(Icons.add),
         ),

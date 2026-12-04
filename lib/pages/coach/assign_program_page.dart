@@ -66,8 +66,8 @@ class AssignProgramPage extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2E7D32),
-                        foregroundColor: Colors.white,
+                        backgroundColor: SportEnergyColors.lime,
+                        foregroundColor: SportEnergyColors.onLime,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () async {

@@ -26,10 +26,14 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 5,
+      version: 7,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
+
+    // Defensive: ensure workout tables exist
+    // even if onUpgrade didn't run on an older DB schema.
+    await _createWorkoutTables(db);
 
     // Defensive: ensure program_assignments and nutrition tables exist
     // even if onUpgrade didn't run on an older DB schema.
@@ -67,7 +71,156 @@ class DatabaseHelper {
       )
     ''');
 
+    // Feedback tables (pain reports + RPE sessions) — v7
+    await _createFeedbackTables(db);
+
+    await _seedDefaultWorkouts(db);
+
     return db;
+  }
+
+  Future<void> _createFeedbackTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pain_reports(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        zone TEXT NOT NULL,
+        intensity INTEGER NOT NULL,
+        type TEXT,
+        duration TEXT,
+        reportedAt TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS rpe_sessions(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        rpe INTEGER NOT NULL,
+        sleep TEXT,
+        feeling TEXT,
+        recordedAt TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _createWorkoutTables(Database db) async {
+    // Workouts table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS workouts(
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        totalDuration INTEGER NOT NULL,
+        difficulty TEXT NOT NULL,
+        caloriesBurned INTEGER NOT NULL,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT NOT NULL
+      )
+    ''');
+
+    // Exercises table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS exercises(
+        id TEXT PRIMARY KEY,
+        workoutId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        videoUrl TEXT,
+        difficulty TEXT NOT NULL,
+        duration INTEGER NOT NULL,
+        repetitions INTEGER NOT NULL,
+        sets INTEGER NOT NULL,
+        instructions TEXT NOT NULL,
+        FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
+      )
+    ''');
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
+  }
+
+  Future<void> _seedDefaultWorkouts(Database db) async {
+    final count = await db.rawQuery('SELECT COUNT(*) as count FROM workouts');
+    if ((count.first['count'] as int? ?? 0) > 0) return;
+
+    // Default workout 1
+    final workout1Id = 'workout-1';
+    await db.insert('workouts', {
+      'id': workout1Id,
+      'name': 'Programme Cardio Débutant',
+      'description': 'Programme d\'entraînement cardiovasculaire pour débutants',
+      'imageUrl': 'https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=400&q=80',
+      'totalDuration': 30,
+      'difficulty': 'Débutant',
+      'caloriesBurned': 250,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+
+    // Add exercises for workout 1
+    await db.insert('exercises', {
+      'id': 'exercise-1-1',
+      'workoutId': workout1Id,
+      'name': 'Marche rapide',
+      'category': 'Cardio',
+      'description': 'Marche rapide pendant 10 minutes',
+      'imageUrl': 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=400&q=80',
+      'videoUrl': '',
+      'difficulty': 'Débutant',
+      'duration': 10,
+      'repetitions': 1,
+      'sets': 1,
+      'instructions': 'Marchez à un rythme soutenu pendant 10 minutes. Gardez un bon rythme cardiaque.',
+    });
+
+    await db.insert('exercises', {
+      'id': 'exercise-1-2',
+      'workoutId': workout1Id,
+      'name': 'Jumping Jacks',
+      'category': 'Cardio',
+      'description': 'Sauts avec écart des jambes',
+      'imageUrl': 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=400&q=80',
+      'videoUrl': '',
+      'difficulty': 'Débutant',
+      'duration': 5,
+      'repetitions': 20,
+      'sets': 3,
+      'instructions': 'Sautez en écartant les jambes et en levant les bras au-dessus de la tête. Revenez à la position initiale.',
+    });
+
+    // Default workout 2
+    final workout2Id = 'workout-2';
+    await db.insert('workouts', {
+      'id': workout2Id,
+      'name': 'Entraînement Musculation',
+      'description': 'Programme de musculation complet',
+      'imageUrl': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&q=80',
+      'totalDuration': 45,
+      'difficulty': 'Intermédiaire',
+      'caloriesBurned': 300,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+
+    await db.insert('exercises', {
+      'id': 'exercise-2-1',
+      'workoutId': workout2Id,
+      'name': 'Pompes',
+      'category': 'Pectoraux',
+      'description': 'Exercice de base pour les pectoraux',
+      'imageUrl': 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=80',
+      'videoUrl': '',
+      'difficulty': 'Intermédiaire',
+      'duration': 0,
+      'repetitions': 15,
+      'sets': 3,
+      'instructions': 'Positionnez-vous face au sol, mains écartées à largeur d\'épaules. Descendez le corps en pliant les coudes, puis remontez.',
+    });
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -123,6 +276,10 @@ class DatabaseHelper {
       )
     ''');
 
+    // Workout tables must exist BEFORE program_assignments (FK references workouts(id))
+    await _createWorkoutTables(db);
+    await _seedDefaultWorkouts(db);
+
     await db.execute('''
       CREATE TABLE program_assignments(
         programId TEXT NOT NULL,
@@ -144,6 +301,8 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
+
+    await _createFeedbackTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -239,6 +398,17 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
     }
+
+    // v6: workout/exercises tables now managed by DatabaseHelper (unified connection)
+    if (oldVersion < 6) {
+      await _createWorkoutTables(db);
+      await _seedDefaultWorkouts(db);
+    }
+
+    // v7: pain reports + RPE sessions
+    if (oldVersion < 7) {
+      await _createFeedbackTables(db);
+    }
   }
 
   Future<void> _createDefaultAdmin(Database db) async {
@@ -276,6 +446,62 @@ class DatabaseHelper {
   Future<int> insertUser(Utilisateur user) async {
     final db = await database;
     return await db.insert('users', user.toJson());
+  }
+
+  // Pain report persistence (D3)
+  Future<int> insertPainReport({
+    required String userId,
+    required String zone,
+    required int intensity,
+    String? type,
+    String? duration,
+  }) async {
+    final db = await database;
+    return await db.insert('pain_reports', {
+      'userId': userId,
+      'zone': zone,
+      'intensity': intensity,
+      'type': type,
+      'duration': duration,
+      'reportedAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getPainReportsForUser(String userId) async {
+    final db = await database;
+    return await db.query(
+      'pain_reports',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'reportedAt DESC',
+    );
+  }
+
+  // RPE session persistence (D4)
+  Future<int> insertRpeSession({
+    required String userId,
+    required int rpe,
+    String? sleep,
+    String? feeling,
+  }) async {
+    final db = await database;
+    return await db.insert('rpe_sessions', {
+      'userId': userId,
+      'rpe': rpe,
+      'sleep': sleep,
+      'feeling': feeling,
+      'recordedAt': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getRpeSessionsForUser(String userId) async {
+    final db = await database;
+    return await db.query(
+      'rpe_sessions',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'recordedAt DESC',
+    );
   }
 
   Future<List<Utilisateur>> getAllUsers() async {

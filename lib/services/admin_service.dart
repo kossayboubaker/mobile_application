@@ -87,37 +87,10 @@ class AdminService {
 
   // Audit Logs
   Future<List<AuditLog>> getAuditLogs({String? userId, String? action}) async {
-    // This would typically fetch from a backend API
-    // For now, return mock data
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    return [
-      AuditLog(
-        id: '1',
-        timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-        userEmail: 'user@example.com',
-        action: 'LOGIN',
-        details: 'User logged in successfully',
-      ),
-      AuditLog(
-        id: '2',
-        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-        userEmail: 'admin@sportenergy.com',
-        action: 'USER_DELETED',
-        details: 'Deleted user with ID: user123',
-      ),
-      AuditLog(
-        id: '3',
-        timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-        userEmail: 'coach@example.com',
-        action: 'PROGRAM_CREATED',
-        details: 'Created new workout program: "Beginner Strength"',
-      ),
-    ].where((log) {
-      if (userId != null && !log.userEmail.contains(userId)) return false;
-      if (action != null && log.action != action) return false;
-      return true;
-    }).toList();
+    // L'historique d'audit nécessite un backend réel ; aucune donnée
+    // d'audit n'étant enregistrée localement, on ne renvoie aucune
+    // entrée inventée.
+    return [];
   }
 
   // System Settings

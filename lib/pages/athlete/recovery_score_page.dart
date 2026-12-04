@@ -86,7 +86,7 @@ class RecoveryScorePage extends StatelessWidget {
                         '/ 100',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.grey[600],
+                          color: SportEnergyColors.textSecondary,
                         ),
                       ),
                     ],
@@ -180,13 +180,13 @@ class RecoveryScorePage extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: SportEnergyColors.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey[300]!),
+                border: Border.all(color: SportEnergyColors.outline),
               ),
               child: const Text(
                 'Score estimé — Pour une mesure précise, connectez un capteur de fréquence cardiaque',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -198,8 +198,8 @@ class RecoveryScorePage extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () => Navigator.pushNamed(context, '/athlete/rpe-feedback'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -240,7 +240,7 @@ class _SubScoreCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               label,
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
+              style: const TextStyle(fontSize: 11, color: SportEnergyColors.textSecondary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),

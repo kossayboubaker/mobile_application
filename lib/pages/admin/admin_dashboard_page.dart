@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/admin_dashboard_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common/loading_indicator.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
@@ -25,8 +26,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Administration'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Consumer<AdminDashboardProvider>(
         builder: (context, provider, child) {
@@ -51,7 +52,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                      colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -65,7 +66,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: SportEnergyColors.onLime,
                         ),
                       ),
                       SizedBox(height: 8),
@@ -73,7 +74,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         'Gérez les utilisateurs, rôles et paramètres système',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.white,
+                          color: SportEnergyColors.textPrimary,
                         ),
                       ),
                     ],
@@ -185,7 +186,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               title,
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey[600],
+                color: SportEnergyColors.textSecondary,
               ),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class ChallengesPage extends StatelessWidget {
   const ChallengesPage({super.key});
@@ -8,8 +9,8 @@ class ChallengesPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Défis'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -22,7 +23,7 @@ class ChallengesPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -36,7 +37,7 @@ class ChallengesPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: SportEnergyColors.onLime,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -44,7 +45,7 @@ class ChallengesPage extends StatelessWidget {
                     'Relevez des défis et gagnez des récompenses',
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.white,
+                      color: SportEnergyColors.textPrimary,
                     ),
                   ),
                 ],
@@ -94,8 +95,8 @@ class ChallengesPage extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () {},
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: const Text('Voir Tous les Défis'),
@@ -140,7 +141,7 @@ class ChallengesPage extends StatelessWidget {
                   Text(
                     participants,
                     style: const TextStyle(
-                      color: Colors.grey,
+                      color: SportEnergyColors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -150,8 +151,8 @@ class ChallengesPage extends StatelessWidget {
             ElevatedButton(
               onPressed: () {},
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2E7D32),
-                foregroundColor: Colors.white,
+                backgroundColor: SportEnergyColors.lime,
+                foregroundColor: SportEnergyColors.onLime,
               ),
               child: const Text('Rejoindre'),
             ),

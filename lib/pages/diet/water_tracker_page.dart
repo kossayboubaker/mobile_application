@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class WaterTrackerPage extends StatefulWidget {
   const WaterTrackerPage({super.key});
@@ -34,8 +35,8 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Suivi d\'Eau'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -52,8 +53,8 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
                   child: CircularProgressIndicator(
                     value: progress,
                     strokeWidth: 12,
-                    backgroundColor: Colors.grey[200],
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2E7D32)),
+                    backgroundColor: SportEnergyColors.surfaceElevated,
+                    valueColor: const AlwaysStoppedAnimation<Color>(SportEnergyColors.lime),
                   ),
                 ),
                 Column(
@@ -63,14 +64,14 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
                       style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2E7D32),
+                        color: SportEnergyColors.lime,
                       ),
                     ),
                     const Text(
                       'verres',
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.grey,
+                        color: SportEnergyColors.textSecondary,
                       ),
                     ),
                   ],
@@ -86,7 +87,7 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
                 ElevatedButton(
                   onPressed: _removeGlass,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey,
+                    backgroundColor: SportEnergyColors.surfaceElevated,
                     foregroundColor: Colors.white,
                     shape: const CircleBorder(),
                     padding: const EdgeInsets.all(20),
@@ -96,8 +97,8 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
                 ElevatedButton(
                   onPressed: _addGlass,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2E7D32),
-                    foregroundColor: Colors.white,
+                    backgroundColor: SportEnergyColors.lime,
+                    foregroundColor: SportEnergyColors.onLime,
                     shape: const CircleBorder(),
                     padding: const EdgeInsets.all(20),
                   ),
@@ -148,14 +149,14 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF2E7D32),
+            color: SportEnergyColors.lime,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
             fontSize: 12,
-            color: Colors.grey,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],

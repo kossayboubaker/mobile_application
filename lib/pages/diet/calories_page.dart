@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class CaloriesPage extends StatefulWidget {
   const CaloriesPage({super.key});
@@ -94,8 +95,8 @@ class _CaloriesPageState extends State<CaloriesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Suivi des Calories'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -137,7 +138,7 @@ class _CaloriesPageState extends State<CaloriesPage> {
                         child: CircularProgressIndicator(
                           value: _progressPercentage.clamp(0.0, 1.0),
                           strokeWidth: 12,
-                          backgroundColor: Colors.grey[200],
+                          backgroundColor: SportEnergyColors.surfaceElevated,
                           valueColor: AlwaysStoppedAnimation<Color>(_progressColor),
                         ),
                       ),
@@ -149,14 +150,14 @@ class _CaloriesPageState extends State<CaloriesPage> {
                             style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E7D32),
+                              color: SportEnergyColors.lime,
                             ),
                           ),
                           Text(
                             '/ ${_dailyGoal.toInt()} cal',
                             style: const TextStyle(
                               fontSize: 14,
-                              color: Colors.grey,
+                              color: SportEnergyColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -219,21 +220,21 @@ class _CaloriesPageState extends State<CaloriesPage> {
                   Icon(
                     Icons.restaurant,
                     size: 64,
-                    color: Colors.grey,
+                    color: SportEnergyColors.textSecondary,
                   ),
                   SizedBox(height: 16),
                   Text(
                     'Aucun aliment ajouté',
                     style: TextStyle(
                       fontSize: 18,
-                      color: Colors.grey,
+                      color: SportEnergyColors.textSecondary,
                     ),
                   ),
                   SizedBox(height: 8),
                   Text(
                     'Appuyez sur + pour commencer',
                     style: TextStyle(
-                      color: Colors.grey,
+                      color: SportEnergyColors.textSecondary,
                     ),
                   ),
                 ],
@@ -263,8 +264,8 @@ class _CaloriesPageState extends State<CaloriesPage> {
           const SizedBox(height: 8),
           FloatingActionButton(
             onPressed: _showAddFoodDialog,
-            backgroundColor: const Color(0xFF2E7D32),
-            foregroundColor: Colors.white,
+            backgroundColor: SportEnergyColors.lime,
+            foregroundColor: SportEnergyColors.onLime,
             child: const Icon(Icons.add),
           ),
         ],
@@ -280,14 +281,14 @@ class _CaloriesPageState extends State<CaloriesPage> {
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF2E7D32),
+            color: SportEnergyColors.lime,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
             fontSize: 12,
-            color: Colors.grey,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],
@@ -308,7 +309,7 @@ class _CaloriesPageState extends State<CaloriesPage> {
     if (categoryTotals.isEmpty) {
       return const Text(
         'Aucune donnée',
-        style: TextStyle(color: Colors.grey),
+        style: TextStyle(color: SportEnergyColors.textSecondary),
       );
     }
 
@@ -319,7 +320,7 @@ class _CaloriesPageState extends State<CaloriesPage> {
         return Chip(
           label: Text('${entry.key}: ${entry.value.toInt()}cal'),
           backgroundColor: _getCategoryColor(entry.key),
-          labelStyle: const TextStyle(fontSize: 12, color: Colors.white),
+          labelStyle: const TextStyle(fontSize: 12, color: SportEnergyColors.textPrimary),
         );
       }).toList(),
     );
@@ -338,7 +339,7 @@ class _CaloriesPageState extends State<CaloriesPage> {
       case 'Laitage':
         return Colors.blue;
       default:
-        return Colors.grey;
+        return SportEnergyColors.textSecondary;
     }
   }
 
@@ -366,7 +367,7 @@ class _CaloriesPageState extends State<CaloriesPage> {
               '${foodItem.calories.toInt()}',
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
               ),
             ),
             const SizedBox(width: 8),
@@ -473,7 +474,7 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E7D32),
+                              color: SportEnergyColors.lime,
                             ),
                           ),
                         ],
@@ -545,8 +546,8 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2E7D32),
-            foregroundColor: Colors.white,
+            backgroundColor: SportEnergyColors.lime,
+            foregroundColor: SportEnergyColors.onLime,
           ),
           child: const Text('Ajouter'),
         ),
@@ -614,7 +615,7 @@ class QuickAddBottomSheet extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2E7D32),
+                            color: SportEnergyColors.lime,
                           ),
                         ),
                       ],
@@ -666,7 +667,7 @@ class _GoalSettingDialogState extends State<GoalSettingDialog> {
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF2E7D32),
+              color: SportEnergyColors.lime,
             ),
           ),
           const SizedBox(height: 16),
@@ -703,8 +704,8 @@ class _GoalSettingDialogState extends State<GoalSettingDialog> {
             Navigator.pop(context);
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2E7D32),
-            foregroundColor: Colors.white,
+            backgroundColor: SportEnergyColors.lime,
+            foregroundColor: SportEnergyColors.onLime,
           ),
           child: const Text('Sauvegarder'),
         ),

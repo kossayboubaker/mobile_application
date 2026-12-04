@@ -1,0 +1,32 @@
+{
+  "project_type": "Flutter mobile/desktop app (package projetmobile), local-first SQLite + Supabase edge functions, Provider state management",
+  "language": "Dart (SDK ^3.9.2, Flutter 3.50.1 stable)",
+  "build_system": "flutter (pubspec.yaml, no build_runner). Commands run from worktree root. IMPORTANT: PowerShell uses ';' not '&&'.",
+  "test_framework": "flutter_test (test/ dir, 66 tests, all green at baseline)",
+  "build_command": "flutter analyze (expect: No issues found)",
+  "test_command": "flutter test (expect: all pass)",
+  "verification_instructions": "After EVERY commit: run 'flutter analyze' (must report 0 issues) then 'flutter test' (must pass). Baseline at HEAD 4878fba: analyze 0 issues, 66/66 tests pass. Commit locally on branch 'phase/1-data-preparation'; NEVER push.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Windows/PowerShell; use ';' not '&&'. Never push. Read each file fully before editing. Untracked junk exists (.vscode/, android/.kotlin/, android/backup-gradle-config/, supabase/.temp/) — do not 'git add .', stage only the files you changed. Do not commit anything under .agents/.",
+  "contribution_requirements": "Atomic commit per fix with the exact commit messages given in the brief/feature steps. No functionality deletion. No invented unlabeled data. flutter analyze at 0 and flutter test green after each commit.",
+  "key_patterns": "Theme: import '../../theme/sport_energy_colors.dart' and use SportEnergyColors tokens (background, surface, surfaceElevated, lime, limeMuted, onLime, textPrimary, textSecondary, outline); widgets SportEnergyCard/StatusBadge/PrimaryActionButton/SectionHeader/SportImage live in lib/widgets/common/sport_energy_ui.dart and sport_image.dart; dark theme via SportEnergyTheme.darkTheme() in main.dart. DB: single SQLite file sport_energy.db; DatabaseHelper (users etc., v5) and WorkoutDatabaseHelper (workouts/exercises, v2) currently double-open it — A1 unifies. Auth role check: Provider.of<AuthProvider>(context, listen: false).user?.role.toLowerCase().contains('athlete').",
+  "relevant_files": [
+    "lib/services/database_helper.dart (modify A1)",
+    "lib/services/workout_database_helper.dart (modify A1)",
+    "lib/services/ai_proxy_service.dart (modify A2)",
+    "lib/services/groq_service.dart (modify A2, header comment only)",
+    "lib/services/sync_service.dart (read only — still uses GroqService directly, out of scope)",
+    "lib/routes/app_routes.dart (modify A3)",
+    "lib/main.dart (modify D2, SocialNavigationPage)",
+    "lib/theme/sport_energy_colors.dart, sport_energy_text_styles.dart, sport_energy_theme.dart (verify only)",
+    "lib/pages/home/home_page.dart, lib/pages/athlete/athlete_home_dashboard_view.dart (verify only — already themed)",
+    "lib/models/exercise.dart (modify C1: add muscleGroups/equipment optional fields)",
+    "lib/services/exercise_data.dart (rewrite C1)",
+    "lib/pages/workout/exercice_detail_page.dart (enrich C2)",
+    "lib/pages/workout/workout_detail_page.dart (verify only D1 — already uses SportImage)",
+    "Theme sweep targets (B): lib/pages/subscription_page.dart, lib/pages/admin/* (9 files), lib/pages/athlete/recovery_score_page.dart, rpe_feedback_page.dart, workout_summary_page.dart, lib/pages/auth/forgot_password_page.dart, lib/pages/coach/assign_program_page.dart, coach_programs_page.dart, lib/pages/diet/* (7 files), lib/pages/nutritionist/nutritionist_athletes_page.dart, nutritionist_meals_page.dart, lib/pages/progress/* (3 files), lib/pages/social/* (10 files), lib/pages/workout/workout_page.dart, lib/widgets/add_edit_workout_dialog.dart, lib/widgets/imc_card.dart, lib/widgets/common/premium_guard.dart",
+    "test/services/ai_proxy_test.dart (must keep passing)",
+    "test/widgets/workout_ui_test.dart (asserts theme tokens — theme files untouched)"
+  ],
+  "directory_structure": "lib/ = main.dart (routes+navigation), models/, services/ (18), pages/ by domain (admin, athlete, auth, coach, diet, home, nutritionist, progress, social, workout, ai, profile), providers/ (6), routes/app_routes.dart, theme/ (3 files), widgets/ (incl. common/ with SportEnergy UI kit), data/ (static dish data). test/ mirrors structure. supabase/functions/ = ai-ask, ai-calories Edge Functions (TypeScript)."
+}

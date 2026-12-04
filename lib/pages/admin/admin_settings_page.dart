@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../routes/app_routes.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/common/loading_indicator.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminSettingsPage extends StatefulWidget {
   const AdminSettingsPage({super.key});
@@ -76,15 +77,15 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Paramètres Système'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           if (!_isLoading && !_isSaving)
             TextButton(
               onPressed: _saveSettings,
               child: const Text(
                 'Sauvegarder',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: SportEnergyColors.onLime),
               ),
             ),
         ],
@@ -123,7 +124,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                                         _settings['require2FA'] = value;
                                       });
                                     },
-                              activeThumbColor: const Color(0xFF2E7D32),
+                              activeThumbColor: SportEnergyColors.lime,
                             ),
                           ],
                         ),

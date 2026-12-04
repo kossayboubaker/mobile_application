@@ -59,8 +59,6 @@ class AppRoutes {
   static const String nutritionistAthletes = '/nutritionist/athletes';
 
   // Athlete routes
-  static const String athletePrograms = '/athlete/programs';
-  static const String programDetail = '/athlete/program/detail';
   static const String activeSession = '/athlete/active_session';
   static const String workoutSummary = '/athlete/workout_summary';
 

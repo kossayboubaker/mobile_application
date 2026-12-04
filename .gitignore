@@ -48,3 +48,7 @@ app.*.map.json
 .env
 .env.*
 secrets.dart
+
+# Phase 1 large raw downloads (reproducible via scripts/data_pipeline/download_sources.py)
+data/raw/*
+!data/raw/sources_manifest.json

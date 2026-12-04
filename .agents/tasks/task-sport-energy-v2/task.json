@@ -1,0 +1,7 @@
+{
+  "task_id": "task-sport-energy-v2",
+  "task_description": "Sport Energy v2 fixes: unify SQLite helpers (A1), remove client-side AI key fallback (A2), delete orphan routes (A3), finish Athletic Dark theme sweep across ~38 pages (B), enrich exercise catalog + detail page (C), fix UI honesty issues (D).",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004"],
+  "blocked_reason": null
+}

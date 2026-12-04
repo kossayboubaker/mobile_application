@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
 
 class PainReportPage extends StatefulWidget {
@@ -186,6 +189,46 @@ class _PainReportPageState extends State<PainReportPage> {
     );
   }
 
+  Future<void> _submit() async {
+    if (_selectedZone == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez sélectionner une zone douloureuse')),
+      );
+      return;
+    }
+
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Utilisateur non connecté')),
+      );
+      return;
+    }
+
+    try {
+      await DatabaseHelper().insertPainReport(
+        userId: userId,
+        zone: _selectedZone!,
+        intensity: _painLevel.round(),
+        type: _selectedType,
+        duration: _selectedDuration,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erreur d\'enregistrement, réessayez')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Signalement enregistré')),
+    );
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -362,6 +405,27 @@ class _PainReportPageState extends State<PainReportPage> {
               _buildRecommendation(),
               const SizedBox(height: 16),
             ],
+
+            const SizedBox(height: 8),
+
+            // ── Submit ─────────────────────────────────────────────
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Envoyer le signalement',
+                    style: TextStyle(fontSize: 16)),
+              ),
+            ),
+            const SizedBox(height: 32),
           ],
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class CreateTeamPage extends StatefulWidget {
   const CreateTeamPage({super.key});
@@ -31,8 +32,8 @@ class _CreateTeamPageState extends State<CreateTeamPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Créer une Équipe'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -47,14 +48,14 @@ class _CreateTeamPageState extends State<CreateTeamPage> {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: Colors.grey[200],
+                    color: SportEnergyColors.surfaceElevated,
                     borderRadius: BorderRadius.circular(60),
-                    border: Border.all(color: const Color(0xFF2E7D32), width: 2),
+                    border: Border.all(color: SportEnergyColors.lime, width: 2),
                   ),
                   child: const Icon(
                     Icons.camera_alt,
                     size: 40,
-                    color: Color(0xFF2E7D32),
+                    color: SportEnergyColors.lime,
                   ),
                 ),
               ),
@@ -125,8 +126,8 @@ class _CreateTeamPageState extends State<CreateTeamPage> {
                 child: ElevatedButton(
                   onPressed: _createTeam,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2E7D32),
-                    foregroundColor: Colors.white,
+                    backgroundColor: SportEnergyColors.lime,
+                    foregroundColor: SportEnergyColors.onLime,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: const Text(

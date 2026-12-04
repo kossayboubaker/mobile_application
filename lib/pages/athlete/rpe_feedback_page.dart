@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
 
 class RpeFeedbackPage extends StatefulWidget {
@@ -38,6 +41,38 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
 
   bool get _canSubmit => _sleepQuality != null && _generalFeeling != null;
 
+  Future<void> _submit() async {
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Utilisateur non connecté')),
+      );
+      return;
+    }
+
+    try {
+      await DatabaseHelper().insertRpeSession(
+        userId: userId,
+        rpe: _rpe.round(),
+        sleep: _sleepQuality,
+        feeling: _generalFeeling,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erreur d\'enregistrement, réessayez')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _submitted = true);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Évaluation enregistrée')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,22 +110,22 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
                     const SizedBox(height: 4),
                     const Text(
                       'Comment avez-vous ressenti cette séance ?',
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                      style: TextStyle(fontSize: 13, color: SportEnergyColors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('1', style: TextStyle(color: Colors.grey)),
+                        const Text('1', style: TextStyle(color: SportEnergyColors.textSecondary)),
                         Text(
                           '${_rpe.round()}',
                           style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2E7D32),
+                            color: SportEnergyColors.lime,
                           ),
                         ),
-                        const Text('10', style: TextStyle(color: Colors.grey)),
+                        const Text('10', style: TextStyle(color: SportEnergyColors.textSecondary)),
                       ],
                     ),
                     Slider(
@@ -98,7 +133,7 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
                       min: 1,
                       max: 10,
                       divisions: 9,
-                      activeColor: const Color(0xFF2E7D32),
+                      activeColor: SportEnergyColors.lime,
                       onChanged: _submitted
                           ? null
                           : (v) => setState(() => _rpe = v),
@@ -107,14 +142,14 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2E7D32).withValues(alpha: 0.08),
+                        color: SportEnergyColors.lime.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         _rpeLabel,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                           fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
@@ -237,12 +272,10 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _canSubmit
-                      ? () => setState(() => _submitted = true)
-                      : null,
+                  onPressed: _canSubmit ? _submit : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2E7D32),
-                    foregroundColor: Colors.white,
+                    backgroundColor: SportEnergyColors.lime,
+                    foregroundColor: SportEnergyColors.onLime,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -285,8 +318,8 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
                     (r) => false,
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2E7D32),
-                    foregroundColor: Colors.white,
+                    backgroundColor: SportEnergyColors.lime,
+                    foregroundColor: SportEnergyColors.onLime,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

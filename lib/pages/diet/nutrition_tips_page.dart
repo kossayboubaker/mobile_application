@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class NutritionTipsPage extends StatelessWidget {
   const NutritionTipsPage({super.key});
@@ -8,8 +9,8 @@ class NutritionTipsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Conseils Nutrition'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -52,7 +53,7 @@ class NutritionTipsPage extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 40, color: const Color(0xFF2E7D32)),
+            Icon(icon, size: 40, color: SportEnergyColors.lime),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -70,7 +71,7 @@ class NutritionTipsPage extends StatelessWidget {
                     content,
                     style: const TextStyle(
                       fontSize: 14,
-                      color: Colors.grey,
+                      color: SportEnergyColors.textSecondary,
                     ),
                   ),
                 ],

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class ProgressChartsPage extends StatelessWidget {
   const ProgressChartsPage({super.key});
@@ -8,8 +9,8 @@ class ProgressChartsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Graphiques de Progrès'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -86,7 +87,7 @@ class ProgressChartsPage extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: const Color(0xFF2E7D32)),
+                Icon(icon, color: SportEnergyColors.lime),
                 const SizedBox(width: 8),
                 Text(
                   title,
@@ -121,7 +122,7 @@ class ProgressChartsPage extends StatelessWidget {
                         width: 20,
                         height: height,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),

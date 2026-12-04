@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../models/workout.dart';
 import '../../services/workout_service.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminProgramManagementPage extends StatefulWidget {
   const AdminProgramManagementPage({super.key});
@@ -60,8 +61,8 @@ class _AdminProgramManagementPageState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Programmes'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: FutureBuilder<List<Workout>>(
         future: _future,
@@ -90,7 +91,7 @@ class _AdminProgramManagementPageState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.fitness_center, size: 64, color: Colors.grey),
+                  Icon(Icons.fitness_center, size: 64, color: SportEnergyColors.textSecondary),
                   SizedBox(height: 16),
                   Text('Aucun programme trouvé'),
                 ],

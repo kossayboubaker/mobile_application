@@ -149,7 +149,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
                             child: const Icon(
                               Icons.edit,
                               size: 16,
-                              color: Colors.white,
+                              color: SportEnergyColors.surface,
                             ),
                           ),
                         ),

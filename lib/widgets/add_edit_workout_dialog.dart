@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../models/workout.dart';
 import '../models/exercise.dart';
 import '../services/workout_service.dart';
+import '../theme/sport_energy_colors.dart';
 
 class AddEditWorkoutDialog extends StatefulWidget {
   final Workout? workout;
@@ -63,7 +64,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
               ),
               child: Row(
@@ -71,7 +72,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                   Text(
                     widget.workout == null ? 'Ajouter un programme' : 'Modifier le programme',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: SportEnergyColors.onLime,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -79,7 +80,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    icon: const Icon(Icons.close, color: SportEnergyColors.textPrimary),
                   ),
                 ],
               ),
@@ -176,8 +177,8 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                             icon: const Icon(Icons.add),
                             label: const Text('Ajouter'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2E7D32),
-                              foregroundColor: Colors.white,
+                              backgroundColor: SportEnergyColors.lime,
+                              foregroundColor: SportEnergyColors.onLime,
                             ),
                           ),
                         ],
@@ -191,7 +192,7 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                             padding: EdgeInsets.all(32),
                             child: Text(
                               'Aucun exercice ajouté',
-                              style: TextStyle(color: Colors.grey),
+                              style: TextStyle(color: SportEnergyColors.textSecondary),
                             ),
                           ),
                         )
@@ -241,8 +242,8 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                             child: ElevatedButton(
                               onPressed: _saveWorkout,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2E7D32),
-                                foregroundColor: Colors.white,
+                                backgroundColor: SportEnergyColors.lime,
+                                foregroundColor: SportEnergyColors.onLime,
                               ),
                               child: Text(widget.workout == null ? 'Créer' : 'Modifier'),
                             ),
@@ -437,7 +438,7 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
               ),
               child: Row(
@@ -445,7 +446,7 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
                   Text(
                     widget.exercise == null ? 'Ajouter un exercice' : 'Modifier l\'exercice',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: SportEnergyColors.onLime,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -453,7 +454,7 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    icon: const Icon(Icons.close, color: SportEnergyColors.textPrimary),
                   ),
                 ],
               ),
@@ -507,8 +508,8 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
                             child: ElevatedButton(
                               onPressed: _saveExercise,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2E7D32),
-                                foregroundColor: Colors.white,
+                                backgroundColor: SportEnergyColors.lime,
+                                foregroundColor: SportEnergyColors.onLime,
                               ),
                               child: Text(widget.exercise == null ? 'Ajouter' : 'Modifier'),
                             ),

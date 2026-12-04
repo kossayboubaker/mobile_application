@@ -1,0 +1,376 @@
+[
+  {
+    "id": "pectoralis_major",
+    "name_fr": "Pectoraux",
+    "group_fr": "Haut du corps",
+    "gltf_nodes": [
+      "pectoralis_major_left",
+      "pectoralis_major_right"
+    ],
+    "primary_exercise_count": 98,
+    "secondary_exercise_count": 64,
+    "sample_exercise_ids": [
+      "ex_alternating_floor_press",
+      "ex_around_the_worlds",
+      "ex_barbell_bench_press_medium_grip",
+      "ex_barbell_guillotine_bench_press",
+      "ex_barbell_incline_bench_press_medium_grip",
+      "ex_behind_head_chest_stretch",
+      "ex_bench_press_with_bands",
+      "ex_bent_arm_dumbbell_pullover",
+      "ex_bodyweight_flyes",
+      "ex_butterfly",
+      "ex_cable_chest_press",
+      "ex_cable_crossover"
+    ]
+  },
+  {
+    "id": "latissimus_dorsi",
+    "name_fr": "Dorsaux",
+    "group_fr": "Dos",
+    "gltf_nodes": [
+      "latissimus_dorsi_left",
+      "latissimus_dorsi_right"
+    ],
+    "primary_exercise_count": 90,
+    "secondary_exercise_count": 59,
+    "sample_exercise_ids": [
+      "ex_alternating_kettlebell_row",
+      "ex_alternating_renegade_row",
+      "ex_band_assisted_pull_up",
+      "ex_bent_arm_barbell_pullover",
+      "ex_bent_over_barbell_row",
+      "ex_bent_over_one_arm_long_bar_row",
+      "ex_bent_over_two_arm_long_bar_row",
+      "ex_bent_over_two_dumbbell_row",
+      "ex_bent_over_two_dumbbell_row_with_palms_in",
+      "ex_bodyweight_mid_row",
+      "ex_cable_incline_pushdown",
+      "ex_catch_and_overhead_throw"
+    ]
+  },
+  {
+    "id": "trapezius",
+    "name_fr": "Trapèzes",
+    "group_fr": "Dos",
+    "gltf_nodes": [
+      "trapezius_left",
+      "trapezius_right"
+    ],
+    "primary_exercise_count": 30,
+    "secondary_exercise_count": 88,
+    "sample_exercise_ids": [
+      "ex_barbell_shrug",
+      "ex_barbell_shrug_behind_the_back",
+      "ex_cable_shrugs",
+      "ex_calf_machine_shoulder_shrug",
+      "ex_chin_to_chest_stretch",
+      "ex_clean_shrug",
+      "ex_dumbbell_shrug",
+      "ex_isometric_neck_exercise_front_and_back",
+      "ex_isometric_neck_exercise_sides",
+      "ex_kettlebell_sumo_high_pull",
+      "ex_leverage_shrug",
+      "ex_lying_face_down_plate_neck_resistance"
+    ]
+  },
+  {
+    "id": "erector_spinae",
+    "name_fr": "Lombaires",
+    "group_fr": "Dos",
+    "gltf_nodes": [
+      "erector_spinae_left",
+      "erector_spinae_right"
+    ],
+    "primary_exercise_count": 27,
+    "secondary_exercise_count": 104,
+    "sample_exercise_ids": [
+      "ex_atlas_stone_trainer",
+      "ex_atlas_stones",
+      "ex_axle_deadlift",
+      "ex_barbell_deadlift",
+      "ex_cat_stretch",
+      "ex_child_s_pose",
+      "ex_crossover_reverse_lunge",
+      "ex_dancer_s_stretch",
+      "ex_deadlift_with_bands",
+      "ex_deadlift_with_chains",
+      "ex_deficit_deadlift",
+      "ex_hug_a_ball"
+    ]
+  },
+  {
+    "id": "deltoid",
+    "name_fr": "Épaules (Deltoïdes)",
+    "group_fr": "Haut du corps",
+    "gltf_nodes": [
+      "deltoid_left",
+      "deltoid_right"
+    ],
+    "primary_exercise_count": 141,
+    "secondary_exercise_count": 221,
+    "sample_exercise_ids": [
+      "ex_alternating_cable_shoulder_press",
+      "ex_alternating_deltoid_raise",
+      "ex_alternating_kettlebell_press",
+      "ex_anti_gravity_press",
+      "ex_arm_circles",
+      "ex_arnold_dumbbell_press",
+      "ex_back_flyes_with_bands",
+      "ex_backward_medicine_ball_throw",
+      "ex_band_pull_apart",
+      "ex_barbell_incline_shoulder_raise",
+      "ex_barbell_rear_delt_row",
+      "ex_barbell_shoulder_press"
+    ]
+  },
+  {
+    "id": "biceps_brachii",
+    "name_fr": "Biceps",
+    "group_fr": "Bras",
+    "gltf_nodes": [
+      "biceps_brachii_left",
+      "biceps_brachii_right"
+    ],
+    "primary_exercise_count": 60,
+    "secondary_exercise_count": 84,
+    "sample_exercise_ids": [
+      "ex_alternate_hammer_curl",
+      "ex_alternate_incline_dumbbell_curl",
+      "ex_barbell_curl",
+      "ex_barbell_curls_lying_against_an_incline",
+      "ex_brachialis_smr",
+      "ex_cable_hammer_curls_rope_attachment",
+      "ex_cable_preacher_curl",
+      "ex_close_grip_ez_bar_curl_with_band",
+      "ex_close_grip_ez_bar_curl",
+      "ex_close_grip_standing_barbell_curl",
+      "ex_concentration_curls",
+      "ex_cross_body_hammer_curl"
+    ]
+  },
+  {
+    "id": "triceps_brachii",
+    "name_fr": "Triceps",
+    "group_fr": "Bras",
+    "gltf_nodes": [
+      "triceps_brachii_left",
+      "triceps_brachii_right"
+    ],
+    "primary_exercise_count": 85,
+    "secondary_exercise_count": 157,
+    "sample_exercise_ids": [
+      "ex_band_skull_crusher",
+      "ex_bench_dips",
+      "ex_bench_press_powerlifting",
+      "ex_bench_press_with_chains",
+      "ex_board_press",
+      "ex_body_up",
+      "ex_body_tricep_press",
+      "ex_cable_incline_triceps_extension",
+      "ex_cable_lying_triceps_extension",
+      "ex_cable_one_arm_tricep_extension",
+      "ex_cable_rope_overhead_triceps_extension",
+      "ex_chain_handle_extension"
+    ]
+  },
+  {
+    "id": "forearms",
+    "name_fr": "Avant-bras",
+    "group_fr": "Bras",
+    "gltf_nodes": [
+      "forearms_left",
+      "forearms_right"
+    ],
+    "primary_exercise_count": 25,
+    "secondary_exercise_count": 94,
+    "sample_exercise_ids": [
+      "ex_bottoms_up_clean_from_the_hang_position",
+      "ex_cable_wrist_curl",
+      "ex_dumbbell_lying_pronation",
+      "ex_dumbbell_lying_supination",
+      "ex_farmer_s_walk",
+      "ex_finger_curls",
+      "ex_kneeling_forearm_stretch",
+      "ex_palms_down_dumbbell_wrist_curl_over_a_bench",
+      "ex_palms_down_wrist_curl_over_a_bench",
+      "ex_palms_up_barbell_wrist_curl_over_a_bench",
+      "ex_palms_up_dumbbell_wrist_curl_over_a_bench",
+      "ex_plate_pinch"
+    ]
+  },
+  {
+    "id": "rectus_abdominis",
+    "name_fr": "Abdominaux",
+    "group_fr": "Tronc",
+    "gltf_nodes": [
+      "rectus_abdominis",
+      "obliques_left",
+      "obliques_right"
+    ],
+    "primary_exercise_count": 93,
+    "secondary_exercise_count": 64,
+    "sample_exercise_ids": [
+      "ex_3_4_sit_up",
+      "ex_ab_crunch_machine",
+      "ex_ab_roller",
+      "ex_advanced_kettlebell_windmill",
+      "ex_air_bike",
+      "ex_alternate_heel_touchers",
+      "ex_barbell_ab_rollout",
+      "ex_barbell_ab_rollout_on_knees",
+      "ex_barbell_rollout_from_bench",
+      "ex_barbell_side_bend",
+      "ex_bent_knee_hip_raise",
+      "ex_bent_press"
+    ]
+  },
+  {
+    "id": "quadriceps_femoris",
+    "name_fr": "Quadriceps",
+    "group_fr": "Bas du corps",
+    "gltf_nodes": [
+      "quadriceps_left",
+      "quadriceps_right"
+    ],
+    "primary_exercise_count": 160,
+    "secondary_exercise_count": 79,
+    "sample_exercise_ids": [
+      "ex_all_fours_quad_stretch",
+      "ex_alternate_leg_diagonal_bound",
+      "ex_backward_drag",
+      "ex_barbell_full_squat",
+      "ex_barbell_hack_squat",
+      "ex_barbell_lunge",
+      "ex_barbell_side_split_squat",
+      "ex_barbell_squat",
+      "ex_barbell_squat_to_a_bench",
+      "ex_barbell_step_ups",
+      "ex_barbell_walking_lunge",
+      "ex_bear_crawl_sled_drags"
+    ]
+  },
+  {
+    "id": "hamstrings",
+    "name_fr": "Ischio-jambiers",
+    "group_fr": "Bas du corps",
+    "gltf_nodes": [
+      "hamstrings_left",
+      "hamstrings_right"
+    ],
+    "primary_exercise_count": 83,
+    "secondary_exercise_count": 201,
+    "sample_exercise_ids": [
+      "ex_90_90_hamstring",
+      "ex_alternating_hang_clean",
+      "ex_ball_leg_curl",
+      "ex_band_good_morning",
+      "ex_band_good_morning_pull_through",
+      "ex_box_jump_multiple_response",
+      "ex_box_skip",
+      "ex_chair_leg_extended_stretch",
+      "ex_clean",
+      "ex_clean_deadlift",
+      "ex_double_kettlebell_alternating_hang_clean",
+      "ex_dumbbell_clean"
+    ]
+  },
+  {
+    "id": "gluteus_maximus",
+    "name_fr": "Fessiers",
+    "group_fr": "Bas du corps",
+    "gltf_nodes": [
+      "gluteus_maximus_left",
+      "gluteus_maximus_right"
+    ],
+    "primary_exercise_count": 28,
+    "secondary_exercise_count": 229,
+    "sample_exercise_ids": [
+      "ex_ankle_on_the_knee",
+      "ex_barbell_glute_bridge",
+      "ex_barbell_hip_thrust",
+      "ex_butt_lift_bridge",
+      "ex_downward_facing_balance",
+      "ex_flutter_kicks",
+      "ex_glute_kickback",
+      "ex_hip_extension_with_bands",
+      "ex_hip_lift_with_band",
+      "ex_knee_across_the_body",
+      "ex_kneeling_jump_squat",
+      "ex_kneeling_squat"
+    ]
+  },
+  {
+    "id": "adductors",
+    "name_fr": "Adducteurs",
+    "group_fr": "Bas du corps",
+    "gltf_nodes": [
+      "adductors_left",
+      "adductors_right"
+    ],
+    "primary_exercise_count": 13,
+    "secondary_exercise_count": 41,
+    "sample_exercise_ids": [
+      "ex_adductor",
+      "ex_adductor_groin",
+      "ex_band_hip_adductions",
+      "ex_carioca_quick_step",
+      "ex_groin_and_back_stretch",
+      "ex_groiners",
+      "ex_lateral_bound",
+      "ex_lateral_box_jump",
+      "ex_lateral_cone_hops",
+      "ex_lying_bent_leg_groin",
+      "ex_side_leg_raises",
+      "ex_side_lying_groin_stretch"
+    ]
+  },
+  {
+    "id": "abductors",
+    "name_fr": "Abducteurs",
+    "group_fr": "Bas du corps",
+    "gltf_nodes": [
+      "abductors_left",
+      "abductors_right"
+    ],
+    "primary_exercise_count": 8,
+    "secondary_exercise_count": 35,
+    "sample_exercise_ids": [
+      "ex_hip_circles_prone",
+      "ex_it_band_and_glute_stretch",
+      "ex_iliotibial_tract_smr",
+      "ex_lying_crossover",
+      "ex_monster_walk",
+      "ex_standing_hip_circles",
+      "ex_thigh_abductor",
+      "ex_windmills"
+    ]
+  },
+  {
+    "id": "gastrocnemius",
+    "name_fr": "Mollets",
+    "group_fr": "Bas du corps",
+    "gltf_nodes": [
+      "gastrocnemius_left",
+      "gastrocnemius_right",
+      "soleus_left",
+      "soleus_right"
+    ],
+    "primary_exercise_count": 29,
+    "secondary_exercise_count": 183,
+    "sample_exercise_ids": [
+      "ex_ankle_circles",
+      "ex_anterior_tibialis_smr",
+      "ex_balance_board",
+      "ex_barbell_seated_calf_raise",
+      "ex_calf_press",
+      "ex_calf_press_on_the_leg_press_machine",
+      "ex_calf_raise_on_a_dumbbell",
+      "ex_calf_raises_with_bands",
+      "ex_calf_stretch_elbows_against_wall",
+      "ex_calf_stretch_hands_against_wall",
+      "ex_calves_smr",
+      "ex_donkey_calf_raises"
+    ]
+  }
+]

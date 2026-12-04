@@ -39,30 +39,30 @@ class WorkoutCard extends StatelessWidget {
           children: [
             SportImage(
               imageUrl: workout.imageUrl,
-              height: 100,
+              height: 90,
               width: double.infinity,
-              iconSize: 38,
+              iconSize: 34,
             ),
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     workout.name,
-                    style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 14),
+                    style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 13),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     workout.description,
-                    style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 12),
-                    maxLines: 2,
+                    style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 11),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -108,19 +108,18 @@ class WorkoutCard extends StatelessWidget {
                     ],
                   ),
                   if (Provider.of<AuthProvider>(context, listen: false).canManageWorkouts) ...[
-                    const SizedBox(height: 4),
-                    // Voir les athlètes assignés (coachs et admins uniquement)
+                    const SizedBox(height: 2),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           visualDensity: VisualDensity.compact,
                         ),
-                        icon: const Icon(Icons.group, size: 16),
-                        label: const Text('Athlètes', style: TextStyle(fontSize: 11)),
+                        icon: const Icon(Icons.group, size: 14),
+                        label: const Text('Athlètes', style: TextStyle(fontSize: 10)),
                         onPressed: () async {
                           final athletes = await CoachService().getAssignedAthletesForProgram(workout.id);
                           if (!context.mounted) return;

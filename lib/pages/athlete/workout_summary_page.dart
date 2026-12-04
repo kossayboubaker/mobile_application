@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class WorkoutSummaryPage extends StatelessWidget {
   const WorkoutSummaryPage({super.key});
@@ -9,8 +10,8 @@ class WorkoutSummaryPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Résumé d'entraînement"),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -40,7 +41,7 @@ class WorkoutSummaryPage extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -55,20 +56,20 @@ class WorkoutSummaryPage extends StatelessWidget {
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.emoji_events, size: 60, color: Colors.white),
+                  Icon(Icons.emoji_events, size: 60, color: SportEnergyColors.onLime),
                   SizedBox(height: 12),
                   Text(
                     'Entraînement terminé !',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: SportEnergyColors.textPrimary,
                     ),
                   ),
                   SizedBox(height: 4),
                   Text(
                     'Excellent travail !',
-                    style: TextStyle(fontSize: 16, color: Colors.white70),
+                    style: TextStyle(fontSize: 16, color: SportEnergyColors.textSecondary),
                   ),
                 ],
               ),
@@ -152,8 +153,8 @@ class WorkoutSummaryPage extends StatelessWidget {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -189,11 +190,11 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SportEnergyColors.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withValues(alpha: 0.15),
+            color: SportEnergyColors.outline.withValues(alpha: 0.15),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -222,7 +223,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
             textAlign: TextAlign.center,
           ),
         ],

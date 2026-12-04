@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class MealPlanPage extends StatelessWidget {
   const MealPlanPage({super.key});
@@ -8,8 +9,8 @@ class MealPlanPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Plan Repas'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -58,8 +59,8 @@ class MealPlanPage extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {},
-        backgroundColor: const Color(0xFF2E7D32),
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: SportEnergyColors.lime,
+        child: const Icon(Icons.add, color: SportEnergyColors.onLime),
       ),
     );
   }
@@ -94,7 +95,7 @@ class MealPlanPage extends StatelessWidget {
                   Text(
                     time,
                     style: const TextStyle(
-                      color: Colors.grey,
+                      color: SportEnergyColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -105,13 +106,13 @@ class MealPlanPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 calories,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: SportEnergyColors.onLime,
                   fontWeight: FontWeight.bold,
                 ),
               ),

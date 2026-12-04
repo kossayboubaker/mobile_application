@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class TeamDetailPage extends StatelessWidget {
   const TeamDetailPage({super.key});
@@ -8,8 +9,8 @@ class TeamDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Détails de l\'Équipe'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [
@@ -19,7 +20,7 @@ class TeamDetailPage extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -28,11 +29,11 @@ class TeamDetailPage extends StatelessWidget {
               children: [
                 const CircleAvatar(
                   radius: 40,
-                  backgroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.surface,
                   child: Icon(
                     Icons.people,
                     size: 50,
-                    color: Color(0xFF2E7D32),
+                    color: SportEnergyColors.lime,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -41,14 +42,14 @@ class TeamDetailPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: SportEnergyColors.onLime,
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
                   '12 membres • Créée le 15 Jan 2024',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: SportEnergyColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -71,8 +72,8 @@ class TeamDetailPage extends StatelessWidget {
               child: Column(
                 children: [
                   const TabBar(
-                    labelColor: Color(0xFF2E7D32),
-                    unselectedLabelColor: Colors.grey,
+                    labelColor: SportEnergyColors.lime,
+                    unselectedLabelColor: SportEnergyColors.textSecondary,
                     tabs: [
                       Tab(text: 'Membres'),
                       Tab(text: 'Activité'),
@@ -98,13 +99,13 @@ class TeamDetailPage extends StatelessWidget {
                                   ? Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF2E7D32),
+                                  color: SportEnergyColors.lime,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: const Text(
                                   'Admin',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: SportEnergyColors.onLime,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -173,13 +174,13 @@ class TeamDetailPage extends StatelessWidget {
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: SportEnergyColors.textPrimary,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
-            color: Colors.white70,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],
