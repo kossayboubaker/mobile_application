@@ -8,6 +8,7 @@ import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 import '../../widgets/common/sport_image.dart';
+import '../../widgets/common/video_player_widget.dart';
 
 class ExerciceDetailPage extends StatelessWidget {
   final String exerciceId;
@@ -127,7 +128,12 @@ class ExerciceDetailPage extends StatelessWidget {
               ),
               const SizedBox(height: 20),
             ],
-            if (exercise.videoUrl.isEmpty) ...[
+            if (exercise.videoUrl.isNotEmpty) ...[
+              const SectionHeader(title: 'Démonstration'),
+              const SizedBox(height: 10),
+              VideoPlayerWidget(videoUrl: exercise.videoUrl),
+              const SizedBox(height: 20),
+            ] else ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 28),
