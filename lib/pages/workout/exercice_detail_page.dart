@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../models/exercise.dart';
+import '../../providers/auth_provider.dart';
+import '../../routes/app_routes.dart';
 import '../../services/exercise_data.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -98,6 +101,58 @@ class ExerciceDetailPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+            if (exercise.muscleGroups.isNotEmpty || exercise.equipment.isNotEmpty) ...[
+              const SectionHeader(title: 'Muscles sollicités'),
+              const SizedBox(height: 10),
+              SportEnergyCard(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final muscle in exercise.muscleGroups)
+                      StatusBadge(
+                        label: muscle,
+                        icon: Icons.accessibility_new,
+                        color: SportEnergyColors.lime,
+                      ),
+                    if (exercise.equipment.isNotEmpty)
+                      StatusBadge(
+                        label: exercise.equipment,
+                        icon: Icons.construction,
+                        color: SportEnergyColors.info,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+            if (exercise.videoUrl.isEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                decoration: BoxDecoration(
+                  color: SportEnergyColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.play_circle_outline,
+                      size: 48,
+                      color: SportEnergyColors.lime,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Vidéo disponible dans une prochaine mise à jour',
+                      textAlign: TextAlign.center,
+                      style: SportEnergyTextStyles.bodyMuted,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
             const SectionHeader(title: 'Instructions'),
             const SizedBox(height: 10),
             SportEnergyCard(
@@ -141,6 +196,19 @@ class ExerciceDetailPage extends StatelessWidget {
                       ],
                     ),
             ),
+            const SizedBox(height: 24),
+            if (Provider.of<AuthProvider>(context, listen: false)
+                    .user
+                    ?.role
+                    .toLowerCase()
+                    .contains('athlete') ??
+                false)
+              PrimaryActionButton(
+                label: 'Ajouter à ma séance',
+                icon: Icons.add,
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.workouts),
+              ),
           ],
         ),
       ),
