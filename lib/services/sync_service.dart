@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
-import 'groq_service.dart';
+import 'ai_proxy_service.dart';
 import 'offline_queue_service.dart';
 import 'connectivity_service.dart';
 
@@ -35,15 +35,15 @@ class SyncService {
       for (final entry in entries) {
         await queue.updateStatus(entry.id, 'processing');
         try {
-          final groq = GroqService();
+          final ai = AiProxyService();
           if (entry.type == 'calories') {
             final data = jsonDecode(entry.payload) as Map<String, dynamic>;
             final dishes =
                 List<Map<String, dynamic>>.from(data['dishes'] as List);
-            await groq.calculateCalories(dishes);
+            await ai.calculateCalories(dishes);
           } else if (entry.type == 'ask_gym') {
             final data = jsonDecode(entry.payload) as Map<String, dynamic>;
-            await groq.askGymQuestion(data['question'] as String);
+            await ai.askGymQuestion(data['question'] as String);
           }
           await queue.updateStatus(entry.id, 'done');
           processed++;
