@@ -26,10 +26,14 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
+
+    // Defensive: ensure workout tables exist
+    // even if onUpgrade didn't run on an older DB schema.
+    await _createWorkoutTables(db);
 
     // Defensive: ensure program_assignments and nutrition tables exist
     // even if onUpgrade didn't run on an older DB schema.
@@ -67,7 +71,128 @@ class DatabaseHelper {
       )
     ''');
 
+    await _seedDefaultWorkouts(db);
+
     return db;
+  }
+
+  Future<void> _createWorkoutTables(Database db) async {
+    // Workouts table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS workouts(
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        totalDuration INTEGER NOT NULL,
+        difficulty TEXT NOT NULL,
+        caloriesBurned INTEGER NOT NULL,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT NOT NULL
+      )
+    ''');
+
+    // Exercises table
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS exercises(
+        id TEXT PRIMARY KEY,
+        workoutId TEXT NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imageUrl TEXT,
+        videoUrl TEXT,
+        difficulty TEXT NOT NULL,
+        duration INTEGER NOT NULL,
+        repetitions INTEGER NOT NULL,
+        sets INTEGER NOT NULL,
+        instructions TEXT NOT NULL,
+        FOREIGN KEY (workoutId) REFERENCES workouts (id) ON DELETE CASCADE
+      )
+    ''');
+
+    // Indexes for filtered/joined columns
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
+  }
+
+  Future<void> _seedDefaultWorkouts(Database db) async {
+    final count = await db.rawQuery('SELECT COUNT(*) as count FROM workouts');
+    if ((count.first['count'] as int? ?? 0) > 0) return;
+
+    // Default workout 1
+    final workout1Id = 'workout-1';
+    await db.insert('workouts', {
+      'id': workout1Id,
+      'name': 'Programme Cardio Débutant',
+      'description': 'Programme d\'entraînement cardiovasculaire pour débutants',
+      'imageUrl': 'https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=400&q=80',
+      'totalDuration': 30,
+      'difficulty': 'Débutant',
+      'caloriesBurned': 250,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+
+    // Add exercises for workout 1
+    await db.insert('exercises', {
+      'id': 'exercise-1-1',
+      'workoutId': workout1Id,
+      'name': 'Marche rapide',
+      'category': 'Cardio',
+      'description': 'Marche rapide pendant 10 minutes',
+      'imageUrl': 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=400&q=80',
+      'videoUrl': '',
+      'difficulty': 'Débutant',
+      'duration': 10,
+      'repetitions': 1,
+      'sets': 1,
+      'instructions': 'Marchez à un rythme soutenu pendant 10 minutes. Gardez un bon rythme cardiaque.',
+    });
+
+    await db.insert('exercises', {
+      'id': 'exercise-1-2',
+      'workoutId': workout1Id,
+      'name': 'Jumping Jacks',
+      'category': 'Cardio',
+      'description': 'Sauts avec écart des jambes',
+      'imageUrl': 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=400&q=80',
+      'videoUrl': '',
+      'difficulty': 'Débutant',
+      'duration': 5,
+      'repetitions': 20,
+      'sets': 3,
+      'instructions': 'Sautez en écartant les jambes et en levant les bras au-dessus de la tête. Revenez à la position initiale.',
+    });
+
+    // Default workout 2
+    final workout2Id = 'workout-2';
+    await db.insert('workouts', {
+      'id': workout2Id,
+      'name': 'Entraînement Musculation',
+      'description': 'Programme de musculation complet',
+      'imageUrl': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&q=80',
+      'totalDuration': 45,
+      'difficulty': 'Intermédiaire',
+      'caloriesBurned': 300,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+
+    await db.insert('exercises', {
+      'id': 'exercise-2-1',
+      'workoutId': workout2Id,
+      'name': 'Pompes',
+      'category': 'Pectoraux',
+      'description': 'Exercice de base pour les pectoraux',
+      'imageUrl': 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=80',
+      'videoUrl': '',
+      'difficulty': 'Intermédiaire',
+      'duration': 0,
+      'repetitions': 15,
+      'sets': 3,
+      'instructions': 'Positionnez-vous face au sol, mains écartées à largeur d\'épaules. Descendez le corps en pliant les coudes, puis remontez.',
+    });
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -122,6 +247,10 @@ class DatabaseHelper {
         timestamp TEXT NOT NULL
       )
     ''');
+
+    // Workout tables must exist BEFORE program_assignments (FK references workouts(id))
+    await _createWorkoutTables(db);
+    await _seedDefaultWorkouts(db);
 
     await db.execute('''
       CREATE TABLE program_assignments(
@@ -238,6 +367,12 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
+    }
+
+    // v6: workout/exercises tables now managed by DatabaseHelper (unified connection)
+    if (oldVersion < 6) {
+      await _createWorkoutTables(db);
+      await _seedDefaultWorkouts(db);
     }
   }
 
