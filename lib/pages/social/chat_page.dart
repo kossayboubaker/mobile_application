@@ -167,11 +167,11 @@ class _ChatPageState extends State<ChatPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Assistant Fitness',
+              'Assistant Fitness 🤖',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             Text(
-              'En ligne',
+              'Réponses automatiques',
               style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
             ),
           ],
@@ -198,15 +198,15 @@ class _ChatPageState extends State<ChatPage> {
           // En-tête du chat
           Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.green[50],
+            color: SportEnergyColors.surface,
             child: const Row(
               children: [
-                Icon(Icons.info_outline, size: 16, color: SportEnergyColors.lime),
+                Icon(Icons.info_outline, size: 16, color: SportEnergyColors.textSecondary),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Je peux vous aider avec exercices, nutrition et motivation !',
-                    style: TextStyle(fontSize: 12, color: SportEnergyColors.lime),
+                    "Cet assistant répond à des questions générales de fitness. Pour des conseils personnalisés par IA, utilisez 'Ask Me Gym' depuis votre dashboard.",
+                    style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                   ),
                 ),
               ],
