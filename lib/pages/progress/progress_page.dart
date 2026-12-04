@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class ProgressPage extends StatelessWidget {
   const ProgressPage({super.key});
@@ -8,8 +9,8 @@ class ProgressPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mes Progrès'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -22,7 +23,7 @@ class ProgressPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -36,7 +37,7 @@ class ProgressPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: SportEnergyColors.onLime,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -44,7 +45,7 @@ class ProgressPage extends StatelessWidget {
                     'Suivez votre évolution et restez motivé',
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.white,
+                      color: SportEnergyColors.textPrimary,
                     ),
                   ),
                 ],
@@ -148,14 +149,14 @@ class ProgressPage extends StatelessWidget {
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF2E7D32),
+            color: SportEnergyColors.lime,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
             fontSize: 12,
-            color: Colors.grey,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],

@@ -68,7 +68,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Un email de réinitialisation a été envoyé'),
-        backgroundColor: Color(0xFF2E7D32),
+        backgroundColor: SportEnergyColors.lime,
       ),
     );
   }

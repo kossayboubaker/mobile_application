@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/common/loading_indicator.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminRoleManagementPage extends StatefulWidget {
   const AdminRoleManagementPage({super.key});
@@ -89,8 +90,8 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Rôles'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: _isLoading
           ? const LoadingIndicator()
@@ -110,7 +111,7 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
                           backgroundColor: _getRoleColor(role),
                           child: Icon(
                             _getRoleIcon(role),
-                            color: Colors.white,
+                            color: SportEnergyColors.surface,
                           ),
                         ),
                         title: Text(
@@ -127,7 +128,7 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
                             Text(
                               '${permissions.values.where((v) => v).length}/${permissions.length} permissions activées',
                               style: TextStyle(
-                                color: Colors.grey[600],
+                                color: SportEnergyColors.textSecondary,
                                 fontSize: 14,
                               ),
                             ),
@@ -189,7 +190,7 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
       case 'Nutritionist':
         return Colors.teal;
       default:
-        return Colors.grey;
+        return SportEnergyColors.textSecondary;
     }
   }
 
@@ -252,14 +253,14 @@ class _AdminPermissionEditPageState extends State<AdminPermissionEditPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Permissions - ${widget.role}'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           TextButton(
             onPressed: _savePermissions,
             child: const Text(
               'Sauvegarder',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: SportEnergyColors.onLime),
             ),
           ),
         ],
@@ -284,7 +285,7 @@ class _AdminPermissionEditPageState extends State<AdminPermissionEditPage> {
                   Text(
                     '${_permissions.values.where((v) => v).length}/${_permissions.length} permissions activées',
                     style: TextStyle(
-                      color: Colors.grey[600],
+                      color: SportEnergyColors.textSecondary,
                     ),
                   ),
                 ],
@@ -305,7 +306,7 @@ class _AdminPermissionEditPageState extends State<AdminPermissionEditPage> {
                   title: Text(entry.key),
                   value: entry.value,
                   onChanged: (value) => _togglePermission(entry.key),
-                  activeThumbColor: const Color(0xFF2E7D32),
+                  activeThumbColor: SportEnergyColors.lime,
                 ),
               )),
         ],

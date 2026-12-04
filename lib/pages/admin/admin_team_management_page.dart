@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminTeam {
   final String id;
@@ -226,8 +227,8 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                 ),
                 child: const Text('Créer'),
               ),
@@ -321,8 +322,8 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                 ),
                 child: const Text('Enregistrer'),
               ),
@@ -392,8 +393,8 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFF2E7D32),
-                  child: Icon(Icons.star, color: Colors.white, size: 18),
+                  backgroundColor: SportEnergyColors.lime,
+                  child: Icon(Icons.star, color: SportEnergyColors.onLime, size: 18),
                 ),
                 title: Text(team.coachName),
                 subtitle: const Text('Coach Responsable'),
@@ -431,8 +432,8 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Équipes'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -445,7 +446,7 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
         children: [
           // Search & Filter header
           Container(
-            color: Colors.white,
+            color: SportEnergyColors.surface,
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
@@ -515,14 +516,14 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                 Text(
                   '${filtered.length} équipe(s) trouvée(s)',
                   style: TextStyle(
-                    color: Colors.grey[700],
+                    color: SportEnergyColors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   'Total global: ${_teams.length}',
                   style: TextStyle(
-                    color: Colors.grey[600],
+                    color: SportEnergyColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -537,13 +538,13 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.groups_outlined, size: 64, color: Colors.grey[400]),
+                        Icon(Icons.groups_outlined, size: 64, color: SportEnergyColors.textSecondary),
                         const SizedBox(height: 16),
                         Text(
                           'Aucune équipe trouvée',
                           style: TextStyle(
                             fontSize: 16,
-                            color: Colors.grey[600],
+                            color: SportEnergyColors.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -613,13 +614,13 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                                               ),
                                             ),
                                             const SizedBox(width: 8),
-                                            Icon(Icons.person, size: 14, color: Colors.grey[600]),
+                                            Icon(Icons.person, size: 14, color: SportEnergyColors.textSecondary),
                                             const SizedBox(width: 2),
                                             Text(
                                               '${team.memberCount} membres',
                                               style: TextStyle(
                                                 fontSize: 12,
-                                                color: Colors.grey[700],
+                                                color: SportEnergyColors.textSecondary,
                                               ),
                                             ),
                                           ],
@@ -678,7 +679,7 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                                   team.description,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: Colors.grey[700],
+                                    color: SportEnergyColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -688,13 +689,13 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(Icons.sports, size: 16, color: Colors.grey[600]),
+                                      Icon(Icons.sports, size: 16, color: SportEnergyColors.textSecondary),
                                       const SizedBox(width: 4),
                                       Text(
                                         'Coach: ${team.coachName}',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.grey[600],
+                                          color: SportEnergyColors.textSecondary,
                                           fontStyle: FontStyle.italic,
                                         ),
                                       ),
@@ -705,7 +706,7 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
                                     icon: const Icon(Icons.visibility, size: 16),
                                     label: const Text('Détails'),
                                     style: TextButton.styleFrom(
-                                      foregroundColor: const Color(0xFF2E7D32),
+                                      foregroundColor: SportEnergyColors.lime,
                                     ),
                                   ),
                                 ],
@@ -721,8 +722,8 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddTeamDialog,
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         tooltip: 'Créer une équipe',
         child: const Icon(Icons.add),
       ),

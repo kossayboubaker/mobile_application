@@ -43,7 +43,7 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(meal == null ? 'Créer un plat' : 'Modifier le plat', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF4CAF50))),
+        title: Text(meal == null ? 'Créer un plat' : 'Modifier le plat', style: const TextStyle(fontWeight: FontWeight.bold, color: SportEnergyColors.limeMuted)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -66,8 +66,8 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4CAF50)),
-            child: const Text('Enregistrer', style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(backgroundColor: SportEnergyColors.limeMuted),
+            child: const Text('Enregistrer', style: TextStyle(color: SportEnergyColors.onLime)),
           ),
         ],
       ),
@@ -105,7 +105,7 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Supprimer', style: TextStyle(color: Colors.white)),
+            child: const Text('Supprimer', style: TextStyle(color: SportEnergyColors.textPrimary)),
           ),
         ],
       ),
@@ -152,15 +152,15 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
             const SizedBox(height: 16),
             Expanded(
               child: isLoading
-                  ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50))))
+                  ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(SportEnergyColors.limeMuted)))
                   : filteredMeals.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.no_meals, size: 64, color: Colors.grey[300]),
+                              Icon(Icons.no_meals, size: 64, color: SportEnergyColors.textSecondary),
                               const SizedBox(height: 12),
-                              Text('Aucun plat trouvé', style: TextStyle(color: Colors.grey[600], fontSize: 16)),
+                              Text('Aucun plat trouvé', style: TextStyle(color: SportEnergyColors.textSecondary, fontSize: 16)),
                             ],
                           ),
                         )
@@ -230,10 +230,9 @@ class _NutritionistMealsPageState extends State<NutritionistMealsPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showCreateEditDialog(),
-        backgroundColor: const Color(0xFF4CAF50),
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: SportEnergyColors.limeMuted,
+        child: const Icon(Icons.add, color: SportEnergyColors.onLime),
       ),
     );
   }
 }
-

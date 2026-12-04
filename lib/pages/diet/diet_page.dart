@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class DietPage extends StatelessWidget {
   const DietPage({super.key});
@@ -8,8 +9,8 @@ class DietPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nutrition'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -22,7 +23,7 @@ class DietPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -36,7 +37,7 @@ class DietPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: SportEnergyColors.onLime,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -44,7 +45,7 @@ class DietPage extends StatelessWidget {
                     'Suivez votre alimentation et restez en forme',
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: SportEnergyColors.textPrimary.withValues(alpha: 0.9),
                     ),
                   ),
                 ],
@@ -91,7 +92,7 @@ class DietPage extends StatelessWidget {
                     context,
                     'Mode Ramadan',
                     Icons.nightlight_round,
-                    const Color(0xFF2E7D32),
+                    SportEnergyColors.lime,
                         () => Navigator.pushNamed(context, '/ramadan-mode'),
                   ),
                   _buildFeatureCard(
@@ -170,14 +171,14 @@ class DietPage extends StatelessWidget {
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF2E7D32),
+            color: SportEnergyColors.lime,
           ),
         ),
         Text(
           label,
           style: const TextStyle(
             fontSize: 12,
-            color: Colors.grey,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],

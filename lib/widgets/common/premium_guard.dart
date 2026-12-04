@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_colors.dart';
 
 /// Widget qui affiche son enfant uniquement si l'utilisateur est Premium.
 /// Sinon, affiche un placeholder avec un bouton 'Passer au Premium'.
@@ -45,7 +46,7 @@ class PremiumGuard extends StatelessWidget {
               const Text(
                 'Passez au plan Premium pour y accéder.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: SportEnergyColors.textSecondary),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(

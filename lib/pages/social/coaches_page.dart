@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/social/coach_detail_page.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class CoachesPage extends StatefulWidget {
   const CoachesPage({super.key});
@@ -75,15 +76,15 @@ class _CoachesPageState extends State<CoachesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nos Entraîneurs'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [
           // Filtres
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.grey[50],
+            color: SportEnergyColors.surface,
             child: Column(
               children: [
                 // Filtre par niveau
@@ -191,7 +192,7 @@ class _CoachesPageState extends State<CoachesPage> {
                     Text(
                       coach.specialty,
                       style: TextStyle(
-                        color: Colors.grey[600],
+                        color: SportEnergyColors.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -208,7 +209,7 @@ class _CoachesPageState extends State<CoachesPage> {
                           child: Text(
                             coach.level,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: SportEnergyColors.textPrimary,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
@@ -216,11 +217,11 @@ class _CoachesPageState extends State<CoachesPage> {
                         ),
                         const SizedBox(width: 8),
                         // Expérience
-                        Icon(Icons.work, size: 16, color: Colors.grey[600]),
+                        Icon(Icons.work, size: 16, color: SportEnergyColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
                           '${coach.experience} ans',
-                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                          style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                         ),
                       ],
                     ),
@@ -244,7 +245,7 @@ class _CoachesPageState extends State<CoachesPage> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2E7D32),
+                            color: SportEnergyColors.lime,
                           ),
                         ),
                       ],
@@ -268,7 +269,7 @@ class _CoachesPageState extends State<CoachesPage> {
       case 'Avancé':
         return Colors.red;
       default:
-        return Colors.grey;
+        return SportEnergyColors.textSecondary;
     }
   }
 }

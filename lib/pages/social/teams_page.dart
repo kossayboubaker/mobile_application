@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class TeamsPage extends StatelessWidget {
   const TeamsPage({super.key});
@@ -8,8 +9,8 @@ class TeamsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Communauté'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
@@ -28,7 +29,7 @@ class TeamsPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)],
+                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -42,7 +43,7 @@ class TeamsPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: SportEnergyColors.onLime,
                     ),
                   ),
                   SizedBox(height: 8),
@@ -50,7 +51,7 @@ class TeamsPage extends StatelessWidget {
                     'Rejoignez des équipes et motivez-vous ensemble',
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.white,
+                      color: SportEnergyColors.textPrimary,
                     ),
                   ),
                 ],
@@ -131,7 +132,7 @@ class TeamsPage extends StatelessWidget {
                 Text(
                   'Voir tout',
                   style: TextStyle(
-                    color: Color(0xFF2E7D32),
+                    color: SportEnergyColors.lime,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -182,7 +183,7 @@ class TeamsPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: SportEnergyColors.surface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Row(
@@ -200,8 +201,8 @@ class TeamsPage extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.pushNamed(context, '/create-team'),
-        backgroundColor: const Color(0xFF2E7D32),
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: SportEnergyColors.lime,
+        child: const Icon(Icons.add, color: SportEnergyColors.onLime),
       ),
     );
   }
@@ -229,7 +230,7 @@ class TeamsPage extends StatelessWidget {
               const SizedBox(height: 12),
               Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+              Text(subtitle, style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary)),
             ],
           ),
         ),
@@ -255,8 +256,8 @@ class TeamsPage extends StatelessWidget {
                 Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: const Color(0xFF2E7D32).withValues(alpha: 0.1),
-                      child: Icon(icon, color: const Color(0xFF2E7D32)),
+                      backgroundColor: SportEnergyColors.lime.withValues(alpha: 0.1),
+                      child: Icon(icon, color: SportEnergyColors.lime),
                     ),
                     const Spacer(),
                     Container(
@@ -265,13 +266,13 @@ class TeamsPage extends StatelessWidget {
                         color: Colors.green[50],
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(members, style: const TextStyle(fontSize: 12, color: Color(0xFF2E7D32))),
+                      child: Text(members, style: const TextStyle(fontSize: 12, color: SportEnergyColors.lime)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(description, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                Text(description, style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary)),
               ],
             ),
           ),
@@ -319,8 +320,8 @@ class TeamsPage extends StatelessWidget {
   static Widget _buildTeamListItem(String name, String members, IconData icon) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: const Color(0xFF2E7D32).withValues(alpha: 0.1),
-        child: Icon(icon, color: const Color(0xFF2E7D32)),
+        backgroundColor: SportEnergyColors.lime.withValues(alpha: 0.1),
+        child: Icon(icon, color: SportEnergyColors.lime),
       ),
       title: Text(name),
       subtitle: Text(members),
@@ -329,8 +330,8 @@ class TeamsPage extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(90, 35),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          backgroundColor: const Color(0xFF2E7D32),
-          foregroundColor: Colors.white,
+          backgroundColor: SportEnergyColors.lime,
+          foregroundColor: SportEnergyColors.onLime,
         ),
         child: const Text('Rejoindre', style: TextStyle(fontSize: 13)),
       ),
@@ -347,7 +348,7 @@ class TeamsPage extends StatelessWidget {
           shrinkWrap: true,
           children: [
             _buildLeaderboardItem(1, 'Fitness Squad', '1200 pts', Icons.emoji_events, Colors.amber),
-            _buildLeaderboardItem(2, 'Running Club', '1150 pts', Icons.emoji_events, Colors.grey),
+            _buildLeaderboardItem(2, 'Running Club', '1150 pts', Icons.emoji_events, SportEnergyColors.textSecondary),
             _buildLeaderboardItem(3, 'Yoga Team', '980 pts', Icons.emoji_events, Colors.orange),
             _buildLeaderboardItem(4, 'Nutrition Crew', '850 pts', Icons.trending_up, Colors.green),
             _buildLeaderboardItem(5, 'Cardio Lovers', '720 pts', Icons.trending_up, Colors.blue),
@@ -372,7 +373,7 @@ class TeamsPage extends StatelessWidget {
       ),
       title: Text('$rank. $name'),
       trailing: Text(points,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2E7D32))),
+          style: const TextStyle(fontWeight: FontWeight.bold, color: SportEnergyColors.lime)),
     );
   }
 
@@ -411,8 +412,8 @@ class TeamsPage extends StatelessWidget {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2E7D32),
-              foregroundColor: Colors.white,
+              backgroundColor: SportEnergyColors.lime,
+              foregroundColor: SportEnergyColors.onLime,
             ),
             child: const Text('Rechercher'),
           ),
@@ -434,8 +435,8 @@ class _CommunityStat extends StatelessWidget {
       children: [
         Text(number,
             style: const TextStyle(
-                fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2E7D32))),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                fontSize: 16, fontWeight: FontWeight.bold, color: SportEnergyColors.lime)),
+        Text(label, style: const TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary)),
       ],
     );
   }

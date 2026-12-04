@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/audit_log.dart';
 import '../../services/admin_service.dart';
 import '../../widgets/common/loading_indicator.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminAuditLogsPage extends StatefulWidget {
   const AdminAuditLogsPage({super.key});
@@ -131,8 +132,8 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Logs d\'Audit'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_list_off),
@@ -146,7 +147,7 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
           // Filters
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.grey[50],
+            color: SportEnergyColors.surface,
             child: Column(
               children: [
                 Column(
@@ -204,7 +205,7 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
                   '${_filteredLogs.length} log(s) trouvé(s)',
                   style: const TextStyle(
                     fontSize: 14,
-                    color: Colors.grey,
+                    color: SportEnergyColors.textSecondary,
                   ),
                 ),
               ],
@@ -233,7 +234,7 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
                                       backgroundColor: _getActionColor(log.action),
                                       child: Icon(
                                         _getActionIcon(log.action),
-                                        color: Colors.white,
+                                        color: SportEnergyColors.surface,
                                         size: 20,
                                       ),
                                     ),
@@ -246,7 +247,7 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
                                           log.formattedTimestamp,
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey[600],
+                                            color: SportEnergyColors.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -287,7 +288,7 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
       case 'SETTINGS_UPDATED':
         return Colors.cyan;
       default:
-        return Colors.grey;
+        return SportEnergyColors.textSecondary;
     }
   }
 

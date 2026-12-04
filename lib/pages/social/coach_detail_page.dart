@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'coaches_page.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class CoachDetailPage extends StatelessWidget {
   final Coach coach;
@@ -11,8 +12,8 @@ class CoachDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profil Coach'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -41,7 +42,7 @@ class CoachDetailPage extends StatelessWidget {
                       coach.specialty,
                       style: const TextStyle(
                         fontSize: 16,
-                        color: Colors.grey,
+                        color: SportEnergyColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -103,8 +104,8 @@ class CoachDetailPage extends StatelessWidget {
                       children: coach.certifications.map((certification) {
                         return Chip(
                           label: Text(certification),
-                          backgroundColor: const Color(0xFF2E7D32),
-                          labelStyle: const TextStyle(color: Colors.white),
+                          backgroundColor: SportEnergyColors.lime,
+                          labelStyle: const TextStyle(color: SportEnergyColors.onLime),
                         );
                       }).toList(),
                     ),
@@ -124,8 +125,8 @@ class CoachDetailPage extends StatelessWidget {
                       // Contacter le coach
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E7D32),
-                      foregroundColor: Colors.white,
+                      backgroundColor: SportEnergyColors.lime,
+                      foregroundColor: SportEnergyColors.onLime,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: const Text('Contacter'),
@@ -139,11 +140,11 @@ class CoachDetailPage extends StatelessWidget {
                     },
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: const BorderSide(color: Color(0xFF2E7D32)),
+                      side: const BorderSide(color: SportEnergyColors.lime),
                     ),
                     child: const Text(
                       'Réserver',
-                      style: TextStyle(color: Color(0xFF2E7D32)),
+                      style: TextStyle(color: SportEnergyColors.lime),
                     ),
                   ),
                 ),
@@ -158,7 +159,7 @@ class CoachDetailPage extends StatelessWidget {
   Widget _buildDetailItem(String value, String label, IconData icon) {
     return Column(
       children: [
-        Icon(icon, color: const Color(0xFF2E7D32)),
+        Icon(icon, color: SportEnergyColors.lime),
         const SizedBox(height: 4),
         Text(
           value,
@@ -171,7 +172,7 @@ class CoachDetailPage extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 12,
-            color: Colors.grey,
+            color: SportEnergyColors.textSecondary,
           ),
         ),
       ],

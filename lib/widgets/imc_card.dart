@@ -25,7 +25,7 @@ class IMCData {
   // Get IMC category and color
   (String category, Color color) getIMCStatus() {
     final imc = calculateIMC();
-    if (imc == null) return ('Non calculé', Colors.grey);
+    if (imc == null) return ('Non calculé', SportEnergyColors.textSecondary);
 
     if (imc < 18.5) {
       return ('Sous-poids', Colors.blue);
@@ -290,7 +290,7 @@ class _IMCCardState extends State<IMCCard> {
                               'Votre IMC',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.grey[600],
+                                color: SportEnergyColors.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -311,7 +311,7 @@ class _IMCCardState extends State<IMCCard> {
                               'Statut',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.grey[600],
+                                color: SportEnergyColors.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -327,7 +327,7 @@ class _IMCCardState extends State<IMCCard> {
                               child: Text(
                                 category,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: SportEnergyColors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -345,14 +345,14 @@ class _IMCCardState extends State<IMCCard> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.1),
-                  border: Border.all(color: Colors.grey),
+                  color: SportEnergyColors.outline.withValues(alpha: 0.1),
+                  border: Border.all(color: SportEnergyColors.outline),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: Text(
                     'Entrez votre taille et poids pour calculer votre IMC',
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(color: SportEnergyColors.textSecondary),
                   ),
                 ),
               ),

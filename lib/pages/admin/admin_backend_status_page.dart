@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/supabase_service.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/sync_service.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class AdminBackendStatusPage extends StatefulWidget {
   const AdminBackendStatusPage({super.key});
@@ -42,7 +43,7 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
               ),
             ),
             const Divider(height: 16),
@@ -91,8 +92,8 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Statut Backend & IA'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -128,7 +129,7 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
                       ? 'Clé Groq côté serveur si proxy actif'
                       : 'Clé Groq utilisée directement (développement uniquement)',
                   style: TextStyle(
-                    color: Colors.grey[600],
+                    color: SportEnergyColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -149,8 +150,8 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
               child: ElevatedButton(
                 onPressed: _syncing ? null : _synchronize,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -162,7 +163,7 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: SportEnergyColors.onLime,
                         ),
                       )
                     : const Text(
@@ -182,7 +183,7 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
               child: Text(
                 'Cette page est visible uniquement par les administrateurs.',
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: SportEnergyColors.textSecondary,
                   fontStyle: FontStyle.italic,
                   fontSize: 12,
                 ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/social/nutritionist_detail_page.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class NutritionistsPage extends StatefulWidget {
   const NutritionistsPage({super.key});
@@ -71,15 +72,15 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Spécialistes Nutrition'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [
           // Filtre
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.grey[50],
+            color: SportEnergyColors.surface,
             child: Row(
               children: [
                 const Text('Spécialité: ', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -159,7 +160,7 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
                     Text(
                       nutritionist.specialty,
                       style: TextStyle(
-                        color: Colors.grey[600],
+                        color: SportEnergyColors.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -167,11 +168,11 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
                     // Expérience
                     Row(
                       children: [
-                        Icon(Icons.work, size: 16, color: Colors.grey[600]),
+                        Icon(Icons.work, size: 16, color: SportEnergyColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
                           '${nutritionist.experience} ans d\'expérience',
-                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                          style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                         ),
                       ],
                     ),
@@ -207,7 +208,7 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2E7D32),
+                            color: SportEnergyColors.lime,
                           ),
                         ),
                       ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/subscription_provider.dart';
 import '../models/subscription.dart';
+import '../theme/sport_energy_colors.dart';
 
 class SubscriptionPage extends StatefulWidget {
   const SubscriptionPage({super.key});
@@ -94,7 +95,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: isCurrentPlan
-            ? const BorderSide(color: Color(0xFF2E7D32), width: 2)
+            ? const BorderSide(color: SportEnergyColors.lime, width: 2)
             : BorderSide.none,
       ),
       elevation: isPremiumPlan ? 4 : 2,
@@ -119,7 +120,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     label: const Text(
                       'Populaire ⭐',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: SportEnergyColors.textPrimary,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -139,7 +140,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF2E7D32),
+                color: SportEnergyColors.lime,
               ),
             ),
             if (plan != SubscriptionPlan.free) ...[
@@ -147,7 +148,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 '${eur.toStringAsFixed(2)} €/mois',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Colors.grey[600],
+                  color: SportEnergyColors.textSecondary,
                 ),
               ),
             ],
@@ -161,7 +162,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   children: [
                     const Icon(
                       Icons.check_circle,
-                      color: Color(0xFF2E7D32),
+                      color: SportEnergyColors.lime,
                       size: 16,
                     ),
                     const SizedBox(width: 8),
@@ -185,10 +186,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     : () => _showPaymentDialog(plan),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isCurrentPlan
-                      ? Colors.grey[300]
-                      : const Color(0xFF2E7D32),
+                      ? SportEnergyColors.textSecondary
+                      : SportEnergyColors.lime,
                   foregroundColor:
-                      isCurrentPlan ? Colors.grey[600] : Colors.white,
+                      isCurrentPlan ? SportEnergyColors.textSecondary : SportEnergyColors.textPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -211,8 +212,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sport Energy Premium ⭐'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -242,7 +243,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       '[DEMO] Paiements en mode simulation — Intégration réelle disponible après configuration backend',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey[700],
+                        color: SportEnergyColors.textSecondary,
                       ),
                     ),
                   ),
@@ -262,7 +263,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                     side: const BorderSide(
-                      color: Color(0xFF2E7D32),
+                      color: SportEnergyColors.lime,
                       width: 3,
                     ),
                   ),
@@ -270,7 +271,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     decoration: BoxDecoration(
                       border: const Border(
                         left: BorderSide(
-                          color: Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                           width: 5,
                         ),
                       ),
@@ -281,7 +282,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       children: [
                         const Icon(
                           Icons.verified,
-                          color: Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                         ),
                         const SizedBox(width: 12),
                         Text(
