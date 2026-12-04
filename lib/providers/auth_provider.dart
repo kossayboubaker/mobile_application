@@ -97,6 +97,12 @@ void _setLoading(bool value) {
   notifyListeners();
 }
 
+  bool get isAdmin =>
+      _user != null &&
+      (_user!.role == 'Administrator' ||
+          _user!.role == 'Superuser' ||
+          _user!.role == 'Admin');
+
 /// Whether the user can create, edit, delete, or assign workouts
 bool get canManageWorkouts =>
     _user != null &&

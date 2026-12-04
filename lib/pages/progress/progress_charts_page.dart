@@ -1,11 +1,47 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
 
-class ProgressChartsPage extends StatelessWidget {
+class ProgressChartsPage extends StatefulWidget {
   const ProgressChartsPage({super.key});
 
   @override
+  State<ProgressChartsPage> createState() => _ProgressChartsPageState();
+}
+
+class _ProgressChartsPageState extends State<ProgressChartsPage> {
+  List<Map<String, Object?>> _measurements = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMeasurements();
+  }
+
+  Future<void> _loadMeasurements() async {
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    List<Map<String, Object?>> rows = [];
+    if (userId != null) {
+      rows = await DatabaseHelper().getBodyMeasurementsForUser(userId);
+    }
+    if (mounted) {
+      setState(() {
+        _measurements = rows;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isEmpty = !_loading && _measurements.isEmpty;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Graphiques de Progrès'),
@@ -15,69 +51,180 @@ class ProgressChartsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            color: Colors.orange.withValues(alpha: 0.15),
-            child: const Row(
-              children: [
-                Icon(Icons.info_outline, size: 16, color: Colors.orange),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    "Données d'exemple — fonctionnalité complète à venir",
-                    style: TextStyle(fontSize: 12, color: Colors.orange),
+          if (isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              color: Colors.orange.withValues(alpha: 0.15),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'DÉMO — aucune mesure enregistrée. Ajoutez taille/poids depuis votre profil.',
+                      style: TextStyle(fontSize: 12, color: Colors.orange),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          _buildChartCard(
-            'Poids (kg)',
-            Icons.monitor_weight,
-            [
-              {'date': 'Lun', 'value': 75.0},
-              {'date': 'Mar', 'value': 74.5},
-              {'date': 'Mer', 'value': 74.2},
-              {'date': 'Jeu', 'value': 73.8},
-              {'date': 'Ven', 'value': 73.5},
-              {'date': 'Sam', 'value': 73.2},
-              {'date': 'Dim', 'value': 72.8},
-            ],
-          ),
-          _buildChartCard(
+          if (isEmpty) const SizedBox(height: 8),
+          _buildWeightCard(),
+          _buildEmptySourceCard(
             'Calories Brûlées',
             Icons.local_fire_department,
-            [
-              {'date': 'Lun', 'value': 450.0},
-              {'date': 'Mar', 'value': 520.0},
-              {'date': 'Mer', 'value': 380.0},
-              {'date': 'Jeu', 'value': 600.0},
-              {'date': 'Ven', 'value': 480.0},
-              {'date': 'Sam', 'value': 550.0},
-              {'date': 'Dim', 'value': 420.0},
-            ],
           ),
-          _buildChartCard(
+          _buildEmptySourceCard(
             'Distance (km)',
             Icons.directions_run,
-            [
-              {'date': 'Lun', 'value': 5.2},
-              {'date': 'Mar', 'value': 6.8},
-              {'date': 'Mer', 'value': 4.5},
-              {'date': 'Jeu', 'value': 7.2},
-              {'date': 'Ven', 'value': 5.8},
-              {'date': 'Sam', 'value': 8.1},
-              {'date': 'Dim', 'value': 6.3},
-            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildChartCard(String title, IconData icon, List<Map<String, dynamic>> data) {
+  Widget _buildWeightCard() {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.monitor_weight, color: SportEnergyColors.lime),
+                const SizedBox(width: 8),
+                const Text(
+                  'Poids (kg)',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else if (_measurements.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  'Aucune mesure de poids enregistrée. Ajoutez taille/poids depuis votre profil.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: SportEnergyColors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else
+              SizedBox(
+                height: 180,
+                child: LineChart(
+                  LineChartData(
+                    minX: 0,
+                    maxX: (_measurements.length - 1).toDouble(),
+                    gridData: FlGridData(
+                      show: true,
+                      getDrawingHorizontalLine: (value) => FlLine(
+                        color: SportEnergyColors.outline.withValues(alpha: 0.4),
+                        strokeWidth: 1,
+                      ),
+                      getDrawingVerticalLine: (value) => FlLine(
+                        color: SportEnergyColors.outline.withValues(alpha: 0.4),
+                        strokeWidth: 1,
+                      ),
+                    ),
+                    borderData: FlBorderData(
+                      show: true,
+                      border: Border.all(color: SportEnergyColors.outline),
+                    ),
+                    titlesData: FlTitlesData(
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 36,
+                          getTitlesWidget: (value, meta) => Text(
+                            value.toStringAsFixed(0),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: SportEnergyColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 28,
+                          interval: 1,
+                          getTitlesWidget: (value, meta) {
+                            final x = value.toInt();
+                            if (x < 0 || x >= _measurements.length) {
+                              return const SizedBox.shrink();
+                            }
+                            final recordedAt =
+                                _measurements[x]['recordedAt'] as String? ?? '';
+                            final date =
+                                DateTime.tryParse(recordedAt) ?? DateTime.now();
+                            final label = DateFormat('dd/MM').format(date);
+                            final show =
+                                x == 0 || x == _measurements.length - 1;
+                            return SideTitleWidget(
+                              axisSide: meta.axisSide,
+                              child: Text(
+                                show ? label : '',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: SportEnergyColors.textSecondary,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: _measurements
+                            .asMap()
+                            .entries
+                            .map(
+                              (entry) => FlSpot(
+                                entry.key.toDouble(),
+                                (entry.value['weight'] as num).toDouble(),
+                              ),
+                            )
+                            .toList(),
+                        isCurved: true,
+                        color: SportEnergyColors.lime,
+                        barWidth: 2.5,
+                        dotData: const FlDotData(show: true),
+                        belowBarData: BarAreaData(
+                          show: true,
+                          color: SportEnergyColors.lime.withValues(alpha: 0.15),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptySourceCard(String title, IconData icon) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -99,41 +246,15 @@ class ProgressChartsPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            // Simulateur de graphique simple
-            SizedBox(
-              height: 150,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: data.map((point) {
-                  double value = point['value'] as double;
-                  double maxValue = data.map((e) => e['value'] as double).reduce((a, b) => a > b ? a : b);
-                  double height = (value / maxValue) * 100;
-
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        value.toStringAsFixed(1),
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        width: 20,
-                        height: height,
-                        decoration: BoxDecoration(
-                          color: SportEnergyColors.lime,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        point['date'],
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                    ],
-                  );
-                }).toList(),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'Données à venir — aucune source connectée pour le moment.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: SportEnergyColors.textSecondary,
+                ),
+                textAlign: TextAlign.center,
               ),
             ),
           ],
