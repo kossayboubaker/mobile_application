@@ -8,6 +8,7 @@ import 'package:projetmobile/providers/subscription_provider.dart';
 import 'package:projetmobile/providers/admin_dashboard_provider.dart';
 import 'package:projetmobile/providers/coach_team_provider.dart';
 import 'package:projetmobile/providers/coach_program_provider.dart';
+import 'package:projetmobile/utils/route_guard.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
 import 'package:projetmobile/services/sync_service.dart';
@@ -203,22 +204,22 @@ class MyApp extends StatelessWidget {
         },
 
         // Coach Program routes
-        '/coach/programs': (context) => CoachProgramsPage(),
-        '/coach/create_program': (context) => CreateProgramPage(),
+        '/coach/programs': (context) => RouteGuard.coach(child: const CoachProgramsPage()),
+        '/coach/create_program': (context) => RouteGuard.coach(child: CreateProgramPage()),
         '/coach/assign_program': (context) {
           final program = ModalRoute.of(context)!.settings.arguments as TrainingProgram;
-          return AssignProgramPage(program: program);
+          return RouteGuard.coach(child: AssignProgramPage(program: program));
         },
-        '/coach/team': (context) => const CoachTeamPage(),
+        '/coach/team': (context) => RouteGuard.coach(child: const CoachTeamPage()),
 
         // === ADMIN ROUTES ===
-        '/admin/dashboard': (context) => const AdminDashboardPage(),
-        '/admin/users': (context) => const AdminUserManagementPage(),
-        '/admin/roles': (context) => const AdminRoleManagementPage(),
-        '/admin/teams': (context) => const AdminTeamManagementPage(),
-        '/admin/audit': (context) => const AdminAuditLogsPage(),
-        '/admin/settings': (context) => const AdminSettingsPage(),
-        '/admin/programs': (context) => const AdminProgramManagementPage(),
+        '/admin/dashboard': (context) => RouteGuard.admin(child: const AdminDashboardPage()),
+        '/admin/users': (context) => RouteGuard.admin(child: const AdminUserManagementPage()),
+        '/admin/roles': (context) => RouteGuard.admin(child: const AdminRoleManagementPage()),
+        '/admin/teams': (context) => RouteGuard.admin(child: const AdminTeamManagementPage()),
+        '/admin/audit': (context) => RouteGuard.admin(child: const AdminAuditLogsPage()),
+        '/admin/settings': (context) => RouteGuard.admin(child: const AdminSettingsPage()),
+        '/admin/programs': (context) => RouteGuard.admin(child: const AdminProgramManagementPage()),
 
           // === AI FEATURES - ATHLETE ===
           '/athlete/calories-calculator': (context) => const CaloriesCalculatorPage(),
@@ -237,9 +238,9 @@ class MyApp extends StatelessWidget {
           // Recovery Score
           '/athlete/recovery-score': (context) => const RecoveryScorePage(),
           // Nutritionist routes
-          '/nutritionist/dashboard': (context) => const NutritionistDashboardPage(),
-          '/nutritionist/meals': (context) => const NutritionistMealsPage(),
-          '/nutritionist/athletes': (context) => const NutritionistAthletesPage(),
+          '/nutritionist/dashboard': (context) => RouteGuard.nutritionist(child: const NutritionistDashboardPage()),
+          '/nutritionist/meals': (context) => RouteGuard.nutritionist(child: const NutritionistMealsPage()),
+          '/nutritionist/athletes': (context) => RouteGuard.nutritionist(child: const NutritionistAthletesPage()),
           // 3D Muscle Map (CDC §9 prototype)
           AppRoutes.muscleMap: (context) => const MuscleMapPage(),
           AppRoutes.adminBackendStatus: (context) => const AdminBackendStatusPage(),
@@ -263,7 +264,7 @@ class _MainNavigationState extends State<MainNavigation> {
   // Liste des pages principales de navigation
   List<Widget> get _pages {
     final authProvider = Provider.of<AuthProvider>(context);
-    final isAdmin = authProvider.user?.role == 'Administrator' || authProvider.user?.role == 'Superuser';
+    final isAdmin = authProvider.isAdmin;
     final isAthlete = authProvider.user?.role.toLowerCase().contains('athlete') ?? false;
     final isNutritionist = authProvider.user?.role == 'Nutritionniste';
 
@@ -291,7 +292,7 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
-    final isAdmin = authProvider.user?.role == 'Administrator' || authProvider.user?.role == 'Superuser';
+    final isAdmin = authProvider.isAdmin;
     final isNutritionist = authProvider.user?.role == 'Nutritionniste';
 
     return Scaffold(

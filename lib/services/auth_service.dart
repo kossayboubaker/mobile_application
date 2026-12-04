@@ -123,7 +123,9 @@ class AuthService {
   }
 
   bool isAdmin() {
-    return hasRole('Admin') || hasRole('Superuser');
+    return _currentUser?.role == 'Administrator' ||
+        _currentUser?.role == 'Admin' ||
+        _currentUser?.role == 'Superuser';
   }
 
   bool isCoach() {
