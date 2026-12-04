@@ -40,7 +40,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
   }
 
   Color _getIMCColor(double? imc) {
-    if (imc == null) return Colors.grey;
+    if (imc == null) return SportEnergyColors.textSecondary;
     if (imc < 18.5) return Colors.blue;
     if (imc < 25) return Colors.green;
     if (imc < 30) return Colors.orange;
@@ -64,12 +64,12 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Assigner un plat à $athleteName', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF4CAF50))),
+          title: Text('Assigner un plat à $athleteName', style: const TextStyle(fontWeight: FontWeight.bold, color: SportEnergyColors.limeMuted)),
           content: SizedBox(
             width: double.maxFinite,
             child: meals.isEmpty
                 ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.no_meals, size: 48, color: Colors.grey[300]),
+                  Icon(Icons.no_meals, size: 48, color: SportEnergyColors.textSecondary),
                   const SizedBox(height: 12),
                   const Text('Aucun plat disponible'),
                 ]))
@@ -85,9 +85,9 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           decoration: BoxDecoration(
-                            border: Border.all(color: isSelected ? const Color(0xFF4CAF50) : Colors.grey[300]!, width: isSelected ? 2 : 1),
+                            border: Border.all(color: isSelected ? SportEnergyColors.limeMuted : SportEnergyColors.textSecondary, width: isSelected ? 2 : 1),
                             borderRadius: BorderRadius.circular(8),
-                            color: isSelected ? const Color(0xFF4CAF50).withValues(alpha: 0.1) : Colors.white,
+                            color: isSelected ? SportEnergyColors.limeMuted.withValues(alpha: 0.1) : SportEnergyColors.onLime,
                           ),
                           child: InkWell(
                             onTap: () => setDialogState(() => selectedMealId = m.id),
@@ -98,7 +98,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                                 children: [
                                   Radio<String>(
                                     value: m.id,
-                                    activeColor: const Color(0xFF4CAF50),
+                                    activeColor: SportEnergyColors.limeMuted,
                                   ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -134,8 +134,8 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
             ElevatedButton(
               onPressed: selectedMealId != null ? () => Navigator.pop(ctx, true) : null,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4CAF50)),
-              child: const Text('Assigner', style: TextStyle(color: Colors.white)),
+              style: ElevatedButton.styleFrom(backgroundColor: SportEnergyColors.limeMuted),
+              child: const Text('Assigner', style: TextStyle(color: SportEnergyColors.onLime)),
             ),
           ],
         ),
@@ -144,7 +144,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
       if (ok == true && selectedMealId != null) {
         await _nutritionService.assignMealToAthlete(mealId: selectedMealId!, athleteId: athleteId);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plat assigné avec succès'), backgroundColor: Color(0xFF4CAF50)));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Plat assigné avec succès'), backgroundColor: SportEnergyColors.limeMuted));
         }
       }
     });
@@ -177,15 +177,15 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
             const SizedBox(height: 16),
             Expanded(
               child: isLoading
-                  ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50))))
+                  ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(SportEnergyColors.limeMuted)))
                   : filteredAthletes.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.people_outline, size: 64, color: Colors.grey[300]),
+                              Icon(Icons.people_outline, size: 64, color: SportEnergyColors.textSecondary),
                               const SizedBox(height: 12),
-                              Text('Aucun athlète trouvé', style: TextStyle(color: Colors.grey[600], fontSize: 16)),
+                              Text('Aucun athlète trouvé', style: TextStyle(color: SportEnergyColors.textSecondary, fontSize: 16)),
                             ],
                           ),
                         )
@@ -233,7 +233,7 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                                     if (a.height != null && a.weight != null)
                                       Padding(
                                         padding: const EdgeInsets.only(top: 4),
-                                        child: Text('${a.height?.toStringAsFixed(0)}cm • ${a.weight?.toStringAsFixed(1)}kg', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                        child: Text('${a.height?.toStringAsFixed(0)}cm • ${a.weight?.toStringAsFixed(1)}kg', style: const TextStyle(fontSize: 11, color: SportEnergyColors.textSecondary)),
                                       ),
                                   ],
                                 ),
@@ -242,8 +242,8 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
                                   icon: const Icon(Icons.add, size: 18),
                                   label: const Text('Assigner', style: TextStyle(fontSize: 12)),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF4CAF50),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: SportEnergyColors.limeMuted,
+                                    foregroundColor: SportEnergyColors.onLime,
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   ),
                                 ),

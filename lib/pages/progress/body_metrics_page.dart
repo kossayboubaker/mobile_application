@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
 
 class BodyMetricsPage extends StatefulWidget {
   const BodyMetricsPage({super.key});
@@ -21,8 +22,8 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Métriques du Corps'),
-        backgroundColor: const Color(0xFF2E7D32),
-        foregroundColor: Colors.white,
+        backgroundColor: SportEnergyColors.lime,
+        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -57,7 +58,7 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2E7D32),
+                        color: SportEnergyColors.lime,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -71,8 +72,8 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                     const SizedBox(height: 16),
                     LinearProgressIndicator(
                       value: 0.65,
-                      backgroundColor: Colors.grey[200],
-                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2E7D32)),
+                      backgroundColor: SportEnergyColors.surfaceElevated,
+                      valueColor: const AlwaysStoppedAnimation<Color>(SportEnergyColors.lime),
                     ),
                   ],
                 ),
@@ -90,12 +91,12 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                       leading: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
+                          color: SportEnergyColors.lime.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
                           _getIconForMetric(entry.key),
-                          color: const Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                         ),
                       ),
                       title: Text(entry.key),
@@ -105,7 +106,7 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                         ),
                       ),
                     ),
@@ -122,8 +123,8 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                   _showAddMetricDialog(context);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
+                  backgroundColor: SportEnergyColors.lime,
+                  foregroundColor: SportEnergyColors.onLime,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: const Text('Ajouter une Mesure'),
@@ -190,8 +191,8 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2E7D32),
-              foregroundColor: Colors.white,
+              backgroundColor: SportEnergyColors.lime,
+              foregroundColor: SportEnergyColors.onLime,
             ),
             child: const Text('Enregistrer'),
           ),

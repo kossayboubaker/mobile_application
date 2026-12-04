@@ -73,10 +73,10 @@ class MealJournalPage extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
+                      color: SportEnergyColors.lime.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.calendar_today, color: Color(0xFF2E7D32)),
+                    child: const Icon(Icons.calendar_today, color: SportEnergyColors.lime),
                   ),
                   const SizedBox(width: 14),
                   Column(
@@ -84,7 +84,7 @@ class MealJournalPage extends StatelessWidget {
                     children: [
                       const Text(
                         'Total semaine (DÉMO)',
-                        style: TextStyle(fontSize: 13, color: Colors.grey),
+                        style: TextStyle(fontSize: 13, color: SportEnergyColors.textSecondary),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -92,7 +92,7 @@ class MealJournalPage extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                         ),
                       ),
                     ],
@@ -123,7 +123,7 @@ class MealJournalPage extends StatelessWidget {
                         '$_todayKcal / $_dailyGoal kcal',
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF2E7D32),
+                          color: SportEnergyColors.lime,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -132,15 +132,15 @@ class MealJournalPage extends StatelessWidget {
                   const SizedBox(height: 10),
                   LinearProgressIndicator(
                     value: _todayKcal / _dailyGoal,
-                    backgroundColor: Colors.grey[200],
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2E7D32)),
+                    backgroundColor: SportEnergyColors.surfaceElevated,
+                    valueColor: const AlwaysStoppedAnimation<Color>(SportEnergyColors.lime),
                     minHeight: 10,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${((_todayKcal / _dailyGoal) * 100).round()}% de l\'objectif atteint',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                   ),
                 ],
               ),
@@ -201,7 +201,7 @@ class MealJournalPage extends StatelessWidget {
                               '${entry['kcal']} kcal',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF2E7D32),
+                                color: SportEnergyColors.lime,
                                 fontSize: 14,
                               ),
                             ),
@@ -218,7 +218,7 @@ class MealJournalPage extends StatelessWidget {
                             const Icon(
                               Icons.restaurant,
                               size: 14,
-                              color: Colors.grey,
+                              color: SportEnergyColors.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(dish, style: const TextStyle(fontSize: 13)),
