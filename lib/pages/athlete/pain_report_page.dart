@@ -206,13 +206,21 @@ class _PainReportPageState extends State<PainReportPage> {
       return;
     }
 
-    await DatabaseHelper().insertPainReport(
-      userId: userId,
-      zone: _selectedZone!,
-      intensity: _painLevel.round(),
-      type: _selectedType,
-      duration: _selectedDuration,
-    );
+    try {
+      await DatabaseHelper().insertPainReport(
+        userId: userId,
+        zone: _selectedZone!,
+        intensity: _painLevel.round(),
+        type: _selectedType,
+        duration: _selectedDuration,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erreur d\'enregistrement, réessayez')),
+      );
+      return;
+    }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

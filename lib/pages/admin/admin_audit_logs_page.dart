@@ -219,7 +219,32 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
                 : _errorMessage != null
                     ? Center(child: Text('Erreur: $_errorMessage'))
                     : _filteredLogs.isEmpty
-                        ? const Center(child: Text('Aucun log trouvé'))
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: const [
+                                Icon(Icons.hourglass_empty,
+                                    size: 48, color: SportEnergyColors.textSecondary),
+                                SizedBox(height: 12),
+                                Text(
+                                  'Historique non disponible',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    color: SportEnergyColors.textSecondary,
+                                  ),
+                                ),
+                                SizedBox(height: 8),
+                                Text(
+                                  'Aucune donnée d\'audit réelle n\'est enregistrée pour le moment.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: SportEnergyColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
                         : RefreshIndicator(
                             onRefresh: _refreshLogs,
                             child: ListView.builder(

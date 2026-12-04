@@ -51,12 +51,20 @@ class _RpeFeedbackPageState extends State<RpeFeedbackPage> {
       return;
     }
 
-    await DatabaseHelper().insertRpeSession(
-      userId: userId,
-      rpe: _rpe.round(),
-      sleep: _sleepQuality,
-      feeling: _generalFeeling,
-    );
+    try {
+      await DatabaseHelper().insertRpeSession(
+        userId: userId,
+        rpe: _rpe.round(),
+        sleep: _sleepQuality,
+        feeling: _generalFeeling,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erreur d\'enregistrement, réessayez')),
+      );
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _submitted = true);
