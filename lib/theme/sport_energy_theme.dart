@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'sport_energy_colors.dart';
 import 'sport_energy_text_styles.dart';
+import 'sport_energy_tokens.dart';
 
-/// Shared Material 3 dark theme matching the Sport Energy visual brief.
+/// Shared Material 3 dark theme matching the Sport Energy Obsidian Pulse 3D direction.
 abstract final class SportEnergyTheme {
   static ThemeData darkTheme() {
     const colorScheme = ColorScheme(
@@ -11,9 +12,9 @@ abstract final class SportEnergyTheme {
       onPrimary: SportEnergyColors.onLime,
       primaryContainer: SportEnergyColors.surfaceElevated,
       onPrimaryContainer: SportEnergyColors.lime,
-      secondary: SportEnergyColors.limeMuted,
+      secondary: SportEnergyColors.emerald,
       onSecondary: SportEnergyColors.onLime,
-      secondaryContainer: SportEnergyColors.surfaceElevated,
+      secondaryContainer: SportEnergyColors.emeraldDark,
       onSecondaryContainer: SportEnergyColors.textPrimary,
       tertiary: SportEnergyColors.info,
       onTertiary: SportEnergyColors.onLime,
@@ -27,10 +28,24 @@ abstract final class SportEnergyTheme {
       shadow: Colors.black,
     );
 
+    const textTheme = TextTheme(
+      displayLarge: SportEnergyTextStyles.displayLarge,
+      headlineMedium: SportEnergyTextStyles.headline,
+      titleLarge: SportEnergyTextStyles.sectionTitle,
+      titleMedium: SportEnergyTextStyles.cardTitle,
+      bodyLarge: SportEnergyTextStyles.body,
+      bodyMedium: SportEnergyTextStyles.body,
+      bodySmall: SportEnergyTextStyles.bodyMuted,
+      labelLarge: SportEnergyTextStyles.label,
+      labelSmall: SportEnergyTextStyles.caption,
+    );
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: SportEnergyTextStyles.bodyFont,
       colorScheme: colorScheme,
+      textTheme: textTheme,
       scaffoldBackgroundColor: SportEnergyColors.background,
       canvasColor: SportEnergyColors.backgroundSecondary,
       appBarTheme: const AppBarTheme(
@@ -38,6 +53,7 @@ abstract final class SportEnergyTheme {
         foregroundColor: SportEnergyColors.textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: SportEnergyTextStyles.headline,
         iconTheme: IconThemeData(color: SportEnergyColors.textPrimary),
@@ -47,7 +63,7 @@ abstract final class SportEnergyTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: SportEnergyRadius.lgAll,
           side: const BorderSide(color: SportEnergyColors.outline),
         ),
       ),
@@ -55,7 +71,7 @@ abstract final class SportEnergyTheme {
         backgroundColor: SportEnergyColors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: SportEnergyRadius.xlAll,
           side: const BorderSide(color: SportEnergyColors.outline),
         ),
         titleTextStyle: SportEnergyTextStyles.sectionTitle,
@@ -70,11 +86,48 @@ abstract final class SportEnergyTheme {
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: SportEnergyColors.surfaceElevated,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: SportEnergyRadius.mdAll,
           side: const BorderSide(color: SportEnergyColors.outline),
         ),
         textStyle: SportEnergyTextStyles.body,
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: SportEnergyTextStyles.body,
+        menuStyle: MenuStyle(
+          backgroundColor: const WidgetStatePropertyAll(
+            SportEnergyColors.surfaceElevated,
+          ),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: SportEnergyRadius.mdAll,
+              side: const BorderSide(color: SportEnergyColors.outline),
+            ),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: SportEnergyColors.surface,
+        selectedColor: SportEnergyColors.lime,
+        disabledColor: SportEnergyColors.surfaceElevated,
+        labelStyle: SportEnergyTextStyles.label.copyWith(
+          color: SportEnergyColors.textPrimary,
+        ),
+        secondaryLabelStyle: SportEnergyTextStyles.label.copyWith(
+          color: SportEnergyColors.onLime,
+        ),
+        side: const BorderSide(color: SportEnergyColors.outline),
+        shape: RoundedRectangleBorder(borderRadius: SportEnergyRadius.pillAll),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: SportEnergyColors.lime,
+        unselectedLabelColor: SportEnergyColors.textSecondary,
+        indicatorColor: SportEnergyColors.lime,
+        dividerColor: SportEnergyColors.outline,
+        labelStyle: SportEnergyTextStyles.label,
       ),
       dividerTheme: const DividerThemeData(
         color: SportEnergyColors.outline,
@@ -85,6 +138,26 @@ abstract final class SportEnergyTheme {
         textColor: SportEnergyColors.textPrimary,
         subtitleTextStyle: SportEnergyTextStyles.bodyMuted,
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return SportEnergyColors.onLime;
+          }
+          return SportEnergyColors.textSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return SportEnergyColors.lime;
+          }
+          return SportEnergyColors.surfaceElevated;
+        }),
+      ),
+      sliderTheme: const SliderThemeData(
+        activeTrackColor: SportEnergyColors.lime,
+        inactiveTrackColor: SportEnergyColors.surfaceElevated,
+        thumbColor: SportEnergyColors.lime,
+        overlayColor: SportEnergyColors.heroGlow,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: SportEnergyColors.surface,
@@ -94,19 +167,19 @@ abstract final class SportEnergyTheme {
         suffixIconColor: SportEnergyColors.textSecondary,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: SportEnergyRadius.mdAll,
           borderSide: const BorderSide(color: SportEnergyColors.outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: SportEnergyRadius.mdAll,
           borderSide: const BorderSide(color: SportEnergyColors.outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: SportEnergyRadius.mdAll,
           borderSide: const BorderSide(color: SportEnergyColors.lime, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: SportEnergyRadius.mdAll,
           borderSide: const BorderSide(color: SportEnergyColors.error),
         ),
       ),
@@ -118,13 +191,12 @@ abstract final class SportEnergyTheme {
           disabledForegroundColor: SportEnergyColors.textSecondary,
           elevation: 0,
           textStyle: const TextStyle(
+            fontFamily: SportEnergyTextStyles.displayFont,
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: SportEnergyRadius.mdAll),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -132,19 +204,21 @@ abstract final class SportEnergyTheme {
           foregroundColor: SportEnergyColors.textPrimary,
           side: const BorderSide(color: SportEnergyColors.outline),
           textStyle: const TextStyle(
+            fontFamily: SportEnergyTextStyles.bodyFont,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: SportEnergyRadius.mdAll),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: SportEnergyColors.lime,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: SportEnergyTextStyles.bodyFont,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -156,7 +230,7 @@ abstract final class SportEnergyTheme {
         backgroundColor: SportEnergyColors.surfaceElevated,
         contentTextStyle: SportEnergyTextStyles.body,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: SportEnergyRadius.mdAll,
           side: const BorderSide(color: SportEnergyColors.outline),
         ),
         behavior: SnackBarBehavior.floating,

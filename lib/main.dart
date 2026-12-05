@@ -300,56 +300,85 @@ class _MainNavigationState extends State<MainNavigation> {
     final authProvider = Provider.of<AuthProvider>(context);
     final isAdmin = authProvider.isAdmin;
     final isNutritionist = authProvider.user?.role == 'Nutritionniste';
+    final items = isNutritionist
+        ? const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_outlined),
+              activeIcon: Icon(Icons.dashboard_rounded),
+              label: 'Dashboard',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Profil',
+            ),
+          ]
+        : [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_outlined),
+              activeIcon: Icon(Icons.dashboard_rounded),
+              label: 'Dashboard',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.fitness_center_outlined),
+              activeIcon: Icon(Icons.fitness_center_rounded),
+              label: 'Workouts',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Profil',
+            ),
+            if (isAdmin)
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.admin_panel_settings_outlined),
+                activeIcon: Icon(Icons.admin_panel_settings_rounded),
+                label: 'Admin',
+              ),
+          ];
+
+    final safeIndex = _selectedIndex >= items.length ? 0 : _selectedIndex;
 
     return Scaffold(
-      body: _pages[_selectedIndex],
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: SportEnergyColors.backgroundSecondary,
-          border: Border(top: BorderSide(color: SportEnergyColors.outline)),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: BottomNavigationBar(
-          items: isNutritionist
-              ? [
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.dashboard),
-                    label: 'Dashboard',
-                  ),
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.person),
-                    label: 'Profil',
-                  ),
-                ]
-              : [
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.dashboard),
-                    label: 'Dashboard',
-                  ),
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.fitness_center),
-                    label: 'Workouts',
-                  ),
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.person),
-                    label: 'Profil',
-                  ),
-                  if (isAdmin)
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.admin_panel_settings),
-                      label: 'Admin',
-                    ),
-                ],
-          currentIndex: _selectedIndex,
-          selectedItemColor: SportEnergyColors.lime,
-          unselectedItemColor: SportEnergyColors.textSecondary,
-          onTap: _onItemTapped,
-          backgroundColor: SportEnergyColors.backgroundSecondary,
-          elevation: 0,
-          showSelectedLabels: true,
-          showUnselectedLabels: true,
-          type: BottomNavigationBarType.fixed,
+      extendBody: false,
+      body: _pages[safeIndex],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          decoration: BoxDecoration(
+            color: SportEnergyColors.backgroundSecondary,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: SportEnergyColors.outline),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x88000000),
+                blurRadius: 20,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: BottomNavigationBar(
+            items: items,
+            currentIndex: safeIndex,
+            selectedItemColor: SportEnergyColors.lime,
+            unselectedItemColor: SportEnergyColors.textSecondary,
+            selectedLabelStyle: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 11,
+            ),
+            onTap: _onItemTapped,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            showSelectedLabels: true,
+            showUnselectedLabels: true,
+            type: BottomNavigationBarType.fixed,
+          ),
         ),
       ),
     );

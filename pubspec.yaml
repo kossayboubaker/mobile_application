@@ -25,6 +25,8 @@ dependencies:
   intl: ^0.20.2
   fl_chart: ^0.69.0
   video_player: ^2.9.2
+  flutter_animate: ^4.5.2
+  lucide_icons_flutter: ^4.0.5
 
   flutter:
     sdk: flutter
@@ -38,3 +40,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf
