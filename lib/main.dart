@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:provider/provider.dart';
 import 'package:projetmobile/providers/auth_provider.dart';
 import 'package:projetmobile/providers/subscription_provider.dart';
@@ -100,11 +101,16 @@ void main() async {
 
   await SupabaseService.initialize();
 
-  // Initialisation de sqflite pour desktop (Windows, Linux, macOS)
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+  // Initialisation de sqflite selon la plateforme
+  if (kIsWeb) {
+    // Web : sqflite_common_ffi_web (IndexedDB via WebAssembly)
+    databaseFactory = databaseFactoryFfiWeb;
+  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    // Desktop : FFI natif
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
+  // Android/iOS : sqflite s'initialise automatiquement
 
   SyncService(); // initialize reconnect listener
 
