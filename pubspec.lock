@@ -213,10 +213,10 @@ packages:
     dependency: transitive
     description:
       name: dev_build
-      sha256: d5acb57f5baac2768e96d19a97026f7a0e344560f2dbe8c15ad9b3d4cfe121dd
+      sha256: "75f28e268bd8d3c3bffddb931e83ffd2193dde01ef481fd6b1ba4131ef0bef15"
       url: "https://pub.dev"
     source: hosted
-    version: "1.2.2+1"
+    version: "1.2.2+3"
   ed25519_edwards:
     dependency: transitive
     description:

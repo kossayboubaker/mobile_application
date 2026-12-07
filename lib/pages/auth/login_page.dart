@@ -7,6 +7,8 @@ import '../../widgets/common/error_widget.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -172,17 +174,18 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            // Brand Badge
+                            // 3D Glowing Brand Crest
                             Container(
                               width: 88,
                               height: 88,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: SportEnergyColors.surfaceElevated,
+                                gradient: SportEnergyColors.heroGradient,
                                 border: Border.all(
                                   color: SportEnergyColors.lime,
                                   width: 2,
                                 ),
+                                boxShadow: SportEnergyShadows.limeGlow(0.32),
                               ),
                               child: const Icon(
                                 Icons.bolt_rounded,
@@ -194,6 +197,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                             const Text(
                               'SPORT ENERGY',
                               style: TextStyle(
+                                fontFamily: SportEnergyTextStyles.displayFont,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 2.4,
@@ -203,15 +207,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
                             const SizedBox(height: 24),
 
-                            // Card Container
-                            Container(
+                            // Frosted Glass Form Card
+                            ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 450),
-                              decoration: BoxDecoration(
-                                color: SportEnergyColors.surface,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(color: SportEnergyColors.outline),
-                              ),
-                              child: Padding(
+                              child: GlassPanel(
+                                borderRadius: 24,
                                 padding: const EdgeInsets.all(28.0),
                                 child: Form(
                                   key: _formKey,
@@ -300,34 +300,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                       if (auth.isLoading)
                                         const Center(child: LoadingIndicator())
                                       else
-                                        SizedBox(
-                                          width: double.infinity,
-                                          height: 54,
-                                          child: ElevatedButton(
-                                            onPressed: _submit,
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: SportEnergyColors.lime,
-                                              foregroundColor: SportEnergyColors.onLime,
-                                              elevation: 0,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(16),
-                                              ),
-                                            ),
-                                            child: const Row(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Icon(Icons.login, size: 22),
-                                                SizedBox(width: 10),
-                                                Text(
-                                                  'Se connecter',
-                                                  style: TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
+                                        GradientActionButton(
+                                          label: 'Se connecter',
+                                          icon: Icons.login,
+                                          onPressed: _submit,
                                         ),
 
                                       const SizedBox(height: 22),

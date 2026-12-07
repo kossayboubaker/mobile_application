@@ -53,12 +53,46 @@ class WorkoutDetailPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SportImage(
-                  imageUrl: workout.imageUrl,
-                  height: 190,
-                  width: double.infinity,
+                ClipRRect(
                   borderRadius: BorderRadius.circular(18),
-                  iconSize: 56,
+                  child: Stack(
+                    children: [
+                      if (workout.imageUrl.trim().startsWith('http'))
+                        SportImage(
+                          imageUrl: workout.imageUrl,
+                          height: 190,
+                          width: double.infinity,
+                          iconSize: 56,
+                        )
+                      else
+                        Image.asset(
+                          'assets/images/posters/poster_strength.jpg',
+                          height: 190,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => SportImage(
+                            imageUrl: workout.imageUrl,
+                            height: 190,
+                            width: double.infinity,
+                            iconSize: 56,
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                SportEnergyColors.background.withValues(alpha: 0.72),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 SportEnergyCard(

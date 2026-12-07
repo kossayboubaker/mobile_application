@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
-import '../../widgets/common/model_3d_viewer.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/common/sport_anatomy_3d_canvas.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 
-/// Page prototype de la carte musculaire 3D.
-/// En attente d'un fichier .glb anatomique multi-meshes sous licence libre pour
-/// le raycasting individuel (interactive_3d / Three.js WebView).
+/// Page interactive de carte musculaire 3D.
+/// Permet de pivoter à 360°, basculer Face/Dos et toucher directement un muscle en 3D.
 class MuscleMapPage extends StatefulWidget {
   const MuscleMapPage({super.key});
 
@@ -16,7 +16,7 @@ class MuscleMapPage extends StatefulWidget {
 
 class _MuscleMapPageState extends State<MuscleMapPage> {
   String? _selectedMuscle;
-  int _viewerKeySeed = 0;
+  final GlobalKey<SportAnatomy3DCanvasState> _canvasKey = GlobalKey();
 
   static const Map<String, List<String>> _muscleExercises = {
     'Pectoraux': ['Pompes', 'Développé couché', 'Écarté poulie', 'Dips'],
@@ -31,87 +31,49 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
     'Fessiers': ['Hip thrust', 'Squat sumo', 'Kick-back', 'Pont fessier'],
   };
 
-  static const Map<String, String> _muscleEmojis = {
-    'Pectoraux': '💪',
-    'Dorsaux': '🏋️',
-    'Épaules': '🤸',
-    'Biceps': '💪',
-    'Triceps': '💪',
-    'Abdominaux': '🏃',
-    'Quadriceps': '🦵',
-    'Ischio-jambiers': '🦵',
-    'Mollets': '🦵',
-    'Fessiers': '🔥',
-  };
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Anatomie 3D'),
+        title: const Text('Anatomie 3D Interactive'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.center_focus_strong_outlined, color: SportEnergyColors.lime),
+            icon: const Icon(
+              Icons.center_focus_strong_outlined,
+              color: SportEnergyColors.lime,
+            ),
             tooltip: 'Réinitialiser la caméra',
-            onPressed: () => setState(() => _viewerKeySeed++),
+            onPressed: () {
+              setState(() => _selectedMuscle = null);
+              _canvasKey.currentState?.resetCamera();
+            },
           ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SportEnergySpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Sélectionnez un groupe musculaire pour afficher les exercices associés.',
+              'Faites pivoter le modèle 3D et touchez directement un groupe musculaire ou utilisez la liste ci-dessous.',
               style: SportEnergyTextStyles.bodyMuted,
             ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: SportEnergyColors.warning.withValues(alpha: 0.12),
-                border: Border.all(
-                  color: SportEnergyColors.warning.withValues(alpha: 0.4),
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.science_outlined, color: SportEnergyColors.warning, size: 18),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Prototype 3D — Modèle de démonstration en attente d\'un fichier .glb anatomique multi-meshes pour la sélection directe sur maillage.',
-                      style: TextStyle(fontSize: 12, color: SportEnergyColors.textPrimary),
-                    ),
-                  ),
-                ],
-              ),
+            const SizedBox(height: SportEnergySpacing.md),
+            SportAnatomy3DCanvas(
+              key: _canvasKey,
+              selectedMuscle: _selectedMuscle,
+              height: 360,
+              onMuscleSelected: (muscle) {
+                setState(() {
+                  _selectedMuscle = _selectedMuscle == muscle ? null : muscle;
+                });
+              },
             ),
-            const SizedBox(height: 16),
-            Model3DViewer(
-              key: ValueKey('muscle_viewer_$_viewerKeySeed'),
-              modelSrc:
-                  'https://modelviewer.dev/shared-assets/models/Astronaut.glb',
-              title: 'Modèle de démonstration 3D',
-              height: 320,
-              autoPlay: true,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Glissez pour pivoter • Pincez pour zoomer • Icône haut-droite pour réinitialiser la caméra.',
-              style: TextStyle(
-                fontSize: 11,
-                color: SportEnergyColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: SportEnergySpacing.xl),
             const SectionHeader(title: 'Groupes musculaires'),
-            const SizedBox(height: 10),
+            const SizedBox(height: SportEnergySpacing.md),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -124,7 +86,6 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
               itemCount: _muscleExercises.length,
               itemBuilder: (context, index) {
                 final muscle = _muscleExercises.keys.elementAt(index);
-                final emoji = _muscleEmojis[muscle] ?? '💪';
                 final isSelected = _selectedMuscle == muscle;
                 return SportEnergyCard(
                   onTap: () => setState(
@@ -136,29 +97,43 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                   borderColor: isSelected
                       ? SportEnergyColors.lime
                       : SportEnergyColors.outline,
-                  child: Center(
-                    child: Text(
-                      '$emoji $muscle',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.accessibility_new_rounded,
+                        size: 16,
                         color: isSelected
                             ? SportEnergyColors.lime
-                            : SportEnergyColors.textPrimary,
+                            : SportEnergyColors.emerald,
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          muscle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: SportEnergyTextStyles.displayFont,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected
+                                ? SportEnergyColors.lime
+                                : SportEnergyColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               },
             ),
             if (_selectedMuscle != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: SportEnergySpacing.lg),
               SportEnergyCard(
                 elevated: true,
                 borderColor: SportEnergyColors.lime.withValues(alpha: 0.45),
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(SportEnergySpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
