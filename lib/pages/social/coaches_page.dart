@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/social/coach_detail_page.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class CoachesPage extends StatefulWidget {
   const CoachesPage({super.key});
@@ -74,63 +76,72 @@ class _CoachesPageState extends State<CoachesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Nos Entraîneurs'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [
-          // Filtres
+          // Filtres Obsidian Pills
           Container(
-            padding: const EdgeInsets.all(16),
-            color: SportEnergyColors.surface,
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: const BoxDecoration(
+              color: SportEnergyColors.backgroundSecondary,
+              border: Border(
+                bottom: BorderSide(color: SportEnergyColors.outline),
+              ),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Filtre par niveau
-                Row(
-                  children: [
-                    const Text('Niveau: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Expanded(
-                      child: DropdownButton<String>(
-                        value: _selectedLevel,
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedLevel = value!;
-                          });
-                        },
-                        items: ['Tous', 'Débutant', 'Intermédiaire', 'Avancé']
-                            .map((level) => DropdownMenuItem(
-                          value: level,
-                          child: Text(level),
-                        ))
-                            .toList(),
-                      ),
-                    ),
-                  ],
+                const Text('Niveau', style: SportEnergyTextStyles.label),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: ['Tous', 'Débutant', 'Intermédiaire', 'Avancé']
+                        .map((level) {
+                      final selected = _selectedLevel == level;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(level),
+                          selected: selected,
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _selectedLevel = level),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                // Filtre par spécialité
-                Row(
-                  children: [
-                    const Text('Spécialité: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Expanded(
-                      child: DropdownButton<String>(
-                        value: _selectedSpecialty,
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedSpecialty = value!;
-                          });
-                        },
-                        items: ['Tous', 'Musculation', 'Yoga', 'Cardio', 'Perte de poids']
-                            .map((specialty) => DropdownMenuItem(
-                          value: specialty,
-                          child: Text(specialty),
-                        ))
-                            .toList(),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 10),
+                const Text('Spécialité', style: SportEnergyTextStyles.label),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      'Tous',
+                      'Musculation',
+                      'Yoga',
+                      'Cardio',
+                      'Perte de poids',
+                    ].map((specialty) {
+                      final selected = _selectedSpecialty == specialty;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(specialty),
+                          selected: selected,
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _selectedSpecialty = specialty),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ],
             ),
@@ -138,14 +149,20 @@ class _CoachesPageState extends State<CoachesPage> {
 
           // Liste des entraîneurs
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _filteredCoaches.length,
-              itemBuilder: (context, index) {
-                final coach = _filteredCoaches[index];
-                return _buildCoachCard(coach, context);
-              },
-            ),
+            child: _filteredCoaches.isEmpty
+                ? const EmptyState(
+                    icon: Icons.person_search_rounded,
+                    title: 'Aucun entraîneur trouvé',
+                    subtitle: 'Essayez un autre filtre de niveau ou spécialité.',
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _filteredCoaches.length,
+                    itemBuilder: (context, index) {
+                      final coach = _filteredCoaches[index];
+                      return _buildCoachCard(coach, context);
+                    },
+                  ),
           ),
         ],
       ),
@@ -153,109 +170,91 @@ class _CoachesPageState extends State<CoachesPage> {
   }
 
   Widget _buildCoachCard(Coach coach, BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 4,
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => CoachDetailPage(coach: coach),
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Photo du coach
-              CircleAvatar(
-                radius: 40,
-                backgroundImage: NetworkImage(coach.imageUrl),
-              ),
-              const SizedBox(width: 16),
-              // Informations
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final levelColor = _getLevelColor(coach.level);
+    return SportEnergyCard(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CoachDetailPage(coach: coach),
+          ),
+        );
+      },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SportAvatar(
+            imageUrl: coach.imageUrl,
+            displayName: coach.name,
+            radius: 34,
+            accentColor: levelColor,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  coach.name,
+                  style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 17),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  coach.specialty,
+                  style: SportEnergyTextStyles.bodyMuted,
+                ),
+                const SizedBox(height: 10),
+                Row(
                   children: [
+                    StatusBadge(label: coach.level, color: levelColor),
+                    const SizedBox(width: 10),
+                    const Icon(
+                      Icons.work_outline_rounded,
+                      size: 15,
+                      color: SportEnergyColors.textSecondary,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      coach.name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      coach.specialty,
-                      style: TextStyle(
-                        color: SportEnergyColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        // Niveau
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: _getLevelColor(coach.level),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            coach.level,
-                            style: const TextStyle(
-                              color: SportEnergyColors.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Expérience
-                        Icon(Icons.work, size: 16, color: SportEnergyColors.textSecondary),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${coach.experience} ans',
-                          style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Rating et prix
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.star, size: 16, color: Colors.amber),
-                            const SizedBox(width: 4),
-                            Text(
-                              coach.rating.toString(),
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          '${coach.price}€/h',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: SportEnergyColors.lime,
-                          ),
-                        ),
-                      ],
+                      '${coach.experience} ans',
+                      style: SportEnergyTextStyles.caption,
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 17,
+                          color: SportEnergyColors.warning,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          coach.rating.toString(),
+                          style: SportEnergyTextStyles.label.copyWith(
+                            color: SportEnergyColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '${coach.price}€/h',
+                      style: SportEnergyTextStyles.metricMedium.copyWith(
+                        fontSize: 16,
+                        color: SportEnergyColors.lime,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

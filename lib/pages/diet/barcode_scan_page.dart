@@ -101,7 +101,9 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
                     children: [
                       Icon(
                         _found ? Icons.check_circle : Icons.info_outline,
-                        color: _found ? Colors.green : Colors.orange,
+                        color: _found
+                            ? SportEnergyColors.success
+                            : SportEnergyColors.warning,
                         size: 28,
                       ),
                       const SizedBox(width: 12),
@@ -111,8 +113,8 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
                           style: TextStyle(
                             fontSize: 14,
                             color: _found
-                                ? Colors.green[800]
-                                : Colors.orange[800],
+                                ? SportEnergyColors.success
+                                : SportEnergyColors.warning,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -129,13 +131,13 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey[300]!),
+                color: SportEnergyColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: SportEnergyColors.outline),
               ),
               child: const Text(
                 'Fonctionnalité complète avec caméra disponible dans une prochaine version. Les données proviennent de Open Food Facts (licence ODbL).',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
             ),
