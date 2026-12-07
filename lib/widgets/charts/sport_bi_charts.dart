@@ -1,0 +1,803 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../common/sport_energy_ui.dart';
+
+/// Timeframe cross-filter used across Power BI style dashboards.
+enum BiPeriodFilter {
+  days7('7J', 7),
+  days30('30J', 30),
+  days90('90J', 90),
+  all('Tout', null);
+
+  final String label;
+  final int? days;
+
+  const BiPeriodFilter(this.label, this.days);
+
+  bool matches(DateTime? date, {DateTime? now}) {
+    if (days == null || date == null) return true;
+    final ref = now ?? DateTime.now();
+    return ref.difference(date).inDays <= days!;
+  }
+}
+
+/// Interactive pill filter bar for Power BI cross-filtering.
+class BiPeriodFilterBar extends StatelessWidget {
+  final BiPeriodFilter selected;
+  final ValueChanged<BiPeriodFilter> onChanged;
+  final String? title;
+
+  const BiPeriodFilterBar({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+    this.title,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        if (title != null) ...[
+          Expanded(
+            child: Text(
+              title!,
+              style: SportEnergyTextStyles.sectionTitle,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: SportEnergySpacing.sm),
+        ],
+        Wrap(
+          spacing: 6,
+          children: BiPeriodFilter.values.map((period) {
+            final isSelected = period == selected;
+            return ChoiceChip(
+              label: Text(
+                period.label,
+                style: TextStyle(
+                  fontFamily: SportEnergyTextStyles.displayFont,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected
+                      ? SportEnergyColors.onLime
+                      : SportEnergyColors.textSecondary,
+                ),
+              ),
+              selected: isSelected,
+              showCheckmark: false,
+              selectedColor: SportEnergyColors.lime,
+              backgroundColor: SportEnergyColors.surface,
+              side: BorderSide(
+                color: isSelected
+                    ? SportEnergyColors.lime
+                    : SportEnergyColors.outline,
+              ),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              onSelected: (_) => onChanged(period),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+}
+
+/// Wrapper container giving every Power BI chart uniform header, subtitle, and empty state.
+class BiChartCard extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final Widget child;
+  final double? height;
+
+  const BiChartCard({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    required this.child,
+    this.height,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      padding: const EdgeInsets.all(SportEnergySpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: SportEnergyTextStyles.cardTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        style: SportEnergyTextStyles.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: SportEnergySpacing.sm),
+                trailing!,
+              ],
+            ],
+          ),
+          const SizedBox(height: SportEnergySpacing.lg),
+          if (height != null)
+            SizedBox(height: height, child: child)
+          else
+            child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Power BI KPI card with icon, tabular figure, optional badge, and optional sparkline.
+class BiKpiSparkCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accentColor;
+  final String? badgeText;
+  final List<double> sparkPoints;
+  final VoidCallback? onTap;
+
+  const BiKpiSparkCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.accentColor = SportEnergyColors.lime,
+    this.badgeText,
+    this.sparkPoints = const [],
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.14),
+                  borderRadius: SportEnergyRadius.smAll,
+                ),
+                child: Icon(icon, color: accentColor, size: 17),
+              ),
+              const Spacer(),
+              if (badgeText != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.14),
+                    borderRadius: SportEnergyRadius.pillAll,
+                  ),
+                  child: Text(
+                    badgeText!,
+                    style: TextStyle(
+                      fontFamily: SportEnergyTextStyles.displayFont,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: accentColor,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: SportEnergyTextStyles.metricLarge.copyWith(
+              fontSize: 22,
+              color: SportEnergyColors.textPrimary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: SportEnergyTextStyles.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (sparkPoints.length >= 2) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 26,
+              child: LineChart(
+                LineChartData(
+                  gridData: const FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                  titlesData: const FlTitlesData(show: false),
+                  lineTouchData: const LineTouchData(enabled: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: [
+                        for (int i = 0; i < sparkPoints.length; i++)
+                          FlSpot(i.toDouble(), sparkPoints[i]),
+                      ],
+                      isCurved: true,
+                      color: accentColor,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        gradient: LinearGradient(
+                          colors: [
+                            accentColor.withValues(alpha: 0.25),
+                            accentColor.withValues(alpha: 0.0),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Interactive single/multi-series smooth area chart with Power BI dark tooltips.
+class BiAreaTrendChart extends StatelessWidget {
+  final List<double> values;
+  final List<String> xLabels;
+  final Color lineColor;
+  final String unitSuffix;
+  final String emptyMessage;
+
+  const BiAreaTrendChart({
+    super.key,
+    required this.values,
+    required this.xLabels,
+    this.lineColor = SportEnergyColors.lime,
+    this.unitSuffix = '',
+    this.emptyMessage = 'Aucune donnée disponible sur cette période.',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (values.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          child: Text(
+            emptyMessage,
+            style: SportEnergyTextStyles.bodyMuted,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final spots = [
+      for (int i = 0; i < values.length; i++) FlSpot(i.toDouble(), values[i]),
+    ];
+
+    final minVal = values.reduce((a, b) => a < b ? a : b);
+    final maxVal = values.reduce((a, b) => a > b ? a : b);
+    final padding = (maxVal - minVal).abs() < 0.01 ? 2.0 : (maxVal - minVal) * 0.18;
+
+    return LineChart(
+      LineChartData(
+        minX: 0,
+        maxX: values.length == 1 ? 1.0 : (values.length - 1).toDouble(),
+        minY: minVal - padding,
+        maxY: maxVal + padding,
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: SportEnergyColors.outline.withValues(alpha: 0.55),
+            strokeWidth: 1,
+            dashArray: const [4, 4],
+          ),
+        ),
+        borderData: FlBorderData(
+          show: true,
+          border: const Border(
+            bottom: BorderSide(color: SportEnergyColors.outline),
+            left: BorderSide(color: SportEnergyColors.outline),
+          ),
+        ),
+        lineTouchData: LineTouchData(
+          handleBuiltInTouches: true,
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => SportEnergyColors.surfaceElevated,
+            tooltipBorder: BorderSide(color: lineColor.withValues(alpha: 0.65)),
+            tooltipRoundedRadius: 10,
+            getTooltipItems: (touchedSpots) {
+              return touchedSpots.map((spot) {
+                final idx = spot.x.toInt();
+                final label = (idx >= 0 && idx < xLabels.length) ? xLabels[idx] : '';
+                final suffix = unitSuffix.isEmpty ? '' : ' $unitSuffix';
+                return LineTooltipItem(
+                  '${label.isNotEmpty ? '$label\n' : ''}${spot.y.toStringAsFixed(1)}$suffix',
+                  TextStyle(
+                    fontFamily: SportEnergyTextStyles.displayFont,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: lineColor,
+                  ),
+                );
+              }).toList();
+            },
+          ),
+        ),
+        titlesData: FlTitlesData(
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 38,
+              getTitlesWidget: (val, _) => Text(
+                val.toStringAsFixed(0),
+                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 26,
+              interval: 1,
+              getTitlesWidget: (val, meta) {
+                final idx = val.toInt();
+                if (idx < 0 || idx >= xLabels.length) {
+                  return const SizedBox.shrink();
+                }
+                final show = idx == 0 ||
+                    idx == xLabels.length - 1 ||
+                    (xLabels.length >= 5 && idx == xLabels.length ~/ 2);
+                if (!show) return const SizedBox.shrink();
+                return SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  child: Text(
+                    xLabels[idx],
+                    style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots,
+            isCurved: values.length > 2,
+            color: lineColor,
+            barWidth: 2.8,
+            isStrokeCapRound: true,
+            dotData: FlDotData(
+              show: true,
+              getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
+                radius: 3.5,
+                color: lineColor,
+                strokeWidth: 1.5,
+                strokeColor: SportEnergyColors.background,
+              ),
+            ),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                colors: [
+                  lineColor.withValues(alpha: 0.28),
+                  SportEnergyColors.emerald.withValues(alpha: 0.03),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Data item for Power BI bar and donut breakdown charts.
+class BiCategoryValue {
+  final String label;
+  final double value;
+  final Color color;
+
+  const BiCategoryValue({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+}
+
+/// Vertical rounded gradient bar chart for program/KPI comparisons.
+class BiBarComparisonChart extends StatelessWidget {
+  final List<BiCategoryValue> items;
+  final String unitSuffix;
+  final String emptyMessage;
+
+  const BiBarComparisonChart({
+    super.key,
+    required this.items,
+    this.unitSuffix = '',
+    this.emptyMessage = 'Aucune donnée à comparer.',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          child: Text(
+            emptyMessage,
+            style: SportEnergyTextStyles.bodyMuted,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final maxY = items
+        .map((e) => e.value)
+        .reduce((a, b) => a > b ? a : b)
+        .clamp(1.0, double.infinity);
+
+    return BarChart(
+      BarChartData(
+        maxY: maxY * 1.22,
+        alignment: BarChartAlignment.spaceAround,
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: SportEnergyColors.outline.withValues(alpha: 0.5),
+            strokeWidth: 1,
+            dashArray: const [4, 4],
+          ),
+        ),
+        borderData: FlBorderData(
+          show: true,
+          border: const Border(
+            bottom: BorderSide(color: SportEnergyColors.outline),
+          ),
+        ),
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => SportEnergyColors.surfaceElevated,
+            tooltipRoundedRadius: 10,
+            getTooltipItem: (group, _, rod, __) {
+              final item = items[group.x];
+              final suffix = unitSuffix.isEmpty ? '' : ' $unitSuffix';
+              return BarTooltipItem(
+                '${item.label}\n${rod.toY.toStringAsFixed(0)}$suffix',
+                TextStyle(
+                  fontFamily: SportEnergyTextStyles.displayFont,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: item.color,
+                ),
+              );
+            },
+          ),
+        ),
+        titlesData: FlTitlesData(
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 32,
+              getTitlesWidget: (val, _) => Text(
+                val.toStringAsFixed(0),
+                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 28,
+              getTitlesWidget: (val, meta) {
+                final idx = val.toInt();
+                if (idx < 0 || idx >= items.length) {
+                  return const SizedBox.shrink();
+                }
+                final raw = items[idx].label;
+                final short = raw.length > 9 ? '${raw.substring(0, 8)}…' : raw;
+                return SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  child: Text(
+                    short,
+                    style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        barGroups: [
+          for (int i = 0; i < items.length; i++)
+            BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: items[i].value,
+                  width: 18,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(8),
+                  ),
+                  gradient: LinearGradient(
+                    colors: [
+                      items[i].color,
+                      items[i].color.withValues(alpha: 0.45),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Interactive Power BI Donut chart with touch selection and tabular legend.
+class BiDonutBreakdownChart extends StatefulWidget {
+  final List<BiCategoryValue> slices;
+  final String centerLabel;
+  final String emptyMessage;
+
+  const BiDonutBreakdownChart({
+    super.key,
+    required this.slices,
+    required this.centerLabel,
+    this.emptyMessage = 'Aucune donnée disponible.',
+  });
+
+  @override
+  State<BiDonutBreakdownChart> createState() => _BiDonutBreakdownChartState();
+}
+
+class _BiDonutBreakdownChartState extends State<BiDonutBreakdownChart> {
+  int _touchedIndex = -1;
+
+  @override
+  Widget build(BuildContext context) {
+    final validSlices = widget.slices.where((s) => s.value > 0).toList();
+    if (validSlices.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          child: Text(
+            widget.emptyMessage,
+            style: SportEnergyTextStyles.bodyMuted,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final total = validSlices.fold<double>(0, (sum, s) => sum + s.value);
+    final activeSlice = (_touchedIndex >= 0 && _touchedIndex < validSlices.length)
+        ? validSlices[_touchedIndex]
+        : null;
+
+    return Row(
+      children: [
+        Expanded(
+          flex: 5,
+          child: SizedBox(
+            height: 150,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                PieChart(
+                  PieChartData(
+                    centerSpaceRadius: 40,
+                    sectionsSpace: 2,
+                    pieTouchData: PieTouchData(
+                      touchCallback: (event, response) {
+                        if (!event.isInterestedForInteractions ||
+                            response == null ||
+                            response.touchedSection == null) {
+                          if (_touchedIndex != -1) {
+                            setState(() => _touchedIndex = -1);
+                          }
+                          return;
+                        }
+                        setState(() {
+                          _touchedIndex =
+                              response.touchedSection!.touchedSectionIndex;
+                        });
+                      },
+                    ),
+                    sections: [
+                      for (int i = 0; i < validSlices.length; i++)
+                        PieChartSectionData(
+                          color: validSlices[i].color,
+                          value: validSlices[i].value,
+                          radius: i == _touchedIndex ? 28 : 22,
+                          showTitle: false,
+                        ),
+                    ],
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      activeSlice != null
+                          ? activeSlice.value.toStringAsFixed(0)
+                          : total.toStringAsFixed(0),
+                      style: SportEnergyTextStyles.metricMedium.copyWith(
+                        color: activeSlice?.color ?? SportEnergyColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      activeSlice != null ? activeSlice.label : widget.centerLabel,
+                      style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: SportEnergySpacing.md),
+        Expanded(
+          flex: 6,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: validSlices.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final item = entry.value;
+              final pct = total > 0 ? ((item.value / total) * 100).round() : 0;
+              final highlighted = idx == _touchedIndex;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: GestureDetector(
+                  onTap: () => setState(
+                    () => _touchedIndex = _touchedIndex == idx ? -1 : idx,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: item.color,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          item.label,
+                          style: SportEnergyTextStyles.caption.copyWith(
+                            color: highlighted
+                                ? SportEnergyColors.textPrimary
+                                : SportEnergyColors.textSecondary,
+                            fontWeight:
+                                highlighted ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text(
+                        '$pct%',
+                        style: SportEnergyTextStyles.label.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: highlighted
+                              ? item.color
+                              : SportEnergyColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Multi-axis Radar chart for athletic/nutritional profile balance.
+class BiRadarProfileChart extends StatelessWidget {
+  final List<String> axes;
+  final List<double> values;
+  final Color color;
+
+  const BiRadarProfileChart({
+    super.key,
+    required this.axes,
+    required this.values,
+    this.color = SportEnergyColors.lime,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (axes.length < 3 || values.length != axes.length) {
+      return const SizedBox.shrink();
+    }
+
+    return SizedBox(
+      height: 185,
+      child: RadarChart(
+        RadarChartData(
+          radarShape: RadarShape.polygon,
+          tickCount: 3,
+          ticksTextStyle: const TextStyle(color: Colors.transparent, fontSize: 0),
+          radarBorderData: const BorderSide(color: SportEnergyColors.outline),
+          gridBorderData: BorderSide(
+            color: SportEnergyColors.outline.withValues(alpha: 0.65),
+            width: 1,
+          ),
+          tickBorderData: BorderSide(
+            color: SportEnergyColors.outline.withValues(alpha: 0.45),
+            width: 1,
+          ),
+          titleTextStyle: SportEnergyTextStyles.caption.copyWith(
+            color: SportEnergyColors.textSecondary,
+            fontSize: 11,
+          ),
+          getTitle: (index, _) => RadarChartTitle(text: axes[index]),
+          dataSets: [
+            RadarDataSet(
+              fillColor: color.withValues(alpha: 0.2),
+              borderColor: color,
+              borderWidth: 2,
+              entryRadius: 3,
+              dataEntries: values.map((v) => RadarEntry(value: v)).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

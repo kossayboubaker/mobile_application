@@ -1,113 +1,187 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../routes/app_routes.dart';
+import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
-class ProgressPage extends StatelessWidget {
+class ProgressPage extends StatefulWidget {
   const ProgressPage({super.key});
+
+  @override
+  State<ProgressPage> createState() => _ProgressPageState();
+}
+
+class _ProgressPageState extends State<ProgressPage> {
+  int _measurementsCount = 0;
+  int _rpeCount = 0;
+  int _assignedProgramsCount = 0;
+  double? _latestImc;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSummary();
+  }
+
+  Future<void> _loadSummary() async {
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    if (userId == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+
+    final db = DatabaseHelper();
+    final results = await Future.wait([
+      db.getBodyMeasurementsForUser(userId),
+      db.getRpeSessionsForUser(userId),
+      db.getProgramIdsForAthlete(userId),
+    ]);
+
+    final measurements = results[0] as List<Map<String, Object?>>;
+    final rpe = results[1] as List<Map<String, Object?>>;
+    final programs = results[2] as List<String>;
+
+    double? imc;
+    if (measurements.isNotEmpty) {
+      imc = (measurements.last['imc'] as num?)?.toDouble();
+    }
+
+    if (mounted) {
+      setState(() {
+        _measurementsCount = measurements.length;
+        _rpeCount = rpe.length;
+        _assignedProgramsCount = programs.length;
+        _latestImc = imc;
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mes Progrès'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      backgroundColor: SportEnergyColors.background,
+      appBar: AppBar(title: const Text('Mes Progrès')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(SportEnergySpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // En-tête
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Column(
+            Interactive3DTiltCard(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Vos Progrès',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: SportEnergyColors.onLime,
-                    ),
+                  const StatusBadge(
+                    label: 'SUIVI PERFORMANCE',
+                    icon: Icons.insights_rounded,
+                    color: SportEnergyColors.lime,
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Suivez votre évolution et restez motivé',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: SportEnergyColors.textPrimary,
-                    ),
+                  const SizedBox(height: SportEnergySpacing.md),
+                  const Text(
+                    'Vos Progrès en Temps Réel',
+                    style: SportEnergyTextStyles.headline,
+                  ),
+                  const SizedBox(height: SportEnergySpacing.xs),
+                  const Text(
+                    'Visualisez vos mesures, votre charge RPE et votre récupération.',
+                    style: SportEnergyTextStyles.bodyMuted,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-
-            // Cartes de fonctionnalités
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
+            const SizedBox(height: SportEnergySpacing.xl),
+            const SectionHeader(title: 'Indicateurs clés'),
+            const SizedBox(height: SportEnergySpacing.md),
+            if (_loading)
+              const LoadingState()
+            else
+              Row(
                 children: [
-                  _buildFeatureCard(
-                    context,
-                    'Graphiques',
-                    Icons.show_chart,
-                    const Color(0xFF4285F4),
-                        () => Navigator.pushNamed(context, '/progress-charts'),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Mesures',
+                      value: '$_measurementsCount',
+                      icon: Icons.straighten_rounded,
+                      accentColor: SportEnergyColors.lime,
+                    ),
                   ),
-                  _buildFeatureCard(
-                    context,
-                    'Métriques Corps',
-                    Icons.monitor_weight,
-                    const Color(0xFFEA4335),
-                        () => Navigator.pushNamed(context, '/body-metrics'),
+                  const SizedBox(width: SportEnergySpacing.sm),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Retours RPE',
+                      value: '$_rpeCount',
+                      icon: Icons.speed_rounded,
+                      accentColor: SportEnergyColors.emerald,
+                    ),
                   ),
-                  _buildFeatureCard(
-                    context,
-                    'Photos',
-                    Icons.photo_camera,
-                    const Color(0xFFFBBC05),
-                        () {},
-                  ),
-                  _buildFeatureCard(
-                    context,
-                    'Objectifs',
-                    Icons.flag,
-                    const Color(0xFF34A853),
-                        () {},
+                  const SizedBox(width: SportEnergySpacing.sm),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Dernier IMC',
+                      value: _latestImc != null
+                          ? _latestImc!.toStringAsFixed(1)
+                          : 'N/A',
+                      icon: Icons.monitor_weight_outlined,
+                      accentColor: SportEnergyColors.info,
+                      badgeText: '$_assignedProgramsCount prog.',
+                    ),
                   ),
                 ],
               ),
-            ),
-
-            // Résumé rapide
-            const SizedBox(height: 24),
-            const Text(
-              'Résumé Hebdomadaire',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            const SizedBox(height: SportEnergySpacing.xl),
+            const SectionHeader(title: 'Outils d’analyse'),
+            const SizedBox(height: SportEnergySpacing.md),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: SportEnergySpacing.md,
+              mainAxisSpacing: SportEnergySpacing.md,
+              childAspectRatio: 1.15,
               children: [
-                _buildStatItem('5', 'Séances'),
-                _buildStatItem('4.2kg', 'Perdu'),
-                _buildStatItem('85%', 'Objectif'),
+                _ProgressTile(
+                  title: 'Graphiques BI',
+                  subtitle: 'Courbes & tendances',
+                  icon: Icons.show_chart_rounded,
+                  accent: SportEnergyColors.lime,
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.progressCharts),
+                ),
+                _ProgressTile(
+                  title: 'Métriques Corps',
+                  subtitle: 'Poids, taille & IMC',
+                  icon: Icons.monitor_weight_outlined,
+                  accent: SportEnergyColors.emerald,
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.bodyMetrics),
+                ),
+                _ProgressTile(
+                  title: 'Score Récup.',
+                  subtitle: 'État de forme',
+                  icon: Icons.monitor_heart_outlined,
+                  accent: SportEnergyColors.info,
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    '/athlete/recovery-score',
+                  ),
+                ),
+                _ProgressTile(
+                  title: 'Retour RPE',
+                  subtitle: 'Évaluer l’effort',
+                  icon: Icons.bolt_rounded,
+                  accent: SportEnergyColors.warning,
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    '/athlete/rpe-feedback',
+                  ),
+                ),
               ],
             ),
           ],
@@ -115,51 +189,56 @@ class ProgressPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildFeatureCard(BuildContext context, String title, IconData icon, Color color, VoidCallback onTap) {
-    return Card(
-      elevation: 4,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 40, color: color),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
+class _ProgressTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _ProgressTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(SportEnergySpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: SportEnergyRadius.mdAll,
             ),
-          ],
-        ),
+            child: Icon(icon, size: 24, color: accent),
+          ),
+          const SizedBox(height: SportEnergySpacing.md),
+          Text(
+            title,
+            style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: SportEnergyTextStyles.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildStatItem(String value, String label) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: SportEnergyColors.lime,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: SportEnergyColors.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

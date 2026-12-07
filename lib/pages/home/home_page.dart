@@ -1,16 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/athlete_dashboard_provider.dart';
-import '../../widgets/coach/coach_hub_card.dart';
 import 'package:projetmobile/pages/athlete/athlete_home_dashboard_view.dart';
-import '../../widgets/sport_category_card.dart';
-import '../../widgets/action_button.dart';
-import '../../widgets/stat_card.dart';
+import '../../models/training_program.dart';
+import '../../models/utilisateur.dart';
+import '../../models/workout.dart';
+import '../../providers/athlete_dashboard_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../routes/app_routes.dart';
+import '../../services/coach_service.dart';
+import '../../services/workout_service.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/action_button.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
+import '../../widgets/coach/coach_hub_card.dart';
 import '../../widgets/common/sport_energy_ui.dart';
+import '../../widgets/sport_category_card.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,13 +29,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
 
-  // UTILISEZ SportCategory DEPUIS LE FICHIER IMPORTÉ
+  List<Workout> _workouts = [];
+  List<TrainingProgram> _coachPrograms = [];
+  List<Utilisateur> _coachAthletes = [];
+  bool _loadingBi = true;
+
   final List<SportCategory> categories = [
-    SportCategory('Fitness', Icons.fitness_center, const Color(0xFF4285F4)),
-    SportCategory('Running', Icons.directions_run, const Color(0xFFEA4335)),
-    SportCategory('Yoga', Icons.self_improvement, const Color(0xFFFBBC05)),
-    SportCategory('Cycling', Icons.directions_bike, const Color(0xFF34A853)),
-    SportCategory('Swimming', Icons.pool, const Color(0xFF9B59B6)),
+    SportCategory('Fitness', Icons.fitness_center, SportEnergyColors.lime),
+    SportCategory('Running', Icons.directions_run, SportEnergyColors.emerald),
+    SportCategory('Yoga', Icons.self_improvement, SportEnergyColors.info),
+    SportCategory('Cycling', Icons.directions_bike, SportEnergyColors.warning),
+    SportCategory('Swimming', Icons.pool, SportEnergyColors.violet),
   ];
 
   @override
@@ -39,10 +49,31 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
+    _scaleAnimation = Tween<double>(begin: 0.96, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
     _animationController.forward();
+    _loadWorkspaceMetrics();
+  }
+
+  Future<void> _loadWorkspaceMetrics() async {
+    try {
+      final results = await Future.wait([
+        WorkoutService().getAllWorkouts(),
+        CoachService().getMyPrograms(),
+        CoachService().getAthletesForCoach(),
+      ]);
+      if (mounted) {
+        setState(() {
+          _workouts = results[0] as List<Workout>;
+          _coachPrograms = results[1] as List<TrainingProgram>;
+          _coachAthletes = results[2] as List<Utilisateur>;
+          _loadingBi = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingBi = false);
+    }
   }
 
   @override
@@ -65,6 +96,33 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         child: const AthleteHomeDashboardView(),
       );
     }
+
+    final isCoach = auth.user?.role.toLowerCase().contains('coach') ?? false;
+    final totalCalories =
+        _workouts.fold<int>(0, (sum, w) => sum + w.caloriesBurned);
+
+    final Map<String, int> diffCounts = {};
+    for (final w in _workouts) {
+      final key = w.difficulty.trim().isEmpty ? 'Autre' : w.difficulty.trim();
+      diffCounts[key] = (diffCounts[key] ?? 0) + 1;
+    }
+    final diffSlices = diffCounts.entries.map((e) {
+      return BiCategoryValue(
+        label: e.key,
+        value: e.value.toDouble(),
+        color: SportEnergyColors.difficultyColor(e.key),
+      );
+    }).toList();
+
+    final durationBars = _workouts.take(5).toList().asMap().entries.map((e) {
+      return BiCategoryValue(
+        label: e.value.name,
+        value: e.value.durationMinutes.toDouble(),
+        color: SportEnergyColors
+            .chartSeries[e.key % SportEnergyColors.chartSeries.length],
+      );
+    }).toList();
+
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
@@ -78,223 +136,156 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ],
       ),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header avec animation
-              ScaleTransition(
-                scale: _scaleAnimation,
-                child: SportEnergyCard(
-                  elevated: true,
-                  borderColor: SportEnergyColors.lime.withValues(alpha: 0.35),
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const StatusBadge(
-                        label: 'SPORT ENERGY',
-                        icon: Icons.bolt_rounded,
-                        color: SportEnergyColors.lime,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Bienvenue à Sport Energy !',
-                        style: SportEnergyTextStyles.displayLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Découvrez nos programmes d\'entraînement et défiez vos limites !',
-                        style: SportEnergyTextStyles.bodyMuted,
-                      ),
-                      if (!(auth.user?.role.toLowerCase().contains('athlete') ?? false)) ...[
-                        const SizedBox(height: 16),
-                        PrimaryActionButton(
-                          label: 'COMMENCER MAINTENANT',
-                          icon: Icons.play_arrow_rounded,
-                          onPressed: () {
-                            _animateButton();
-                            Navigator.pushNamed(context, AppRoutes.workouts);
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (auth.user?.role.toLowerCase().contains('coach') ?? false)
-                const CoachHubCard(),
-
-              // Catégories de sport
-              const SectionHeader(title: 'Catégories'),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 112,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categories.length,
-                  itemBuilder: (context, index) {
-                    return SportCategoryCard(category: categories[index]);
-                  },
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Programme du jour
-              const SectionHeader(title: 'Programme du jour'),
-              const SizedBox(height: 12),
-              SportEnergyCard(
-                padding: const EdgeInsets.all(16),
-                child: Row(
+        padding: const EdgeInsets.all(SportEnergySpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ScaleTransition(
+              scale: _scaleAnimation,
+              child: Interactive3DTiltCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: SportEnergyColors.lime.withValues(alpha: 0.14),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: SportEnergyColors.lime.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.directions_run,
-                        size: 36,
-                        color: SportEnergyColors.lime,
-                      ),
+                    StatusBadge(
+                      label: isCoach ? 'ESPACE COACH PRO' : 'SPORT ENERGY',
+                      icon: Icons.bolt_rounded,
+                      color: SportEnergyColors.lime,
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Course à intervalle',
-                            style: SportEnergyTextStyles.cardTitle,
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            '30 minutes • Niveau Intermédiaire',
-                            style: SportEnergyTextStyles.bodyMuted,
-                          ),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: const LinearProgressIndicator(
-                              value: 0.7,
-                              minHeight: 7,
-                              backgroundColor: SportEnergyColors.surfaceElevated,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                SportEnergyColors.lime,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Bienvenue à Sport Energy !',
+                      style: SportEnergyTextStyles.displayLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Pilotez vos programmes, suivez vos athlètes et explorez les performances.',
+                      style: SportEnergyTextStyles.bodyMuted,
+                    ),
+                    const SizedBox(height: 16),
+                    GradientActionButton(
+                      label: 'OUVRIR LES PROGRAMMES',
+                      icon: Icons.play_arrow_rounded,
+                      onPressed: () {
+                        _animateButton();
+                        Navigator.pushNamed(context, AppRoutes.workouts);
+                      },
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-
-              // Boutons d'action
-              const SectionHeader(title: 'Actions rapides'),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
+            ),
+            const SizedBox(height: 20),
+            if (isCoach) const CoachHubCard(),
+            const SectionHeader(title: 'Catégories'),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 112,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                itemBuilder: (context, index) =>
+                    SportCategoryCard(category: categories[index]),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const SectionHeader(title: 'Tableau Power BI'),
+            const SizedBox(height: 12),
+            if (_loadingBi)
+              const LoadingState()
+            else ...[
+              Row(
                 children: [
-                  ActionButton(
-                    icon: Icons.calendar_today,
-                    label: 'Planning',
-                    color: SportEnergyColors.info,
-                    onPressed: () {
-                      _animateButton();
-                      Navigator.pushNamed(context, AppRoutes.workouts);
-                    },
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Séances',
+                      value: '${_workouts.length}',
+                      icon: Icons.fitness_center,
+                      accentColor: SportEnergyColors.lime,
+                    ),
                   ),
-                  ActionButton(
-                    icon: Icons.bar_chart,
-                    label: 'Progrès',
-                    color: SportEnergyColors.success,
-                    onPressed: () {
-                      _animateButton();
-                      Navigator.pushNamed(context, AppRoutes.progressCharts);
-                    },
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: isCoach ? 'Mes Prog.' : 'Athlètes',
+                      value: isCoach
+                          ? '${_coachPrograms.length}'
+                          : '${_coachAthletes.length}',
+                      icon: Icons.assignment_outlined,
+                      accentColor: SportEnergyColors.emerald,
+                    ),
                   ),
-                  ActionButton(
-                    icon: Icons.group,
-                    label: 'Communauté',
-                    color: SportEnergyColors.warning,
-                    onPressed: () {
-                      _animateButton();
-                      Navigator.pushNamed(context, AppRoutes.teams);
-                    },
-                  ),
-                  ActionButton(
-                    icon: Icons.settings,
-                    label: 'Profil',
-                    color: SportEnergyColors.lime,
-                    onPressed: () {
-                      _animateButton();
-                      Navigator.pushNamed(context, AppRoutes.profile);
-                    },
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Kcal catalogue',
+                      value: '$totalCalories',
+                      icon: Icons.local_fire_department,
+                      accentColor: SportEnergyColors.warning,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-
-              // Statistiques
-              const SectionHeader(title: 'Aperçu Général'),
-              const SizedBox(height: 12),
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                children: const [
-                  StatCard(
-                    title: 'Distance',
-                    value: '156 km',
-                    icon: Icons.directions_run,
-                    color: SportEnergyColors.info,
-                  ),
-                  StatCard(
-                    title: 'Calories',
-                    value: '12,450',
-                    icon: Icons.local_fire_department,
-                    color: SportEnergyColors.warning,
-                  ),
-                  StatCard(
-                    title: 'Temps',
-                    value: '42 h',
-                    icon: Icons.timer,
-                    color: SportEnergyColors.lime,
-                  ),
-                  StatCard(
-                    title: 'Défi',
-                    value: '8/10',
-                    icon: Icons.emoji_events,
-                    color: SportEnergyColors.success,
-                  ),
-                ],
+              const SizedBox(height: 14),
+              BiChartCard(
+                title: 'Durée des séances (min)',
+                subtitle: 'Catalogue SQLite en direct',
+                height: 185,
+                child: BiBarComparisonChart(
+                  items: durationBars,
+                  unitSuffix: 'min',
+                ),
+              ),
+              const SizedBox(height: 14),
+              BiChartCard(
+                title: 'Répartition par niveau',
+                subtitle: '${_workouts.length} programme(s)',
+                child: BiDonutBreakdownChart(
+                  slices: diffSlices,
+                  centerLabel: 'Total',
+                ),
               ),
             ],
-          ),
+            const SizedBox(height: 24),
+            const SectionHeader(title: 'Actions rapides'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                ActionButton(
+                  icon: Icons.calendar_today,
+                  label: 'Planning',
+                  color: SportEnergyColors.info,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.workouts),
+                ),
+                ActionButton(
+                  icon: Icons.bar_chart,
+                  label: 'Progrès BI',
+                  color: SportEnergyColors.emerald,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.progressCharts),
+                ),
+                ActionButton(
+                  icon: Icons.group,
+                  label: 'Communauté',
+                  color: SportEnergyColors.warning,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.teams),
+                ),
+                ActionButton(
+                  icon: Icons.settings,
+                  label: 'Profil',
+                  color: SportEnergyColors.lime,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.profile),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 }
-
-// ⚠️ SUPPRIMEZ CETTE CLASSE - ELLE EST DÉJÀ DANS sport_category_card.dart
-// class SportCategory {
-//   final String name;
-//   final IconData icon;
-//   final Color color;
-//
-//   SportCategory(this.name, this.icon, this.color);
-// }
