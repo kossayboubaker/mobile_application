@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -148,11 +149,14 @@ class BiChartCard extends StatelessWidget {
             child,
         ],
       ),
-    );
+    ).animate().fadeIn(duration: 280.ms, curve: Curves.easeOut).slideY(
+          begin: 0.03,
+          end: 0,
+          duration: 280.ms,
+          curve: Curves.easeOut,
+        );
   }
 }
-
-/// Power BI KPI card with icon, tabular figure, optional badge, and optional sparkline.
 class BiKpiSparkCard extends StatelessWidget {
   final String label;
   final String value;

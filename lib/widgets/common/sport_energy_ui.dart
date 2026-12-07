@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -914,6 +915,11 @@ class _Interactive3DTiltCardState extends State<Interactive3DTiltCard> {
           );
         },
       ),
-    );
+    ).animate().fadeIn(duration: 300.ms, curve: Curves.easeOut).scale(
+          begin: const Offset(0.98, 0.98),
+          end: const Offset(1, 1),
+          duration: 300.ms,
+          curve: Curves.easeOut,
+        );
   }
 }
