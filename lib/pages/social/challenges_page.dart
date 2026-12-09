@@ -9,8 +9,6 @@ class ChallengesPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Défis'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

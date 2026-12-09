@@ -90,8 +90,6 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Métriques du Corps'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

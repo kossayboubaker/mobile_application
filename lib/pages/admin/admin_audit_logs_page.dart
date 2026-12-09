@@ -132,8 +132,6 @@ class _AdminAuditLogsPageState extends State<AdminAuditLogsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Logs d\'Audit'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_list_off),

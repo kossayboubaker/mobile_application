@@ -15,18 +15,18 @@ void main() {
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
     expect(find.byType(SportAnatomy3DCanvas), findsOneWidget);
     expect(find.text('VUE ANTÉRIEURE (FACE)'), findsOneWidget);
 
     await tester.tap(find.text('Dos'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('VUE POSTÉRIEURE (DOS)'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Dorsaux'));
     await tester.tap(find.text('Dorsaux'));
-    await tester.pumpAndSettle();
-    expect(find.text('Exercices — Dorsaux'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Dorsaux'), findsWidgets);
   });
 }

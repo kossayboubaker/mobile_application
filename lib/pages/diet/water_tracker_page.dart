@@ -35,8 +35,6 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Suivi d\'Eau'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(24.0),

@@ -9,8 +9,6 @@ class TeamDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Détails de l\'Équipe'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [

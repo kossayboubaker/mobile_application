@@ -212,8 +212,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sport Energy Premium ⭐'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

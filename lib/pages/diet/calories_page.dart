@@ -95,8 +95,6 @@ class _CaloriesPageState extends State<CaloriesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Suivi des Calories'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),

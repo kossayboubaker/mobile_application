@@ -10,8 +10,6 @@ class WorkoutSummaryPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Résumé d'entraînement"),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

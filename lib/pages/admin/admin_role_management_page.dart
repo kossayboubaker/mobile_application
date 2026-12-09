@@ -90,8 +90,6 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Rôles'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: _isLoading
           ? const LoadingIndicator()
@@ -253,8 +251,6 @@ class _AdminPermissionEditPageState extends State<AdminPermissionEditPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Permissions - ${widget.role}'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           TextButton(
             onPressed: _savePermissions,

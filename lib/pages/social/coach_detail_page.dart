@@ -12,8 +12,6 @@ class CoachDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profil Coach'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

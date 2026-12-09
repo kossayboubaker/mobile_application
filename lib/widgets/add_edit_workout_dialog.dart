@@ -4,6 +4,9 @@ import '../models/workout.dart';
 import '../models/exercise.dart';
 import '../services/workout_service.dart';
 import '../theme/sport_energy_colors.dart';
+import '../theme/sport_energy_text_styles.dart';
+import '../theme/sport_energy_tokens.dart';
+import 'common/sport_energy_ui.dart';
 
 class AddEditWorkoutDialog extends StatefulWidget {
   final Workout? workout;
@@ -54,33 +57,66 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: SportEnergyColors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: SportEnergyRadius.xlAll,
+        side: const BorderSide(color: SportEnergyColors.outline),
+      ),
       child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+        constraints: BoxConstraints(
+          maxWidth: 520,
+          maxHeight: MediaQuery.of(context).size.height * 0.9,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header
+            // Obsidian Header (no overflow, high-contrast close button)
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: SportEnergyColors.lime,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+              decoration: const BoxDecoration(
+                color: SportEnergyColors.backgroundSecondary,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(SportEnergyRadius.xl),
+                ),
+                border: Border(
+                  bottom: BorderSide(color: SportEnergyColors.outline),
+                ),
               ),
               child: Row(
                 children: [
-                  Text(
-                    widget.workout == null ? 'Ajouter un programme' : 'Modifier le programme',
-                    style: const TextStyle(
-                      color: SportEnergyColors.onLime,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: SportEnergyColors.lime.withValues(alpha: 0.14),
+                      borderRadius: SportEnergyRadius.smAll,
+                    ),
+                    child: const Icon(
+                      Icons.fitness_center_rounded,
+                      size: 18,
+                      color: SportEnergyColors.lime,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.workout == null
+                          ? 'Ajouter un programme'
+                          : 'Modifier le programme',
+                      style: SportEnergyTextStyles.sectionTitle.copyWith(
+                        fontSize: 17,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: SportEnergyColors.textPrimary),
+                    tooltip: 'Fermer',
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: SportEnergyColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -165,13 +201,17 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Exercices',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                          const Expanded(
+                            child: Text(
+                              'Exercices',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          const SizedBox(width: 8),
                           ElevatedButton.icon(
                             onPressed: _addExercise,
                             icon: const Icon(Icons.add),
@@ -212,11 +252,17 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
-                                      icon: const Icon(Icons.edit, color: Colors.blue),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        color: SportEnergyColors.info,
+                                      ),
                                       onPressed: () => _editExercise(index),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete, color: Colors.red),
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: SportEnergyColors.error,
+                                      ),
                                       onPressed: () => _deleteExercise(index),
                                     ),
                                   ],
@@ -237,15 +283,11 @@ class _AddEditWorkoutDialogState extends State<AddEditWorkoutDialog> {
                               child: const Text('Annuler'),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: 12),
                           Expanded(
-                            child: ElevatedButton(
+                            child: GradientActionButton(
                               onPressed: _saveWorkout,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: SportEnergyColors.lime,
-                                foregroundColor: SportEnergyColors.onLime,
-                              ),
-                              child: Text(widget.workout == null ? 'Créer' : 'Modifier'),
+                              label: widget.workout == null ? 'Créer' : 'Modifier',
                             ),
                           ),
                         ],

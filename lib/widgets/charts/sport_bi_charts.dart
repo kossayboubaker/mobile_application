@@ -8,9 +8,11 @@ import '../common/sport_energy_ui.dart';
 
 /// Timeframe cross-filter used across Power BI style dashboards.
 enum BiPeriodFilter {
+  today('Auj.', 1),
   days7('7J', 7),
   days30('30J', 30),
   days90('90J', 90),
+  year('1 An', 365),
   all('Tout', null);
 
   final String label;
@@ -21,7 +23,37 @@ enum BiPeriodFilter {
   bool matches(DateTime? date, {DateTime? now}) {
     if (days == null || date == null) return true;
     final ref = now ?? DateTime.now();
+    if (days == 1) {
+      return date.year == ref.year &&
+          date.month == ref.month &&
+          date.day == ref.day;
+    }
     return ref.difference(date).inDays <= days!;
+  }
+}
+
+/// Computes valid period-over-period delta; returns null when baseline is missing or zero.
+class BiTrendDelta {
+  final double absoluteDelta;
+  final double percentDelta;
+
+  const BiTrendDelta({
+    required this.absoluteDelta,
+    required this.percentDelta,
+  });
+
+  static BiTrendDelta? fromComparison({
+    required double? currentValue,
+    required double? previousValue,
+  }) {
+    if (currentValue == null || previousValue == null || previousValue == 0) {
+      return null;
+    }
+    final delta = currentValue - previousValue;
+    return BiTrendDelta(
+      absoluteDelta: delta,
+      percentDelta: (delta / previousValue.abs()) * 100,
+    );
   }
 }
 
@@ -745,6 +777,114 @@ class _BiDonutBreakdownChartState extends State<BiDonutBreakdownChart> {
               );
             }).toList(),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Calendar heatmap over the last 28 days computed strictly from real timestamps.
+class BiCalendarHeatmap extends StatelessWidget {
+  final List<DateTime> eventDates;
+  final Color activeColor;
+  final String emptyMessage;
+
+  const BiCalendarHeatmap({
+    super.key,
+    required this.eventDates,
+    this.activeColor = SportEnergyColors.lime,
+    this.emptyMessage = 'Aucune activité datée sur les 28 derniers jours.',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final Map<String, int> counts = {};
+
+    for (final d in eventDates) {
+      final key = '${d.year}-${d.month}-${d.day}';
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+
+    if (counts.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: Text(
+            emptyMessage,
+            style: SportEnergyTextStyles.bodyMuted,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    // 4 rows x 7 columns = 28 days ending today
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int week = 3; week >= 0; week--)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: List.generate(7, (dayOffset) {
+                final daysAgo = week * 7 + (6 - dayOffset);
+                final day = today.subtract(Duration(days: daysAgo));
+                final key = '${day.year}-${day.month}-${day.day}';
+                final count = counts[key] ?? 0;
+                final double alpha = count == 0
+                    ? 0.0
+                    : count == 1
+                        ? 0.35
+                        : count == 2
+                            ? 0.65
+                            : 0.95;
+
+                return Expanded(
+                  child: Tooltip(
+                    message: '${day.day}/${day.month} : $count activité(s)',
+                    child: Container(
+                      height: 22,
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      decoration: BoxDecoration(
+                        color: count == 0
+                            ? SportEnergyColors.surfaceElevated
+                            : activeColor.withValues(alpha: alpha),
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: count > 0
+                              ? activeColor.withValues(alpha: 0.5)
+                              : SportEnergyColors.outline,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text('Moins', style: SportEnergyTextStyles.caption.copyWith(fontSize: 10)),
+            const SizedBox(width: 6),
+            for (final a in [0.0, 0.35, 0.65, 0.95])
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color: a == 0.0
+                      ? SportEnergyColors.surfaceElevated
+                      : activeColor.withValues(alpha: a),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            const SizedBox(width: 6),
+            Text('Plus', style: SportEnergyTextStyles.caption.copyWith(fontSize: 10)),
+          ],
         ),
       ],
     );

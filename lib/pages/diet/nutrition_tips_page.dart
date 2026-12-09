@@ -9,8 +9,6 @@ class NutritionTipsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Conseils Nutrition'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

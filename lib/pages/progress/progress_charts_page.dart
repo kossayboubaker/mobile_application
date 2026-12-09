@@ -129,6 +129,22 @@ class _ProgressChartsPageState extends State<ProgressChartsPage> {
       );
     }).toList();
 
+    final BiTrendDelta? weightDelta = weightValues.length >= 2
+        ? BiTrendDelta.fromComparison(
+            currentValue: weightValues.last,
+            previousValue: weightValues[weightValues.length - 2],
+          )
+        : null;
+
+    final List<DateTime> activityDates = [
+      for (final m in _measurements)
+        if (DateTime.tryParse(m['recordedAt'] as String? ?? '') != null)
+          DateTime.parse(m['recordedAt'] as String),
+      for (final r in _rpeSessions)
+        if (DateTime.tryParse(r['recordedAt'] as String? ?? '') != null)
+          DateTime.parse(r['recordedAt'] as String),
+    ];
+
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
@@ -160,6 +176,9 @@ class _ProgressChartsPageState extends State<ProgressChartsPage> {
                         value: latestWeight,
                         icon: Icons.monitor_weight_outlined,
                         accentColor: SportEnergyColors.lime,
+                        badgeText: weightDelta != null
+                            ? '${weightDelta.percentDelta >= 0 ? '+' : ''}${weightDelta.percentDelta.toStringAsFixed(1)}%'
+                            : null,
                         sparkPoints: weightValues,
                       ),
                     ),
@@ -228,6 +247,52 @@ class _ProgressChartsPageState extends State<ProgressChartsPage> {
                     emptyMessage: 'Aucune douleur signalée sur cette période.',
                   ),
                 ),
+                const SizedBox(height: SportEnergySpacing.lg),
+                BiChartCard(
+                  title: 'Régularité des 28 derniers jours',
+                  subtitle: 'Mesures & retours RPE enregistrés',
+                  child: BiCalendarHeatmap(eventDates: activityDates),
+                ),
+                if (measurements.isNotEmpty) ...[
+                  const SizedBox(height: SportEnergySpacing.lg),
+                  const SectionHeader(title: 'Historique des mesures'),
+                  const SizedBox(height: SportEnergySpacing.sm),
+                  ...measurements.reversed.take(10).map((m) {
+                    final d = DateTime.tryParse(m['recordedAt'] as String? ?? '');
+                    final dateStr = d != null
+                        ? DateFormat('dd/MM/yyyy HH:mm').format(d)
+                        : 'Date inconnue';
+                    final w = (m['weight'] as num?)?.toStringAsFixed(1) ?? '-';
+                    final imc = (m['imc'] as num?)?.toStringAsFixed(1) ?? '-';
+                    return SportEnergyCard(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.history_rounded,
+                            size: 18,
+                            color: SportEnergyColors.lime,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              dateStr,
+                              style: SportEnergyTextStyles.body,
+                            ),
+                          ),
+                          StatusBadge(
+                            label: '$w kg · IMC $imc',
+                            color: SportEnergyColors.emerald,
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
                 if (measurements.isEmpty && rpeList.isEmpty && painList.isEmpty) ...[
                   const SizedBox(height: SportEnergySpacing.lg),
                   SportEnergyCard(

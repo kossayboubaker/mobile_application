@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import '../../models/exercise.dart';
+import '../../services/exercise_data.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../theme/sport_energy_tokens.dart';
 import '../../widgets/common/sport_anatomy_3d_canvas.dart';
 import '../../widgets/common/sport_energy_ui.dart';
+import '../workout/exercice_detail_page.dart';
 
-/// Page interactive de carte musculaire 3D.
-/// Permet de pivoter à 360°, basculer Face/Dos et toucher directement un muscle en 3D.
+/// Page interactive d'anatomie musculaire 3D cinématique.
+/// Inclut faisceau scanner vert, rotation 360°, zoom, Face/Dos et fiche complète depuis le catalogue.
 class MuscleMapPage extends StatefulWidget {
   const MuscleMapPage({super.key});
 
@@ -17,22 +20,87 @@ class MuscleMapPage extends StatefulWidget {
 class _MuscleMapPageState extends State<MuscleMapPage> {
   String? _selectedMuscle;
   final GlobalKey<SportAnatomy3DCanvasState> _canvasKey = GlobalKey();
+  late final List<Exercise> _catalogExercises;
 
-  static const Map<String, List<String>> _muscleExercises = {
-    'Pectoraux': ['Pompes', 'Développé couché', 'Écarté poulie', 'Dips'],
-    'Dorsaux': ['Tractions', 'Rowing barre', 'Tirage vertical', 'Rowing haltères'],
-    'Épaules': ['Développé militaire', 'Élévations latérales', 'Face pull', 'Arnold press'],
-    'Biceps': ['Curl barre', 'Curl haltères', 'Curl marteau', 'Curl câble'],
-    'Triceps': ['Dips', 'Pushdown câble', 'Extension nuque', 'Kickback'],
-    'Abdominaux': ['Gainage', 'Crunch', 'Russian twist', 'Leg raises', 'Mountain climbers'],
-    'Quadriceps': ['Squat', 'Presse à cuisses', 'Fente', 'Leg extension'],
-    'Ischio-jambiers': ['Soulevé de terre', 'Leg curl', 'Fentes arrière', 'Good morning'],
-    'Mollets': ['Mollets debout', 'Mollets assis', 'Sauts à la corde'],
-    'Fessiers': ['Hip thrust', 'Squat sumo', 'Kick-back', 'Pont fessier'],
+  static const Map<String, _MuscleInfo> _muscleMetadata = {
+    'Pectoraux': _MuscleInfo(
+      zone: 'Antérieure · Haut du corps',
+      secondary: ['Deltoïdes antérieurs', 'Triceps'],
+      fallbackExercises: ['Pompes', 'Développé couché', 'Écarté poulie', 'Dips'],
+    ),
+    'Dorsaux': _MuscleInfo(
+      zone: 'Postérieure · Haut du corps',
+      secondary: ['Biceps', 'Trapèzes', 'Deltoïdes postérieurs'],
+      fallbackExercises: ['Tractions', 'Rowing barre', 'Tirage vertical'],
+    ),
+    'Épaules': _MuscleInfo(
+      zone: 'Antérieure / Latérale · Haut du corps',
+      secondary: ['Trapèzes', 'Triceps', 'Gainage'],
+      fallbackExercises: ['Développé militaire', 'Élévations latérales', 'Face pull'],
+    ),
+    'Biceps': _MuscleInfo(
+      zone: 'Antérieure · Bras',
+      secondary: ['Avant-bras', 'Brachial antérieur'],
+      fallbackExercises: ['Curl barre', 'Curl haltères', 'Curl marteau'],
+    ),
+    'Triceps': _MuscleInfo(
+      zone: 'Postérieure · Bras',
+      secondary: ['Pectoraux', 'Épaules'],
+      fallbackExercises: ['Dips', 'Pushdown câble', 'Extension nuque'],
+    ),
+    'Abdominaux': _MuscleInfo(
+      zone: 'Antérieure · Tronc',
+      secondary: ['Obliques', 'Lombaires', 'Fléchisseurs de hanche'],
+      fallbackExercises: ['Gainage', 'Crunch', 'Russian twist', 'Mountain climbers'],
+    ),
+    'Quadriceps': _MuscleInfo(
+      zone: 'Antérieure · Bas du corps',
+      secondary: ['Fessiers', 'Ischio-jambiers', 'Mollets'],
+      fallbackExercises: ['Squat', 'Presse à cuisses', 'Fente', 'Leg extension'],
+    ),
+    'Ischio-jambiers': _MuscleInfo(
+      zone: 'Postérieure · Bas du corps',
+      secondary: ['Fessiers', 'Lombaires', 'Mollets'],
+      fallbackExercises: ['Soulevé de terre', 'Leg curl', 'Fentes arrière'],
+    ),
+    'Mollets': _MuscleInfo(
+      zone: 'Postérieure · Bas du corps',
+      secondary: ['Soléaire', 'Stabilisateurs de cheville'],
+      fallbackExercises: ['Mollets debout', 'Mollets assis', 'Sauts à la corde'],
+    ),
+    'Fessiers': _MuscleInfo(
+      zone: 'Postérieure · Bassin',
+      secondary: ['Ischio-jambiers', 'Quadriceps', 'Lombaires'],
+      fallbackExercises: ['Hip thrust', 'Squat sumo', 'Pont fessier'],
+    ),
   };
 
   @override
+  void initState() {
+    super.initState();
+    _catalogExercises = ExerciseDataService.getExercises();
+  }
+
+  List<Exercise> _matchingCatalogExercises(String muscle) {
+    final lower = muscle.toLowerCase();
+    return _catalogExercises.where((ex) {
+      final inMuscles = ex.muscleGroups.any(
+        (m) => m.toLowerCase().contains(lower) || lower.contains(m.toLowerCase()),
+      );
+      final inCat = ex.category.toLowerCase().contains(lower) ||
+          ex.name.toLowerCase().contains(lower);
+      return inMuscles || inCat;
+    }).toList();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final info =
+        _selectedMuscle != null ? _muscleMetadata[_selectedMuscle!] : null;
+    final catalogMatches = _selectedMuscle != null
+        ? _matchingCatalogExercises(_selectedMuscle!)
+        : const <Exercise>[];
+
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
@@ -57,14 +125,15 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Faites pivoter le modèle 3D et touchez directement un groupe musculaire ou utilisez la liste ci-dessous.',
+              'Pivotez à 360°, zoomez et touchez directement un muscle sur le modèle 3D.',
               style: SportEnergyTextStyles.bodyMuted,
             ),
             const SizedBox(height: SportEnergySpacing.md),
             SportAnatomy3DCanvas(
               key: _canvasKey,
               selectedMuscle: _selectedMuscle,
-              height: 360,
+              height: 365,
+              enableAmbientParticles: true,
               onMuscleSelected: (muscle) {
                 setState(() {
                   _selectedMuscle = _selectedMuscle == muscle ? null : muscle;
@@ -83,9 +152,9 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
               ),
-              itemCount: _muscleExercises.length,
+              itemCount: _muscleMetadata.length,
               itemBuilder: (context, index) {
-                final muscle = _muscleExercises.keys.elementAt(index);
+                final muscle = _muscleMetadata.keys.elementAt(index);
                 final isSelected = _selectedMuscle == muscle;
                 return SportEnergyCard(
                   onTap: () => setState(
@@ -128,7 +197,7 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                 );
               },
             ),
-            if (_selectedMuscle != null) ...[
+            if (_selectedMuscle != null && info != null) ...[
               const SizedBox(height: SportEnergySpacing.lg),
               SportEnergyCard(
                 elevated: true,
@@ -140,37 +209,105 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Exercices — $_selectedMuscle',
-                          style: SportEnergyTextStyles.cardTitle.copyWith(
-                            color: SportEnergyColors.lime,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _selectedMuscle!,
+                                style: SportEnergyTextStyles.headline.copyWith(
+                                  color: SportEnergyColors.lime,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                info.zone,
+                                style: SportEnergyTextStyles.caption,
+                              ),
+                            ],
                           ),
                         ),
                         StatusBadge(
-                          label: '${(_muscleExercises[_selectedMuscle] ?? []).length}',
+                          label: catalogMatches.isNotEmpty
+                              ? '${catalogMatches.length} catalogue'
+                              : '${info.fallbackExercises.length} ex.',
                           color: SportEnergyColors.lime,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    ...(_muscleExercises[_selectedMuscle] ?? []).map(
-                      (ex) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.fitness_center,
-                              size: 16,
-                              color: SportEnergyColors.lime,
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Muscles secondaires',
+                      style: SportEnergyTextStyles.label,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: info.secondary
+                          .map((m) => StatusBadge(
+                                label: m,
+                                color: SportEnergyColors.emerald,
+                              ))
+                          .toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Exercices correspondants',
+                      style: SportEnergyTextStyles.label,
+                    ),
+                    const SizedBox(height: 8),
+                    if (catalogMatches.isNotEmpty)
+                      ...catalogMatches.map(
+                        (ex) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.fitness_center_rounded,
+                            size: 18,
+                            color: SportEnergyColors.lime,
+                          ),
+                          title: Text(ex.name, style: SportEnergyTextStyles.body),
+                          subtitle: Text(
+                            '${ex.difficulty} • ${ex.sets} séries',
+                            style: SportEnergyTextStyles.caption,
+                          ),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 14,
+                            color: SportEnergyColors.textSecondary,
+                          ),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ExerciceDetailPage(exerciceId: ex.id),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(ex, style: SportEnergyTextStyles.body),
-                            ),
-                          ],
+                          ),
+                        ),
+                      )
+                    else
+                      ...info.fallbackExercises.map(
+                        (exName) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.fitness_center,
+                                size: 16,
+                                color: SportEnergyColors.lime,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  exName,
+                                  style: SportEnergyTextStyles.body,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -181,4 +318,16 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
       ),
     );
   }
+}
+
+class _MuscleInfo {
+  final String zone;
+  final List<String> secondary;
+  final List<String> fallbackExercises;
+
+  const _MuscleInfo({
+    required this.zone,
+    required this.secondary,
+    required this.fallbackExercises,
+  });
 }

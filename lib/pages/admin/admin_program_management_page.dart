@@ -61,8 +61,6 @@ class _AdminProgramManagementPageState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Programmes'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: FutureBuilder<List<Workout>>(
         future: _future,
