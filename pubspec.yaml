@@ -27,6 +27,7 @@ dependencies:
   video_player: ^2.9.2
   flutter_animate: ^4.5.2
   lucide_icons_flutter: ^4.0.5
+  webview_flutter: ^4.11.0
 
   flutter:
     sdk: flutter

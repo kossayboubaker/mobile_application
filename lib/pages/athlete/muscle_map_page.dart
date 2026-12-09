@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../models/exercise.dart';
 import '../../services/exercise_data.dart';
 import '../../theme/sport_energy_colors.dart';
@@ -6,10 +7,10 @@ import '../../theme/sport_energy_text_styles.dart';
 import '../../theme/sport_energy_tokens.dart';
 import '../../widgets/common/sport_anatomy_3d_canvas.dart';
 import '../../widgets/common/sport_energy_ui.dart';
+import '../../widgets/common/sport_threejs_viewer.dart';
 import '../workout/exercice_detail_page.dart';
 
-/// Page interactive d'anatomie musculaire 3D cinématique.
-/// Inclut faisceau scanner vert, rotation 360°, zoom, Face/Dos et fiche complète depuis le catalogue.
+/// Page interactive d'anatomie musculaire 3D cinématique (Three.js WebGL + Natifs 60 FPS).
 class MuscleMapPage extends StatefulWidget {
   const MuscleMapPage({super.key});
 
@@ -19,6 +20,7 @@ class MuscleMapPage extends StatefulWidget {
 
 class _MuscleMapPageState extends State<MuscleMapPage> {
   String? _selectedMuscle;
+  bool _useThreeJs = WebViewPlatform.instance != null;
   final GlobalKey<SportAnatomy3DCanvasState> _canvasKey = GlobalKey();
   late final List<Exercise> _catalogExercises;
 
@@ -128,18 +130,49 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
               'Pivotez à 360°, zoomez et touchez directement un muscle sur le modèle 3D.',
               style: SportEnergyTextStyles.bodyMuted,
             ),
-            const SizedBox(height: SportEnergySpacing.md),
-            SportAnatomy3DCanvas(
-              key: _canvasKey,
-              selectedMuscle: _selectedMuscle,
-              height: 365,
-              enableAmbientParticles: true,
-              onMuscleSelected: (muscle) {
-                setState(() {
-                  _selectedMuscle = _selectedMuscle == muscle ? null : muscle;
-                });
-              },
-            ),
+            const SizedBox(height: SportEnergySpacing.sm),
+            if (WebViewPlatform.instance != null) ...[
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('Three.js WebGL 3D'),
+                    selected: _useThreeJs,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _useThreeJs = true),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('Natifs 3D (60 FPS)'),
+                    selected: !_useThreeJs,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _useThreeJs = false),
+                  ),
+                ],
+              ),
+              const SizedBox(height: SportEnergySpacing.sm),
+            ],
+            if (_useThreeJs)
+              SportThreeJsViewer(
+                selectedMuscle: _selectedMuscle,
+                height: 365,
+                onMuscleSelected: (muscle) {
+                  setState(() {
+                    _selectedMuscle = _selectedMuscle == muscle ? null : muscle;
+                  });
+                },
+              )
+            else
+              SportAnatomy3DCanvas(
+                key: _canvasKey,
+                selectedMuscle: _selectedMuscle,
+                height: 365,
+                enableAmbientParticles: true,
+                onMuscleSelected: (muscle) {
+                  setState(() {
+                    _selectedMuscle = _selectedMuscle == muscle ? null : muscle;
+                  });
+                },
+              ),
             const SizedBox(height: SportEnergySpacing.xl),
             const SectionHeader(title: 'Groupes musculaires'),
             const SizedBox(height: SportEnergySpacing.md),

@@ -457,7 +457,7 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
                       margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.green[50],
+                        color: SportEnergyColors.success.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
