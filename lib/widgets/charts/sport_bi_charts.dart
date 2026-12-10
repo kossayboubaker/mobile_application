@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -942,6 +943,271 @@ class BiRadarProfileChart extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Animated Power BI Radial Progress Gauge with Lime-to-Emerald sweep.
+class BiRadialGauge extends StatelessWidget {
+  final double progress; // 0.0 .. 1.0
+  final String valueLabel;
+  final String subLabel;
+  final double size;
+  final Color startColor;
+  final Color endColor;
+
+  const BiRadialGauge({
+    super.key,
+    required this.progress,
+    required this.valueLabel,
+    required this.subLabel,
+    this.size = 188,
+    this.startColor = SportEnergyColors.emerald,
+    this.endColor = SportEnergyColors.lime,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = progress.clamp(0.0, 1.0);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: clamped),
+      duration: const Duration(milliseconds: 550),
+      curve: Curves.easeOutCubic,
+      builder: (context, animVal, _) {
+        return SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _RadialGaugePainter(
+              progress: animVal,
+              startColor: startColor,
+              endColor: endColor,
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    valueLabel,
+                    style: SportEnergyTextStyles.kpiHero.copyWith(
+                      color: SportEnergyColors.lime,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subLabel,
+                    style: SportEnergyTextStyles.bodyMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RadialGaugePainter extends CustomPainter {
+  final double progress;
+  final Color startColor;
+  final Color endColor;
+
+  _RadialGaugePainter({
+    required this.progress,
+    required this.startColor,
+    required this.endColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - 18) / 2;
+    const startAngle = math.pi * 0.75;
+    const sweepTotal = math.pi * 1.5;
+
+    final trackPaint = Paint()
+      ..color = SportEnergyColors.surfaceElevated
+      ..strokeWidth = 14
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      sweepTotal,
+      false,
+      trackPaint,
+    );
+
+    if (progress > 0.005) {
+      final rect = Rect.fromCircle(center: center, radius: radius);
+      final sweep = sweepTotal * progress;
+      final fgPaint = Paint()
+        ..shader = SweepGradient(
+          startAngle: startAngle,
+          endAngle: startAngle + sweepTotal,
+          colors: [startColor, endColor],
+        ).createShader(rect)
+        ..strokeWidth = 14
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+
+      canvas.drawArc(rect, startAngle, sweep, false, fgPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadialGaugePainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// Multi-series Stacked Bar Chart for Power BI category composition.
+class BiStackedBarChart extends StatelessWidget {
+  final List<String> labels;
+  final List<List<double>> segments; // per bar: [s1, s2, ...]
+  final List<Color> colors;
+  final List<String> legendNames;
+
+  const BiStackedBarChart({
+    super.key,
+    required this.labels,
+    required this.segments,
+    this.colors = const [
+      SportEnergyColors.lime,
+      SportEnergyColors.emerald,
+      SportEnergyColors.warning,
+    ],
+    this.legendNames = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (labels.isEmpty || segments.isEmpty) {
+      return const Center(
+        child: Text(
+          'Aucune donnée empilée disponible.',
+          style: SportEnergyTextStyles.bodyMuted,
+        ),
+      );
+    }
+
+    final totals = segments
+        .map((s) => s.fold<double>(0, (sum, v) => sum + v))
+        .toList();
+    final maxY = totals.reduce((a, b) => a > b ? a : b).clamp(1.0, double.infinity);
+
+    return Column(
+      children: [
+        if (legendNames.isNotEmpty) ...[
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              for (int i = 0; i < legendNames.length; i++)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: colors[i % colors.length],
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(legendNames[i], style: SportEnergyTextStyles.caption),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        Expanded(
+          child: BarChart(
+            BarChartData(
+              maxY: maxY * 1.2,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: SportEnergyColors.outline.withValues(alpha: 0.5),
+                  strokeWidth: 1,
+                  dashArray: const [4, 4],
+                ),
+              ),
+              borderData: FlBorderData(
+                show: true,
+                border: const Border(
+                  bottom: BorderSide(color: SportEnergyColors.outline),
+                ),
+              ),
+              titlesData: FlTitlesData(
+                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 32,
+                    getTitlesWidget: (val, _) => Text(
+                      val.toStringAsFixed(0),
+                      style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 26,
+                    getTitlesWidget: (val, meta) {
+                      final idx = val.toInt();
+                      if (idx < 0 || idx >= labels.length) {
+                        return const SizedBox.shrink();
+                      }
+                      return SideTitleWidget(
+                        axisSide: meta.axisSide,
+                        child: Text(
+                          labels[idx],
+                          style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              barGroups: [
+                for (int i = 0; i < segments.length; i++)
+                  BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: totals[i],
+                        width: 18,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(6),
+                        ),
+                        rodStackItems: [
+                          for (int j = 0, acc = 0; j < segments[i].length; j++)
+                            () {
+                              final from = acc.toDouble();
+                              final to = from + segments[i][j];
+                              acc = to.round();
+                              return BarChartRodStackItem(
+                                from,
+                                to,
+                                colors[j % colors.length],
+                              );
+                            }(),
+                        ],
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

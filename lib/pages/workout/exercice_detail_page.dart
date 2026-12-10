@@ -12,26 +12,33 @@ import '../../widgets/common/video_player_widget.dart';
 
 class ExerciceDetailPage extends StatelessWidget {
   final String exerciceId;
+  final Exercise? initialExercise;
 
-  const ExerciceDetailPage({super.key, required this.exerciceId});
+  const ExerciceDetailPage({
+    super.key,
+    required this.exerciceId,
+    this.initialExercise,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final exercise = ExerciseDataService
-        .getExercises()
-        .firstWhere((e) => e.id == exerciceId, orElse: () => Exercise(
-              id: exerciceId,
-              name: 'Exercice inconnu',
-              category: '',
-              description: '',
-              imageUrl: '',
-              videoUrl: '',
-              difficulty: '',
-              duration: 0,
-              repetitions: 0,
-              sets: 0,
-              instructions: [],
-            ));
+    final exercise = initialExercise ??
+        ExerciseDataService.getExercises().firstWhere(
+          (e) => e.id == exerciceId,
+          orElse: () => Exercise(
+            id: exerciceId,
+            name: 'Exercice inconnu',
+            category: '',
+            description: '',
+            imageUrl: '',
+            videoUrl: '',
+            difficulty: '',
+            duration: 0,
+            repetitions: 0,
+            sets: 0,
+            instructions: [],
+          ),
+        );
 
     return Scaffold(
       backgroundColor: SportEnergyColors.background,

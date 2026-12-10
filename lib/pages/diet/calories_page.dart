@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
 
 class CaloriesPage extends StatefulWidget {
   const CaloriesPage({super.key});
@@ -126,50 +127,13 @@ class _CaloriesPageState extends State<CaloriesPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Cercle de progression
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 150,
-                        height: 150,
-                        child: CircularProgressIndicator(
-                          value: _progressPercentage.clamp(0.0, 1.0),
-                          strokeWidth: 12,
-                          backgroundColor: SportEnergyColors.surfaceElevated,
-                          valueColor: AlwaysStoppedAnimation<Color>(_progressColor),
-                        ),
-                      ),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${_totalCalories.toInt()}',
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: SportEnergyColors.lime,
-                            ),
-                          ),
-                          Text(
-                            '/ ${_dailyGoal.toInt()} cal',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: SportEnergyColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${(_progressPercentage * 100).toInt()}%',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _progressColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  BiRadialGauge(
+                    progress: _progressPercentage.clamp(0.0, 1.0),
+                    valueLabel: '${_totalCalories.toInt()}',
+                    subLabel: '/ ${_dailyGoal.toInt()} kcal (${(_progressPercentage * 100).toInt()}%)',
+                    size: 168,
+                    startColor: SportEnergyColors.emerald,
+                    endColor: _progressColor,
                   ),
                   const SizedBox(height: 16),
                   // Statistiques rapides

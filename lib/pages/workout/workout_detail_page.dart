@@ -168,7 +168,7 @@ class WorkoutDetailPage extends StatelessWidget {
                           Navigator.pushNamed(
                             context,
                             '/exercice/detail',
-                            arguments: exercise.id,
+                            arguments: exercise,
                           );
                         },
                         child: Column(

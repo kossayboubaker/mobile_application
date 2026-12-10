@@ -6,6 +6,8 @@ import 'package:projetmobile/theme/sport_energy_theme.dart';
 import 'package:projetmobile/widgets/add_edit_workout_dialog.dart';
 import 'package:projetmobile/widgets/charts/sport_bi_charts.dart';
 import 'package:projetmobile/widgets/common/sport_3d_poster_carousel.dart';
+import 'package:projetmobile/widgets/common/sport_splash_screen.dart';
+import 'package:projetmobile/theme/sport_energy_colors.dart';
 
 void main() {
   test('BiTrendDelta handles valid comparison and zero/null baselines safely', () {
@@ -88,6 +90,28 @@ void main() {
                     DateTime.now().subtract(const Duration(days: 2)),
                   ],
                 ),
+                const SizedBox(height: 16),
+                const BiRadialGauge(
+                  progress: 0.75,
+                  valueLabel: '6/8',
+                  subLabel: 'verres',
+                ),
+                const SizedBox(height: 16),
+                const SizedBox(
+                  height: 160,
+                  child: BiStackedBarChart(
+                    labels: ['Lun', 'Mar'],
+                    segments: [
+                      [20, 15],
+                      [30, 10],
+                    ],
+                    legendNames: ['Cardio', 'Force'],
+                    colors: [
+                      SportEnergyColors.lime,
+                      SportEnergyColors.emerald,
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -98,5 +122,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('SPORT ENERGY\nTHE NEXT LEVEL'), findsOneWidget);
+    expect(find.text('6/8'), findsOneWidget);
+  });
+
+  testWidgets('SportSplashOverlay renders and settles cleanly', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SportEnergyTheme.darkTheme(),
+        home: const SportSplashOverlay(
+          duration: Duration(milliseconds: 200),
+          child: Scaffold(body: Text('Ready')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Ready'), findsOneWidget);
   });
 }

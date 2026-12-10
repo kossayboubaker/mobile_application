@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:provider/provider.dart';
 import 'package:projetmobile/providers/auth_provider.dart';
 import 'package:projetmobile/providers/subscription_provider.dart';
@@ -16,6 +15,8 @@ import 'package:projetmobile/services/sync_service.dart';
 import 'package:projetmobile/services/supabase_service.dart';
 import 'theme/sport_energy_colors.dart';
 import 'theme/sport_energy_theme.dart';
+import 'widgets/common/sport_splash_screen.dart';
+import 'models/exercise.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -102,15 +103,15 @@ void main() async {
   await SupabaseService.initialize();
 
   // Initialisation de sqflite selon la plateforme
-  if (kIsWeb) {
-    // Web : sqflite_common_ffi_web (IndexedDB via WebAssembly)
-    databaseFactory = databaseFactoryFfiWeb;
-  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    // Desktop : FFI natif
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+  if (!kIsWeb) {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      // Desktop : FFI natif requis
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+    // Android/iOS : sqflite s'initialise automatiquement
   }
-  // Android/iOS : sqflite s'initialise automatiquement
+  // Web : pas de sqflite — l'app tourne sans persistance locale
 
   SyncService(); // initialize reconnect listener
 
@@ -139,9 +140,10 @@ class MyApp extends StatelessWidget {
       theme: SportEnergyTheme.darkTheme(),
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {
-          return auth.isAuthenticated
+          final page = auth.isAuthenticated
               ? const MainNavigation()
               : const LoginPage();
+          return SportSplashOverlay(child: page);
         },
       ),
       routes: {
@@ -171,8 +173,14 @@ class MyApp extends StatelessWidget {
         },
         '/exercice/library': (context) => const ExerciceLibraryPage(),
         '/exercice/detail': (context) {
-          final id = ModalRoute.of(context)!.settings.arguments as String;
-          return ExerciceDetailPage(exerciceId: id);
+          final arg = ModalRoute.of(context)!.settings.arguments;
+          if (arg is Exercise) {
+            return ExerciceDetailPage(
+              exerciceId: arg.id,
+              initialExercise: arg,
+            );
+          }
+          return ExerciceDetailPage(exerciceId: arg as String);
         },
 
         // === DIET & NUTRITION ===
