@@ -1,10 +1,23 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
-import 'package:bcrypt/bcrypt.dart';
-import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 
 import '../models/utilisateur.dart';
 import 'database_helper.dart';
+
+/// Hash un mot de passe avec SHA-256 + sel fixe.
+/// Compatible web, Android, iOS et desktop.
+/// Note : pour une production sécurisée, utiliser un sel unique par utilisateur.
+String _hashPassword(String password) {
+  const salt = 'sport_energy_salt_v1';
+  final bytes = utf8.encode(salt + password);
+  return sha256.convert(bytes).toString();
+}
+
+bool _checkPassword(String password, String hash) {
+  return _hashPassword(password) == hash;
+}
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -14,19 +27,14 @@ class AuthService {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
   Utilisateur? _currentUser;
-  String? _token;
   DateTime? _expiryTime;
   Timer? _authTimer;
 
-  static const String _jwtSecret = String.fromEnvironment(
-    'JWT_SECRET',
-    defaultValue: 'dev-secret-change-in-production',
-  );
-
   Utilisateur? get currentUser => _currentUser;
-  String? get token => _token;
   bool get isAuthenticated =>
-      _token != null && _expiryTime != null && _expiryTime!.isAfter(DateTime.now());
+      _currentUser != null &&
+      _expiryTime != null &&
+      _expiryTime!.isAfter(DateTime.now());
 
   Future<Utilisateur> register({
     required String nom,
@@ -47,7 +55,7 @@ class AuthService {
       throw Exception('Invalid email format');
     }
     final id = Uuid().v4();
-    final hashed = BCrypt.hashpw(password, BCrypt.gensalt());
+    final hashed = _hashPassword(password);
     final user = Utilisateur(
       idUtilisateur: id,
       nom: nom,
@@ -65,7 +73,7 @@ class AuthService {
     return user;
   }
 
-  Future<String> login({
+  Future<void> login({
     required String email,
     required String password,
   }) async {
@@ -73,18 +81,15 @@ class AuthService {
     if (user == null) {
       throw Exception('User not found');
     }
-    if (!BCrypt.checkpw(password, user.motDePasse)) {
+    if (!_checkPassword(password, user.motDePasse)) {
       throw Exception('Invalid password');
     }
     _currentUser = user;
-    _generateToken(user);
+    _expiryTime = DateTime.now().add(const Duration(minutes: 30));
     _autoLogout();
-    return _token!;
   }
 
-
   void logout() {
-    _token = null;
     _currentUser = null;
     _expiryTime = null;
     if (_authTimer != null) {
@@ -95,21 +100,6 @@ class AuthService {
 
   void updateCurrentUser(Utilisateur user) {
     _currentUser = user;
-  }
-
-  void _generateToken(Utilisateur user) {
-    final jwt = JWT(
-      {
-        'id': user.idUtilisateur,
-        'role': user.role,
-      },
-    );
-    final token = jwt.sign(
-      SecretKey(_jwtSecret),
-      expiresIn: Duration(minutes: 30),
-    );
-    _token = token;
-    _expiryTime = DateTime.now().add(const Duration(minutes: 30));
   }
 
   void _autoLogout() {

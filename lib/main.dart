@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:provider/provider.dart';
 import 'package:projetmobile/providers/auth_provider.dart';
 import 'package:projetmobile/providers/subscription_provider.dart';
@@ -16,6 +15,8 @@ import 'package:projetmobile/services/sync_service.dart';
 import 'package:projetmobile/services/supabase_service.dart';
 import 'theme/sport_energy_colors.dart';
 import 'theme/sport_energy_theme.dart';
+import 'widgets/common/sport_splash_screen.dart';
+import 'models/exercise.dart';
 
 // Pages d'authentification
 import 'pages/auth/login_page.dart';
@@ -102,15 +103,15 @@ void main() async {
   await SupabaseService.initialize();
 
   // Initialisation de sqflite selon la plateforme
-  if (kIsWeb) {
-    // Web : sqflite_common_ffi_web (IndexedDB via WebAssembly)
-    databaseFactory = databaseFactoryFfiWeb;
-  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    // Desktop : FFI natif
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+  if (!kIsWeb) {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      // Desktop : FFI natif requis
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+    // Android/iOS : sqflite s'initialise automatiquement
   }
-  // Android/iOS : sqflite s'initialise automatiquement
+  // Web : pas de sqflite — l'app tourne sans persistance locale
 
   SyncService(); // initialize reconnect listener
 
@@ -139,9 +140,10 @@ class MyApp extends StatelessWidget {
       theme: SportEnergyTheme.darkTheme(),
       home: Consumer<AuthProvider>(
         builder: (context, auth, _) {
-          return auth.isAuthenticated
+          final page = auth.isAuthenticated
               ? const MainNavigation()
               : const LoginPage();
+          return SportSplashOverlay(child: page);
         },
       ),
       routes: {
@@ -171,8 +173,14 @@ class MyApp extends StatelessWidget {
         },
         '/exercice/library': (context) => const ExerciceLibraryPage(),
         '/exercice/detail': (context) {
-          final id = ModalRoute.of(context)!.settings.arguments as String;
-          return ExerciceDetailPage(exerciceId: id);
+          final arg = ModalRoute.of(context)!.settings.arguments;
+          if (arg is Exercise) {
+            return ExerciceDetailPage(
+              exerciceId: arg.id,
+              initialExercise: arg,
+            );
+          }
+          return ExerciceDetailPage(exerciceId: arg as String);
         },
 
         // === DIET & NUTRITION ===
@@ -300,56 +308,85 @@ class _MainNavigationState extends State<MainNavigation> {
     final authProvider = Provider.of<AuthProvider>(context);
     final isAdmin = authProvider.isAdmin;
     final isNutritionist = authProvider.user?.role == 'Nutritionniste';
+    final items = isNutritionist
+        ? const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_outlined),
+              activeIcon: Icon(Icons.dashboard_rounded),
+              label: 'Dashboard',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Profil',
+            ),
+          ]
+        : [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_outlined),
+              activeIcon: Icon(Icons.dashboard_rounded),
+              label: 'Dashboard',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.fitness_center_outlined),
+              activeIcon: Icon(Icons.fitness_center_rounded),
+              label: 'Workouts',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Profil',
+            ),
+            if (isAdmin)
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.admin_panel_settings_outlined),
+                activeIcon: Icon(Icons.admin_panel_settings_rounded),
+                label: 'Admin',
+              ),
+          ];
+
+    final safeIndex = _selectedIndex >= items.length ? 0 : _selectedIndex;
 
     return Scaffold(
-      body: _pages[_selectedIndex],
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: SportEnergyColors.backgroundSecondary,
-          border: Border(top: BorderSide(color: SportEnergyColors.outline)),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: BottomNavigationBar(
-          items: isNutritionist
-              ? [
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.dashboard),
-                    label: 'Dashboard',
-                  ),
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.person),
-                    label: 'Profil',
-                  ),
-                ]
-              : [
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.dashboard),
-                    label: 'Dashboard',
-                  ),
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.fitness_center),
-                    label: 'Workouts',
-                  ),
-                  const BottomNavigationBarItem(
-                    icon: Icon(Icons.person),
-                    label: 'Profil',
-                  ),
-                  if (isAdmin)
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.admin_panel_settings),
-                      label: 'Admin',
-                    ),
-                ],
-          currentIndex: _selectedIndex,
-          selectedItemColor: SportEnergyColors.lime,
-          unselectedItemColor: SportEnergyColors.textSecondary,
-          onTap: _onItemTapped,
-          backgroundColor: SportEnergyColors.backgroundSecondary,
-          elevation: 0,
-          showSelectedLabels: true,
-          showUnselectedLabels: true,
-          type: BottomNavigationBarType.fixed,
+      extendBody: false,
+      body: _pages[safeIndex],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          decoration: BoxDecoration(
+            color: SportEnergyColors.backgroundSecondary,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: SportEnergyColors.outline),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x88000000),
+                blurRadius: 20,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: BottomNavigationBar(
+            items: items,
+            currentIndex: safeIndex,
+            selectedItemColor: SportEnergyColors.lime,
+            unselectedItemColor: SportEnergyColors.textSecondary,
+            selectedLabelStyle: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 11,
+            ),
+            onTap: _onItemTapped,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            showSelectedLabels: true,
+            showUnselectedLabels: true,
+            type: BottomNavigationBarType.fixed,
+          ),
         ),
       ),
     );

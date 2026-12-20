@@ -1,135 +1,185 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/nutrition_service.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
-class DietPage extends StatelessWidget {
+class DietPage extends StatefulWidget {
   const DietPage({super.key});
+
+  @override
+  State<DietPage> createState() => _DietPageState();
+}
+
+class _DietPageState extends State<DietPage> {
+  int _assignedMealsCount = 0;
+  int _assignedCalories = 0;
+  double _assignedProteins = 0;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNutritionSummary();
+  }
+
+  Future<void> _loadNutritionSummary() async {
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    if (userId == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+
+    try {
+      final service = NutritionService();
+      await service.init();
+      final meals = await service.getMealsForAthlete(userId);
+      int kcal = 0;
+      double protein = 0;
+      for (final m in meals) {
+        kcal += (m['calories'] as num?)?.toInt() ?? 0;
+        protein += (m['protein'] as num?)?.toDouble() ?? 0.0;
+      }
+      if (mounted) {
+        setState(() {
+          _assignedMealsCount = meals.length;
+          _assignedCalories = kcal;
+          _assignedProteins = protein;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Nutrition'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      backgroundColor: SportEnergyColors.background,
+      appBar: AppBar(title: const Text('Nutrition')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(SportEnergySpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // En-tête
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
+            Interactive3DTiltCard(
+              glowColor: SportEnergyColors.emerald,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const StatusBadge(
+                    label: 'NUTRITION & HYDRATATION',
+                    icon: Icons.eco_outlined,
+                    color: SportEnergyColors.emerald,
+                  ),
+                  const SizedBox(height: SportEnergySpacing.md),
                   const Text(
                     'Votre Nutrition',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: SportEnergyColors.onLime,
-                    ),
+                    style: SportEnergyTextStyles.displayLarge,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Suivez votre alimentation et restez en forme',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: SportEnergyColors.textPrimary.withValues(alpha: 0.9),
-                    ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Suivez votre alimentation, hydratation et plans assignés.',
+                    style: SportEnergyTextStyles.bodyMuted,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-
-            // Cartes de fonctionnalités
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
+            const SizedBox(height: SportEnergySpacing.xl),
+            const SectionHeader(title: 'Résumé Assigné'),
+            const SizedBox(height: SportEnergySpacing.md),
+            if (_loading)
+              const LoadingState()
+            else
+              Row(
                 children: [
-                  _buildFeatureCard(
-                    context,
-                    'Plan Repas',
-                    Icons.restaurant_menu,
-                    const Color(0xFF4285F4),
-                        () => Navigator.pushNamed(context, '/meal-plan'),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Plats assignés',
+                      value: '$_assignedMealsCount',
+                      icon: Icons.restaurant_menu_rounded,
+                      accentColor: SportEnergyColors.lime,
+                    ),
                   ),
-                  _buildFeatureCard(
-                    context,
-                    'Conseils Nutrition',
-                    Icons.lightbulb,
-                    const Color(0xFFEA4335),
-                        () => Navigator.pushNamed(context, '/nutrition-tips'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Calories',
+                      value: '$_assignedCalories',
+                      icon: Icons.local_fire_department_rounded,
+                      accentColor: SportEnergyColors.warning,
+                    ),
                   ),
-                  _buildFeatureCard(
-                    context,
-                    'Suivi Eau',
-                    Icons.water_drop,
-                    const Color(0xFF34A853),
-                        () => Navigator.pushNamed(context, '/water-tracker'),
-                  ),
-                  _buildFeatureCard(
-                    context,
-                    'Calories',
-                    Icons.local_fire_department,
-                    const Color(0xFFFF9800),
-                        () => Navigator.pushNamed(context, '/calories'),
-                  ),
-                  _buildFeatureCard(
-                    context,
-                    'Mode Ramadan',
-                    Icons.nightlight_round,
-                    SportEnergyColors.lime,
-                        () => Navigator.pushNamed(context, '/ramadan-mode'),
-                  ),
-                  _buildFeatureCard(
-                    context,
-                    'Mon journal 📓',
-                    Icons.menu_book,
-                    const Color(0xFF795548),
-                        () => Navigator.pushNamed(context, '/diet/meal-journal'),
-                  ),
-                  _buildFeatureCard(
-                    context,
-                    'Scan produit 🔍',
-                    Icons.qr_code_scanner,
-                    const Color(0xFF607D8B),
-                        () => Navigator.pushNamed(context, '/diet/barcode-scan'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      label: 'Protéines',
+                      value: '${_assignedProteins.toStringAsFixed(0)}g',
+                      icon: Icons.bolt_rounded,
+                      accentColor: SportEnergyColors.emerald,
+                    ),
                   ),
                 ],
               ),
-            ),
-
-            // Statistiques rapides
-            const SizedBox(height: 24),
-            const Text(
-              'Aujourd\'hui',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            const SizedBox(height: SportEnergySpacing.xl),
+            const SectionHeader(title: 'Outils Nutrition'),
+            const SizedBox(height: SportEnergySpacing.md),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: SportEnergySpacing.md,
+              mainAxisSpacing: SportEnergySpacing.md,
+              childAspectRatio: 1.2,
               children: [
-                _buildStatItem('1850', 'Calories'),
-                _buildStatItem('125g', 'Protéines'),
-                _buildStatItem('2.1L', 'Eau'),
-                _buildStatItem('85%', 'Objectif'),
+                _DietTile(
+                  title: 'Plan Repas',
+                  icon: Icons.restaurant_menu_rounded,
+                  accent: SportEnergyColors.lime,
+                  onTap: () => Navigator.pushNamed(context, '/meal-plan'),
+                ),
+                _DietTile(
+                  title: 'Conseils',
+                  icon: Icons.lightbulb_outline_rounded,
+                  accent: SportEnergyColors.info,
+                  onTap: () => Navigator.pushNamed(context, '/nutrition-tips'),
+                ),
+                _DietTile(
+                  title: 'Suivi Eau',
+                  icon: Icons.water_drop_outlined,
+                  accent: SportEnergyColors.emerald,
+                  onTap: () => Navigator.pushNamed(context, '/water-tracker'),
+                ),
+                _DietTile(
+                  title: 'Calories',
+                  icon: Icons.local_fire_department_outlined,
+                  accent: SportEnergyColors.warning,
+                  onTap: () => Navigator.pushNamed(context, '/calories'),
+                ),
+                _DietTile(
+                  title: 'Mode Ramadan',
+                  icon: Icons.nightlight_round,
+                  accent: SportEnergyColors.limeMuted,
+                  onTap: () => Navigator.pushNamed(context, '/ramadan-mode'),
+                ),
+                _DietTile(
+                  title: 'Mon Journal',
+                  icon: Icons.menu_book_rounded,
+                  accent: SportEnergyColors.violet,
+                  onTap: () => Navigator.pushNamed(context, '/diet/meal-journal'),
+                ),
+                _DietTile(
+                  title: 'Scan Produit',
+                  icon: Icons.qr_code_scanner_rounded,
+                  accent: SportEnergyColors.info,
+                  onTap: () => Navigator.pushNamed(context, '/diet/barcode-scan'),
+                ),
               ],
             ),
           ],
@@ -137,51 +187,47 @@ class DietPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildFeatureCard(BuildContext context, String title, IconData icon, Color color, VoidCallback onTap) {
-    return Card(
-      elevation: 4,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 40, color: color),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
+class _DietTile extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _DietTile({
+    required this.title,
+    required this.icon,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SportEnergyCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(SportEnergySpacing.md),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: SportEnergyRadius.mdAll,
             ),
-          ],
-        ),
+            child: Icon(icon, size: 26, color: accent),
+          ),
+          const SizedBox(height: SportEnergySpacing.sm),
+          Text(
+            title,
+            style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 14),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildStatItem(String value, String label) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: SportEnergyColors.lime,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: SportEnergyColors.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

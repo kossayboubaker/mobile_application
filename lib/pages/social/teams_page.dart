@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class TeamsPage extends StatelessWidget {
   const TeamsPage({super.key});
@@ -7,13 +9,12 @@ class TeamsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Communauté'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: const Icon(Icons.search_rounded, color: SportEnergyColors.lime),
             onPressed: () => _showSearchDialog(context),
           ),
         ],
@@ -23,36 +24,25 @@ class TeamsPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // En-tête
-            Container(
-              width: double.infinity,
+            Interactive3DTiltCard(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [SportEnergyColors.lime, SportEnergyColors.limeMuted],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  StatusBadge(
+                    label: 'COMMUNAUTÉ SPORT ENERGY',
+                    icon: Icons.groups_rounded,
+                    color: SportEnergyColors.lime,
+                  ),
+                  SizedBox(height: 12),
                   Text(
                     'Communauté Sport Energy',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: SportEnergyColors.onLime,
-                    ),
+                    style: SportEnergyTextStyles.headline,
                   ),
-                  SizedBox(height: 8),
+                  SizedBox(height: 6),
                   Text(
                     'Rejoignez des équipes et motivez-vous ensemble',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: SportEnergyColors.textPrimary,
-                    ),
+                    style: SportEnergyTextStyles.bodyMuted,
                   ),
                 ],
               ),
@@ -63,6 +53,7 @@ class TeamsPage extends StatelessWidget {
             // Cartes de fonctionnalités
             GridView.count(
               crossAxisCount: 2,
+              childAspectRatio: 1.05,
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
               shrinkWrap: true,
@@ -125,10 +116,14 @@ class TeamsPage extends StatelessWidget {
             const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Vos Équipes',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Text(
+                    'Vos Équipes',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                SizedBox(width: 8),
                 Text(
                   'Voir tout',
                   style: TextStyle(
@@ -211,31 +206,38 @@ class TeamsPage extends StatelessWidget {
 
   // --- Feature Cards ---
   static Widget _buildFeatureCard(BuildContext context, String title, IconData icon, Color color, String subtitle, VoidCallback onTap) {
-    return Card(
-      elevation: 4,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 30, color: color),
-              ),
-              const SizedBox(height: 12),
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary)),
-            ],
+    return SportEnergyCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 28, color: color),
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            subtitle,
+            style: SportEnergyTextStyles.caption,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
@@ -243,41 +245,48 @@ class TeamsPage extends StatelessWidget {
   // --- Team Cards ---
   static Widget _buildTeamCard(String name, String members, IconData icon, String description, VoidCallback onTap) {
     return Container(
-      width: 180,
+      width: 214,
       margin: const EdgeInsets.only(right: 12),
-      child: Card(
-        elevation: 2,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: SportEnergyCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: SportEnergyColors.lime.withValues(alpha: 0.1),
-                      child: Icon(icon, color: SportEnergyColors.lime),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.green[50],
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(members, style: const TextStyle(fontSize: 12, color: SportEnergyColors.lime)),
-                    ),
-                  ],
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: SportEnergyColors.lime.withValues(alpha: 0.14),
+                  child: Icon(icon, size: 18, color: SportEnergyColors.lime),
                 ),
-                const SizedBox(height: 12),
-                Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(description, style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: StatusBadge(
+                      label: members,
+                      color: SportEnergyColors.lime,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(
+              name,
+              style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 15),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              description,
+              style: SportEnergyTextStyles.caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );

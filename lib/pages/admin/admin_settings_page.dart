@@ -77,8 +77,6 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Paramètres Système'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           if (!_isLoading && !_isSaving)
             TextButton(

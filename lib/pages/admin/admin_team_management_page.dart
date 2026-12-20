@@ -432,8 +432,6 @@ class _AdminTeamManagementPageState extends State<AdminTeamManagementPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gestion des Équipes'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

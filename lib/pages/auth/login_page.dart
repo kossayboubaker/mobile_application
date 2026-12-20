@@ -5,8 +5,11 @@ import '../../widgets/auth/auth_text_field.dart';
 import '../../widgets/common/loading_indicator.dart';
 import '../../widgets/common/error_widget.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_animations.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -84,81 +87,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  SportEnergyColors.backgroundSecondary,
-                  SportEnergyColors.background,
-                ],
-              ),
-            ),
-          ),
-
-          // Subtle lime ambient orbs
-          AnimatedBuilder(
-            animation: _floatingController,
-            builder: (context, child) {
-              return Positioned(
-                top: 40 + (_floatingController.value * 24),
-                right: -60,
-                child: Container(
-                  width: 210,
-                  height: 210,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SportEnergyColors.lime.withValues(alpha: 0.06),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          AnimatedBuilder(
-            animation: _floatingController,
-            builder: (context, child) {
-              return Positioned(
-                bottom: 90 - (_floatingController.value * 30),
-                left: -40,
-                child: Container(
-                  width: 160,
-                  height: 160,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SportEnergyColors.lime.withValues(alpha: 0.04),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          AnimatedBuilder(
-            animation: _floatingController,
-            builder: (context, child) {
-              return Positioned(
-                top: size.height * 0.3 + (_floatingController.value * 16),
-                left: size.width * 0.72,
-                child: Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SportEnergyColors.limeMuted.withValues(alpha: 0.05),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          // Main Content
+      body: SportAnimated3DBackground(
+        intensity: 1.0,
+        child: Stack(
+          children: [
+            // Main Content
           Consumer<AuthProvider>(
             builder: (context, auth, child) {
               return SafeArea(
@@ -172,17 +107,18 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            // Brand Badge
+                            // 3D Glowing Brand Crest
                             Container(
                               width: 88,
                               height: 88,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: SportEnergyColors.surfaceElevated,
+                                gradient: SportEnergyColors.heroGradient,
                                 border: Border.all(
                                   color: SportEnergyColors.lime,
                                   width: 2,
                                 ),
+                                boxShadow: SportEnergyShadows.limeGlow(0.32),
                               ),
                               child: const Icon(
                                 Icons.bolt_rounded,
@@ -194,6 +130,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                             const Text(
                               'SPORT ENERGY',
                               style: TextStyle(
+                                fontFamily: SportEnergyTextStyles.displayFont,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 2.4,
@@ -203,15 +140,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
                             const SizedBox(height: 24),
 
-                            // Card Container
-                            Container(
+                            // Frosted Glass Form Card
+                            ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 450),
-                              decoration: BoxDecoration(
-                                color: SportEnergyColors.surface,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(color: SportEnergyColors.outline),
-                              ),
-                              child: Padding(
+                              child: GlassPanel(
+                                borderRadius: 24,
                                 padding: const EdgeInsets.all(28.0),
                                 child: Form(
                                   key: _formKey,
@@ -300,34 +233,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                       if (auth.isLoading)
                                         const Center(child: LoadingIndicator())
                                       else
-                                        SizedBox(
-                                          width: double.infinity,
-                                          height: 54,
-                                          child: ElevatedButton(
-                                            onPressed: _submit,
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: SportEnergyColors.lime,
-                                              foregroundColor: SportEnergyColors.onLime,
-                                              elevation: 0,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(16),
-                                              ),
-                                            ),
-                                            child: const Row(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                Icon(Icons.login, size: 22),
-                                                SizedBox(width: 10),
-                                                Text(
-                                                  'Se connecter',
-                                                  style: TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
+                                        GradientActionButton(
+                                          label: 'Se connecter',
+                                          icon: Icons.login,
+                                          onPressed: _submit,
                                         ),
 
                                       const SizedBox(height: 22),
@@ -373,6 +282,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             },
           ),
         ],
+      ),
       ),
     );
   }

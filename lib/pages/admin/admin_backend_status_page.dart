@@ -92,8 +92,6 @@ class _AdminBackendStatusPageState extends State<AdminBackendStatusPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Statut Backend & IA'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

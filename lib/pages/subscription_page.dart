@@ -212,38 +212,38 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sport Energy Premium ⭐'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Section 1 — DEMO banner
+            // Section 1 — Simulation notice (dark contrast)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF3E0),
-                border: Border.all(color: const Color(0xFFFF9800)),
-                borderRadius: BorderRadius.circular(8),
+                color: SportEnergyColors.warning.withValues(alpha: 0.12),
+                border: Border.all(
+                  color: SportEnergyColors.warning.withValues(alpha: 0.45),
+                ),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Row(
+              child: const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.info_outline,
-                    color: Color(0xFFFF9800),
+                    color: SportEnergyColors.warning,
                     size: 18,
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '[DEMO] Paiements en mode simulation — Intégration réelle disponible après configuration backend',
                       style: TextStyle(
                         fontSize: 12,
-                        color: SportEnergyColors.textSecondary,
+                        color: SportEnergyColors.textPrimary,
                       ),
                     ),
                   ),

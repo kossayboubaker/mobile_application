@@ -12,26 +12,33 @@ import '../../widgets/common/video_player_widget.dart';
 
 class ExerciceDetailPage extends StatelessWidget {
   final String exerciceId;
+  final Exercise? initialExercise;
 
-  const ExerciceDetailPage({super.key, required this.exerciceId});
+  const ExerciceDetailPage({
+    super.key,
+    required this.exerciceId,
+    this.initialExercise,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final exercise = ExerciseDataService
-        .getExercises()
-        .firstWhere((e) => e.id == exerciceId, orElse: () => Exercise(
-              id: exerciceId,
-              name: 'Exercice inconnu',
-              category: '',
-              description: '',
-              imageUrl: '',
-              videoUrl: '',
-              difficulty: '',
-              duration: 0,
-              repetitions: 0,
-              sets: 0,
-              instructions: [],
-            ));
+    final exercise = initialExercise ??
+        ExerciseDataService.getExercises().firstWhere(
+          (e) => e.id == exerciceId,
+          orElse: () => Exercise(
+            id: exerciceId,
+            name: 'Exercice inconnu',
+            category: '',
+            description: '',
+            imageUrl: '',
+            videoUrl: '',
+            difficulty: '',
+            duration: 0,
+            repetitions: 0,
+            sets: 0,
+            instructions: [],
+          ),
+        );
 
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
@@ -43,12 +50,46 @@ class ExerciceDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SportImage(
-              imageUrl: exercise.imageUrl,
-              height: 190,
-              width: double.infinity,
+            ClipRRect(
               borderRadius: BorderRadius.circular(18),
-              iconSize: 56,
+              child: Stack(
+                children: [
+                  if (exercise.imageUrl.trim().startsWith('http'))
+                    SportImage(
+                      imageUrl: exercise.imageUrl,
+                      height: 190,
+                      width: double.infinity,
+                      iconSize: 56,
+                    )
+                  else
+                    Image.asset(
+                      'assets/images/posters/poster_strength.jpg',
+                      height: 190,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => SportImage(
+                        imageUrl: exercise.imageUrl,
+                        height: 190,
+                        width: double.infinity,
+                        iconSize: 56,
+                      ),
+                    ),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            SportEnergyColors.background.withValues(alpha: 0.72),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             SportEnergyCard(
@@ -209,7 +250,7 @@ class ExerciceDetailPage extends StatelessWidget {
                     .toLowerCase()
                     .contains('athlete') ??
                 false)
-              PrimaryActionButton(
+              GradientActionButton(
                 label: 'Ajouter à ma séance',
                 icon: Icons.add,
                 onPressed: () =>

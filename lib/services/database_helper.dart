@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
-import 'package:bcrypt/bcrypt.dart';
+import 'package:crypto/crypto.dart';
+import 'package:uuid/uuid.dart';
 import '../models/utilisateur.dart';
+import '../models/body_measurement.dart';
+import '../models/meal_analysis.dart';
+import 'database_migrations.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -26,10 +31,12 @@ class DatabaseHelper {
       databaseFactory = databaseFactoryFfi;
     }
 
-    String path = join(await getDatabasesPath(), 'sport_energy.db');
+    final String path = kIsWeb
+        ? 'sport_energy.db'
+        : join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 8,
+      version: 11,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -79,8 +86,10 @@ class DatabaseHelper {
 
     // Body measurements — v8
     await _createBodyMeasurementsTable(db);
+    await addBodyMeasurementMetadata(db);
 
-    await _seedDefaultWorkouts(db);
+    await createPoseSessionsTable(db);
+    await createMealAnalysesTable(db);
 
     return db;
   }
@@ -119,10 +128,14 @@ class DatabaseHelper {
         height REAL NOT NULL,
         weight REAL NOT NULL,
         imc REAL NOT NULL,
-        recordedAt TEXT NOT NULL
+        recordedAt TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'manual',
+        isValidated INTEGER NOT NULL DEFAULT 0
       )
     ''');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_body_measurements_user ON body_measurements(userId)');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_body_measurements_user ON body_measurements(userId)',
+    );
   }
 
   Future<void> _createWorkoutTables(Database db) async {
@@ -161,87 +174,12 @@ class DatabaseHelper {
     ''');
 
     // Indexes for filtered/joined columns
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)');
-  }
-
-  Future<void> _seedDefaultWorkouts(Database db) async {
-    final count = await db.rawQuery('SELECT COUNT(*) as count FROM workouts');
-    if ((count.first['count'] as int? ?? 0) > 0) return;
-
-    // Default workout 1
-    final workout1Id = 'workout-1';
-    await db.insert('workouts', {
-      'id': workout1Id,
-      'name': 'Programme Cardio Débutant',
-      'description': 'Programme d\'entraînement cardiovasculaire pour débutants',
-      'imageUrl': 'https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=400&q=80',
-      'totalDuration': 30,
-      'difficulty': 'Débutant',
-      'caloriesBurned': 250,
-      'createdAt': DateTime.now().toIso8601String(),
-      'updatedAt': DateTime.now().toIso8601String(),
-    });
-
-    // Add exercises for workout 1
-    await db.insert('exercises', {
-      'id': 'exercise-1-1',
-      'workoutId': workout1Id,
-      'name': 'Marche rapide',
-      'category': 'Cardio',
-      'description': 'Marche rapide pendant 10 minutes',
-      'imageUrl': 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=400&q=80',
-      'videoUrl': '',
-      'difficulty': 'Débutant',
-      'duration': 10,
-      'repetitions': 1,
-      'sets': 1,
-      'instructions': 'Marchez à un rythme soutenu pendant 10 minutes. Gardez un bon rythme cardiaque.',
-    });
-
-    await db.insert('exercises', {
-      'id': 'exercise-1-2',
-      'workoutId': workout1Id,
-      'name': 'Jumping Jacks',
-      'category': 'Cardio',
-      'description': 'Sauts avec écart des jambes',
-      'imageUrl': 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=400&q=80',
-      'videoUrl': '',
-      'difficulty': 'Débutant',
-      'duration': 5,
-      'repetitions': 20,
-      'sets': 3,
-      'instructions': 'Sautez en écartant les jambes et en levant les bras au-dessus de la tête. Revenez à la position initiale.',
-    });
-
-    // Default workout 2
-    final workout2Id = 'workout-2';
-    await db.insert('workouts', {
-      'id': workout2Id,
-      'name': 'Entraînement Musculation',
-      'description': 'Programme de musculation complet',
-      'imageUrl': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&q=80',
-      'totalDuration': 45,
-      'difficulty': 'Intermédiaire',
-      'caloriesBurned': 300,
-      'createdAt': DateTime.now().toIso8601String(),
-      'updatedAt': DateTime.now().toIso8601String(),
-    });
-
-    await db.insert('exercises', {
-      'id': 'exercise-2-1',
-      'workoutId': workout2Id,
-      'name': 'Pompes',
-      'category': 'Pectoraux',
-      'description': 'Exercice de base pour les pectoraux',
-      'imageUrl': 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&q=80',
-      'videoUrl': '',
-      'difficulty': 'Intermédiaire',
-      'duration': 0,
-      'repetitions': 15,
-      'sets': 3,
-      'instructions': 'Positionnez-vous face au sol, mains écartées à largeur d\'épaules. Descendez le corps en pliant les coudes, puis remontez.',
-    });
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_workouts_difficulty ON workouts(difficulty)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_exercises_workout ON exercises(workoutId)',
+    );
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -299,8 +237,6 @@ class DatabaseHelper {
 
     // Workout tables must exist BEFORE program_assignments (FK references workouts(id))
     await _createWorkoutTables(db);
-    await _seedDefaultWorkouts(db);
-
     await db.execute('''
       CREATE TABLE program_assignments(
         programId TEXT NOT NULL,
@@ -316,21 +252,35 @@ class DatabaseHelper {
     await _createDefaultAdmin(db);
 
     // Indexes for filtered/joined columns
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)',
+    );
 
     await _createFeedbackTables(db);
 
     // Body measurements — v8
     await _createBodyMeasurementsTable(db);
+    await createPoseSessionsTable(db);
+    await createMealAnalysesTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-  if (oldVersion < 2) {
+    if (oldVersion < 2) {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS coach_athletes(
           coachId TEXT NOT NULL,
@@ -392,41 +342,33 @@ class DatabaseHelper {
 
     // Add IMC fields to users table for version 4
     if (oldVersion < 4) {
-      try {
-        await db.execute('ALTER TABLE users ADD COLUMN height REAL');
-      } catch (e) {
-        debugPrint('[DB Migration] Column may already exist or error: $e');
-      }
-      try {
-        await db.execute('ALTER TABLE users ADD COLUMN weight REAL');
-      } catch (e) {
-        debugPrint('[DB Migration] Column may already exist or error: $e');
-      }
-      try {
-        await db.execute('ALTER TABLE users ADD COLUMN age INTEGER');
-      } catch (e) {
-        debugPrint('[DB Migration] Column may already exist or error: $e');
-      }
-      try {
-        await db.execute('ALTER TABLE users ADD COLUMN gender TEXT');
-      } catch (e) {
-        debugPrint('[DB Migration] Column may already exist or error: $e');
-      }
+      await addMissingUserProfileColumns(db);
     }
 
     if (oldVersion < 5) {
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_program_assignments_athlete ON program_assignments(athleteId)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_program_assignments_program ON program_assignments(programId)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_coach_athletes_coach ON coach_athletes(coachId)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_coach_athletes_athlete ON coach_athletes(athleteId)',
+      );
     }
 
     // v6: workout/exercises tables now managed by DatabaseHelper (unified connection)
     if (oldVersion < 6) {
       await _createWorkoutTables(db);
-      await _seedDefaultWorkouts(db);
     }
 
     // v7: pain reports + RPE sessions
@@ -438,11 +380,25 @@ class DatabaseHelper {
     if (oldVersion < 8) {
       await _createBodyMeasurementsTable(db);
     }
+
+    // v9: provenance and validation state for body measurements.
+    if (oldVersion < 9) {
+      await _createBodyMeasurementsTable(db);
+      await addBodyMeasurementMetadata(db);
+    }
+
+    if (oldVersion < 10) {
+      await createPoseSessionsTable(db);
+    }
+
+    if (oldVersion < 11) {
+      await createMealAnalysesTable(db);
+    }
   }
 
   Future<void> _createDefaultAdmin(Database db) async {
     final adminId = 'admin-uuid';
-    final hashedPassword = BCrypt.hashpw('123456', BCrypt.gensalt());
+    final hashedPassword = sha256.convert(utf8.encode('sport_energy_salt_v1123456')).toString();
     await db.insert('users', {
       'idUtilisateur': adminId,
       'nom': 'Admin',
@@ -496,7 +452,9 @@ class DatabaseHelper {
     });
   }
 
-  Future<List<Map<String, Object?>>> getPainReportsForUser(String userId) async {
+  Future<List<Map<String, Object?>>> getPainReportsForUser(
+    String userId,
+  ) async {
     final db = await database;
     return await db.query(
       'pain_reports',
@@ -523,7 +481,9 @@ class DatabaseHelper {
     });
   }
 
-  Future<List<Map<String, Object?>>> getRpeSessionsForUser(String userId) async {
+  Future<List<Map<String, Object?>>> getRpeSessionsForUser(
+    String userId,
+  ) async {
     final db = await database;
     return await db.query(
       'rpe_sessions',
@@ -540,24 +500,232 @@ class DatabaseHelper {
     required double weight,
     required double imc,
     DateTime? recordedAt,
+    String source = BodyMeasurement.manualSource,
   }) async {
+    if (BodyMeasurement.validate(heightCm: height, weightKg: weight) != null) {
+      throw ArgumentError('Les mesures de taille ou de poids sont invalides.');
+    }
+    final calculatedImc = BodyMeasurement.calculateBmi(
+      heightCm: height,
+      weightKg: weight,
+    )!;
+    if (!imc.isFinite || (imc - calculatedImc).abs() > 0.1) {
+      throw ArgumentError('L’IMC fourni ne correspond pas aux mesures.');
+    }
     final db = await database;
     return await db.insert('body_measurements', {
       'userId': userId,
       'height': height,
       'weight': weight,
-      'imc': imc,
+      'imc': calculatedImc,
       'recordedAt': (recordedAt ?? DateTime.now()).toIso8601String(),
+      'source': source,
+      'isValidated': 1,
     });
   }
 
-  Future<List<Map<String, Object?>>> getBodyMeasurementsForUser(String userId) async {
+  Future<int> saveUserIMCDataAndRecordMeasurement({
+    required String userId,
+    required double height,
+    required double weight,
+    required int? age,
+    required String? gender,
+    int? measurementId,
+    DateTime? recordedAt,
+    String source = BodyMeasurement.manualSource,
+  }) async {
+    if (source != BodyMeasurement.manualSource &&
+        source != BodyMeasurement.cameraEstimateSource) {
+      throw ArgumentError('Source de mesure non prise en charge.');
+    }
+    final validationError = BodyMeasurement.validate(
+      heightCm: height,
+      weightKg: weight,
+      ageYears: age,
+    );
+    if (validationError != null) {
+      throw ArgumentError(validationError);
+    }
+
+    final db = await database;
+    final imc = BodyMeasurement.calculateBmi(
+      heightCm: height,
+      weightKg: weight,
+    )!;
+    return db.transaction((transaction) async {
+      if (measurementId == null) {
+        final updated = await transaction.update(
+          'users',
+          {'height': height, 'weight': weight, 'age': age, 'gender': gender},
+          where: 'idUtilisateur = ?',
+          whereArgs: [userId],
+        );
+        if (updated != 1) {
+          throw StateError('Aucun profil utilisateur mis à jour.');
+        }
+        return transaction.insert('body_measurements', {
+          'userId': userId,
+          'height': height,
+          'weight': weight,
+          'imc': imc,
+          'recordedAt': (recordedAt ?? DateTime.now()).toIso8601String(),
+          'source': source,
+          'isValidated': 1,
+        });
+      }
+
+      final updated = await transaction.update(
+        'body_measurements',
+        {
+          'height': height,
+          'weight': weight,
+          'imc': imc,
+          'source': BodyMeasurement.manualCorrectionSource,
+          'isValidated': 1,
+        },
+        where: 'id = ? AND userId = ?',
+        whereArgs: [measurementId, userId],
+      );
+      if (updated != 1) {
+        throw StateError('La mesure à corriger est introuvable.');
+      }
+      return measurementId;
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getBodyMeasurementsForUser(
+    String userId,
+  ) async {
     final db = await database;
     return await db.query(
       'body_measurements',
       where: 'userId = ?',
       whereArgs: [userId],
       orderBy: 'recordedAt ASC',
+    );
+  }
+
+  Future<int> deleteBodyMeasurement({
+    required String userId,
+    required int measurementId,
+  }) async {
+    final db = await database;
+    return db.delete(
+      'body_measurements',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [measurementId, userId],
+    );
+  }
+
+  Future<String> insertPoseSession({
+    required String userId,
+    required String exerciseId,
+    required String exerciseName,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int repetitions,
+    required Map<String, Object?> metrics,
+    required String modelVersion,
+    required String consentRef,
+    double? confidence,
+  }) async {
+    if (userId.trim().isEmpty ||
+        exerciseId.trim().isEmpty ||
+        exerciseName.trim().isEmpty ||
+        modelVersion.trim().isEmpty ||
+        consentRef.trim().isEmpty ||
+        repetitions < 0 ||
+        !endedAt.isAfter(startedAt) ||
+        (confidence != null &&
+            (!confidence.isFinite || confidence < 0 || confidence > 1))) {
+      throw ArgumentError('Les données de la séance d’analyse sont invalides.');
+    }
+
+    final id = const Uuid().v4();
+    final db = await database;
+    await db.insert('pose_sessions', {
+      'id': id,
+      'userId': userId,
+      'exerciseId': exerciseId,
+      'exerciseName': exerciseName,
+      'startedAt': startedAt.toIso8601String(),
+      'endedAt': endedAt.toIso8601String(),
+      'repetitions': repetitions,
+      'metrics': jsonEncode(metrics),
+      'modelVersion': modelVersion,
+      'confidence': confidence,
+      'consentRef': consentRef,
+    });
+    return id;
+  }
+
+  Future<List<Map<String, Object?>>> getPoseSessionsForUser(
+    String userId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'pose_sessions',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'endedAt DESC',
+    );
+  }
+
+  Future<String> saveMealAnalysis({
+    required String userId,
+    required DateTime analyzedAt,
+    required String source,
+    required List<ConfirmedMealFood> confirmedFoods,
+    required MealNutritionRange nutritionRange,
+    required String modelVersion,
+    required String consentRef,
+  }) async {
+    if (userId.trim().isEmpty ||
+        confirmedFoods.isEmpty ||
+        (source != 'photo_ai' && source != 'manual') ||
+        modelVersion.trim().isEmpty ||
+        consentRef.trim().isEmpty) {
+      throw ArgumentError('Les données du repas analysé sont invalides.');
+    }
+
+    final id = const Uuid().v4();
+    final db = await database;
+    await db.insert('meal_analyses', {
+      'id': id,
+      'userId': userId,
+      'analyzedAt': analyzedAt.toIso8601String(),
+      'source': source,
+      'confirmedFoods': jsonEncode(
+        confirmedFoods.map((food) => food.toJson()).toList(),
+      ),
+      'nutritionRange': jsonEncode(nutritionRange.toJson()),
+      'modelVersion': modelVersion,
+      'consentRef': consentRef,
+    });
+    return id;
+  }
+
+  Future<List<Map<String, Object?>>> getMealAnalysesForUser(
+    String userId,
+  ) async {
+    final db = await database;
+    return db.query(
+      'meal_analyses',
+      where: 'userId = ?',
+      whereArgs: [userId],
+      orderBy: 'analyzedAt DESC',
+    );
+  }
+
+  Future<int> deleteMealAnalysis({
+    required String userId,
+    required String analysisId,
+  }) async {
+    final db = await database;
+    return db.delete(
+      'meal_analyses',
+      where: 'id = ? AND userId = ?',
+      whereArgs: [analysisId, userId],
     );
   }
 
@@ -607,19 +775,19 @@ class DatabaseHelper {
   }
 
   // Program assignment helpers
-  Future<int> assignProgramToAthlete(String programId, String athleteId, {String? coachId}) async {
+  Future<int> assignProgramToAthlete(
+    String programId,
+    String athleteId, {
+    String? coachId,
+  }) async {
     try {
       final db = await database;
-      return await db.insert(
-        'program_assignments',
-        {
-          'programId': programId,
-          'athleteId': athleteId,
-          'coachId': coachId,
-          'assignedAt': DateTime.now().toIso8601String(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+      return await db.insert('program_assignments', {
+        'programId': programId,
+        'athleteId': athleteId,
+        'coachId': coachId,
+        'assignedAt': DateTime.now().toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     } catch (e) {
       // Return 0 on error to indicate nothing inserted
       debugPrint('Error assigning program: $e');
@@ -627,7 +795,10 @@ class DatabaseHelper {
     }
   }
 
-  Future<int> removeProgramAssignment(String programId, String athleteId) async {
+  Future<int> removeProgramAssignment(
+    String programId,
+    String athleteId,
+  ) async {
     try {
       final db = await database;
       return await db.delete(
@@ -657,7 +828,9 @@ class DatabaseHelper {
     }
   }
 
-  Future<List<Utilisateur>> getAssignedAthletesForProgram(String programId) async {
+  Future<List<Utilisateur>> getAssignedAthletesForProgram(
+    String programId,
+  ) async {
     try {
       final db = await database;
       final maps = await db.query(
@@ -670,7 +843,8 @@ class DatabaseHelper {
       final athleteIds = maps.map((e) => e['athleteId'] as String).toList();
       final users = await db.query(
         'users',
-        where: 'idUtilisateur IN (${List.filled(athleteIds.length, '?').join(',')})',
+        where:
+            'idUtilisateur IN (${List.filled(athleteIds.length, '?').join(',')})',
         whereArgs: athleteIds,
       );
       return users.map((e) => Utilisateur.fromJson(e)).toList();
@@ -682,9 +856,17 @@ class DatabaseHelper {
 
   // Pagination helpers
 
-  Future<List<Utilisateur>> getUsersPaginated({int page = 0, int pageSize = 20}) async {
+  Future<List<Utilisateur>> getUsersPaginated({
+    int page = 0,
+    int pageSize = 20,
+  }) async {
     final db = await database;
-    final maps = await db.query('users', limit: pageSize, offset: page * pageSize, orderBy: 'nom ASC');
+    final maps = await db.query(
+      'users',
+      limit: pageSize,
+      offset: page * pageSize,
+      orderBy: 'nom ASC',
+    );
     return maps.map((e) => Utilisateur.fromJson(e)).toList();
   }
 
@@ -702,22 +884,12 @@ class DatabaseHelper {
     required int? age,
     required String? gender,
   }) async {
-    try {
-      final db = await database;
-      return await db.update(
-        'users',
-        {
-          'height': height,
-          'weight': weight,
-          'age': age,
-          'gender': gender,
-        },
-        where: 'idUtilisateur = ?',
-        whereArgs: [userId],
-      );
-    } catch (e) {
-      debugPrint('Error updating user IMC data: $e');
-      return 0;
-    }
+    final db = await database;
+    return await db.update(
+      'users',
+      {'height': height, 'weight': weight, 'age': age, 'gender': gender},
+      where: 'idUtilisateur = ?',
+      whereArgs: [userId],
+    );
   }
 }

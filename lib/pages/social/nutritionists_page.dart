@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/social/nutritionist_detail_page.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class NutritionistsPage extends StatefulWidget {
   const NutritionistsPage({super.key});
@@ -70,50 +72,68 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
         title: const Text('Spécialistes Nutrition'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Column(
         children: [
-          // Filtre
           Container(
-            padding: const EdgeInsets.all(16),
-            color: SportEnergyColors.surface,
-            child: Row(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: const BoxDecoration(
+              color: SportEnergyColors.backgroundSecondary,
+              border: Border(
+                bottom: BorderSide(color: SportEnergyColors.outline),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Spécialité: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                Expanded(
-                  child: DropdownButton<String>(
-                    value: _selectedSpecialty,
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedSpecialty = value!;
-                      });
-                    },
-                    items: ['Tous', 'Nutrition Sportive', 'Végétarisme', 'Perte de poids', 'Performance']
-                        .map((specialty) => DropdownMenuItem(
-                      value: specialty,
-                      child: Text(specialty),
-                    ))
-                        .toList(),
+                const Text('Spécialité', style: SportEnergyTextStyles.label),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      'Tous',
+                      'Nutrition Sportive',
+                      'Végétarisme',
+                      'Perte de poids',
+                      'Performance',
+                    ].map((specialty) {
+                      final selected = _selectedSpecialty == specialty;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(specialty),
+                          selected: selected,
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _selectedSpecialty = specialty),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
               ],
             ),
           ),
 
-          // Liste des nutritionnistes
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _filteredNutritionists.length,
-              itemBuilder: (context, index) {
-                final nutritionist = _filteredNutritionists[index];
-                return _buildNutritionistCard(nutritionist, context);
-              },
-            ),
+            child: _filteredNutritionists.isEmpty
+                ? const EmptyState(
+                    icon: Icons.eco_outlined,
+                    title: 'Aucun nutritionniste trouvé',
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _filteredNutritionists.length,
+                    itemBuilder: (context, index) {
+                      final nutritionist = _filteredNutritionists[index];
+                      return _buildNutritionistCard(nutritionist, context);
+                    },
+                  ),
           ),
         ],
       ),
@@ -121,104 +141,99 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
   }
 
   Widget _buildNutritionistCard(Nutritionist nutritionist, BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 4,
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => NutritionistDetailPage(nutritionist: nutritionist),
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Photo
-              CircleAvatar(
-                radius: 40,
-                backgroundImage: NetworkImage(nutritionist.imageUrl),
-              ),
-              const SizedBox(width: 16),
-              // Informations
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return SportEnergyCard(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => NutritionistDetailPage(nutritionist: nutritionist),
+          ),
+        );
+      },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SportAvatar(
+            imageUrl: nutritionist.imageUrl,
+            displayName: nutritionist.name,
+            radius: 34,
+            accentColor: SportEnergyColors.emerald,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  nutritionist.name,
+                  style: SportEnergyTextStyles.cardTitle.copyWith(fontSize: 17),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  nutritionist.specialty,
+                  style: SportEnergyTextStyles.bodyMuted,
+                ),
+                const SizedBox(height: 8),
+                Row(
                   children: [
-                    Text(
-                      nutritionist.name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const Icon(
+                      Icons.work_outline_rounded,
+                      size: 15,
+                      color: SportEnergyColors.textSecondary,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      nutritionist.specialty,
-                      style: TextStyle(
-                        color: SportEnergyColors.textSecondary,
-                        fontSize: 14,
-                      ),
+                      '${nutritionist.experience} ans d\'expérience',
+                      style: SportEnergyTextStyles.caption,
                     ),
-                    const SizedBox(height: 8),
-                    // Expérience
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: nutritionist.languages
+                      .map((language) => StatusBadge(
+                            label: language,
+                            color: SportEnergyColors.emerald,
+                          ))
+                      .toList(),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
                     Row(
                       children: [
-                        Icon(Icons.work, size: 16, color: SportEnergyColors.textSecondary),
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 17,
+                          color: SportEnergyColors.warning,
+                        ),
                         const SizedBox(width: 4),
                         Text(
-                          '${nutritionist.experience} ans d\'expérience',
-                          style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Langues
-                    Wrap(
-                      spacing: 8,
-                      children: nutritionist.languages.map((language) {
-                        return Chip(
-                          label: Text(language),
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          labelStyle: const TextStyle(fontSize: 10),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 8),
-                    // Rating et prix
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.star, size: 16, color: Colors.amber),
-                            const SizedBox(width: 4),
-                            Text(
-                              nutritionist.rating.toString(),
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          '${nutritionist.price}€/consultation',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: SportEnergyColors.lime,
+                          nutritionist.rating.toString(),
+                          style: SportEnergyTextStyles.label.copyWith(
+                            color: SportEnergyColors.textPrimary,
                           ),
                         ),
                       ],
                     ),
+                    Text(
+                      '${nutritionist.price}€/consultation',
+                      style: SportEnergyTextStyles.metricMedium.copyWith(
+                        fontSize: 15,
+                        color: SportEnergyColors.lime,
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

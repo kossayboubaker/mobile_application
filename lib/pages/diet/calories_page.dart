@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
 
 class CaloriesPage extends StatefulWidget {
   const CaloriesPage({super.key});
@@ -95,8 +96,6 @@ class _CaloriesPageState extends State<CaloriesPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Suivi des Calories'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -128,50 +127,13 @@ class _CaloriesPageState extends State<CaloriesPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Cercle de progression
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 150,
-                        height: 150,
-                        child: CircularProgressIndicator(
-                          value: _progressPercentage.clamp(0.0, 1.0),
-                          strokeWidth: 12,
-                          backgroundColor: SportEnergyColors.surfaceElevated,
-                          valueColor: AlwaysStoppedAnimation<Color>(_progressColor),
-                        ),
-                      ),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${_totalCalories.toInt()}',
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: SportEnergyColors.lime,
-                            ),
-                          ),
-                          Text(
-                            '/ ${_dailyGoal.toInt()} cal',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: SportEnergyColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${(_progressPercentage * 100).toInt()}%',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _progressColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  BiRadialGauge(
+                    progress: _progressPercentage.clamp(0.0, 1.0),
+                    valueLabel: '${_totalCalories.toInt()}',
+                    subLabel: '/ ${_dailyGoal.toInt()} kcal (${(_progressPercentage * 100).toInt()}%)',
+                    size: 168,
+                    startColor: SportEnergyColors.emerald,
+                    endColor: _progressColor,
                   ),
                   const SizedBox(height: 16),
                   // Statistiques rapides
@@ -209,6 +171,35 @@ class _CaloriesPageState extends State<CaloriesPage> {
           ),
 
           const SizedBox(height: 16),
+
+          if (_foodItems.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: BiChartCard(
+                title: 'Répartition par catégorie',
+                subtitle: '${_foodItems.length} aliment(s)',
+                child: BiDonutBreakdownChart(
+                  centerLabel: 'kcal',
+                  slices: () {
+                    final Map<String, double> byCat = {};
+                    for (final item in _foodItems) {
+                      byCat[item.category] =
+                          (byCat[item.category] ?? 0) + item.calories;
+                    }
+                    return byCat.entries.toList().asMap().entries.map((entry) {
+                      return BiCategoryValue(
+                        label: entry.value.key,
+                        value: entry.value.value,
+                        color: SportEnergyColors.chartSeries[
+                            entry.key % SportEnergyColors.chartSeries.length],
+                      );
+                    }).toList();
+                  }(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Liste des aliments
           Expanded(
@@ -459,7 +450,7 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
                       margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.green[50],
+                        color: SportEnergyColors.success.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(

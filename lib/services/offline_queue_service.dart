@@ -47,9 +47,11 @@ class OfflineQueueService {
 
   Future<Database> get _database async {
     if (_db != null) return _db!;
-    final dbPath = await getDatabasesPath();
+    final String path = kIsWeb
+        ? 'sport_energy_queue.db'
+        : join(await getDatabasesPath(), 'sport_energy_queue.db');
     _db = await openDatabase(
-      join(dbPath, 'sport_energy_queue.db'),
+      path,
       version: 1,
       onCreate: (db, version) async {
         await db.execute('''

@@ -1,16 +1,57 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../providers/athlete_dashboard_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/database_helper.dart';
 import '../../services/workout_service.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
 import '../../widgets/common/connectivity_banner.dart';
+import '../../widgets/common/sport_3d_poster_carousel.dart';
+import '../../widgets/common/sport_3d_showcase_stage.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 
-class AthleteHomeDashboardView extends StatelessWidget {
+class AthleteHomeDashboardView extends StatefulWidget {
   const AthleteHomeDashboardView({super.key});
+
+  @override
+  State<AthleteHomeDashboardView> createState() =>
+      _AthleteHomeDashboardViewState();
+}
+
+class _AthleteHomeDashboardViewState extends State<AthleteHomeDashboardView> {
+  BiPeriodFilter _period = BiPeriodFilter.days30;
+  List<Map<String, Object?>> _measurements = [];
+  bool _biLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadBiMetrics());
+  }
+
+  Future<void> _loadBiMetrics() async {
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).user?.idUtilisateur;
+    if (userId == null) {
+      if (mounted) setState(() => _biLoaded = true);
+      return;
+    }
+    try {
+      final rows = await DatabaseHelper().getBodyMeasurementsForUser(userId);
+      if (mounted) {
+        setState(() {
+          _measurements = rows;
+          _biLoaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _biLoaded = true);
+    }
+  }
 
   void _showAssignedWorkouts(BuildContext context, String athleteId) {
     showDialog(
@@ -116,24 +157,78 @@ class AthleteHomeDashboardView extends StatelessWidget {
 
         final user = Provider.of<AuthProvider>(context, listen: false).user!;
         final today = dashboard.todayWorkout;
+        final filteredMeasurements = _measurements.where((m) {
+          final d = DateTime.tryParse(m['recordedAt'] as String? ?? '');
+          return _period.matches(d);
+        }).toList();
+        final weightSeries = filteredMeasurements
+            .map((m) => (m['weight'] as num?)?.toDouble() ?? 0.0)
+            .toList();
+        final dateLabels = filteredMeasurements.map((m) {
+          final d = DateTime.tryParse(m['recordedAt'] as String? ?? '');
+          return d != null ? DateFormat('dd/MM').format(d) : '';
+        }).toList();
+        final double? currentImc = filteredMeasurements.isNotEmpty
+            ? (filteredMeasurements.last['imc'] as num?)?.toDouble()
+            : (user.weight != null && user.height != null && user.height! > 0)
+                ? user.weight! /
+                    ((user.height! / 100) * (user.height! / 100))
+                : null;
+
+        final totalProtein = dashboard.assignedMeals.fold<double>(
+          0,
+          (sum, m) => sum + m.protein,
+        );
+        final totalCarbs = dashboard.assignedMeals.fold<double>(
+          0,
+          (sum, m) => sum + m.carbs,
+        );
+        final totalFats = dashboard.assignedMeals.fold<double>(
+          0,
+          (sum, m) => sum + m.fats,
+        );
+        final macroSlices = [
+          BiCategoryValue(
+            label: 'Protéines',
+            value: totalProtein,
+            color: SportEnergyColors.lime,
+          ),
+          BiCategoryValue(
+            label: 'Glucides',
+            value: totalCarbs,
+            color: SportEnergyColors.emerald,
+          ),
+          BiCategoryValue(
+            label: 'Lipides',
+            value: totalFats,
+            color: SportEnergyColors.warning,
+          ),
+        ];
 
         return Scaffold(
           backgroundColor: SportEnergyColors.background,
           appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            title: Row(
               children: [
-                Text(
-                  'Bonjour, ${user.prenom}',
-                  style: SportEnergyTextStyles.headline,
+                SportAvatar(
+                  displayName: '${user.prenom} ${user.nom}',
+                  radius: 18,
                 ),
-                const Text(
-                  'PRÊT POUR L’EFFORT',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                    color: SportEnergyColors.lime,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bonjour, ${user.prenom}',
+                        style: SportEnergyTextStyles.headline.copyWith(fontSize: 19),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const Text(
+                        'PRÊT POUR L’EFFORT',
+                        style: SportEnergyTextStyles.overline,
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -153,10 +248,8 @@ class AthleteHomeDashboardView extends StatelessWidget {
               children: [
                 const ConnectivityBanner(),
 
-                // Today's Hero Card with Progress Ring
-                SportEnergyCard(
-                  elevated: true,
-                  borderColor: SportEnergyColors.lime.withValues(alpha: 0.35),
+                // Today's 3D Tilt Hero Card with Progress Ring
+                Interactive3DTiltCard(
                   padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +308,7 @@ class AthleteHomeDashboardView extends StatelessWidget {
                       ),
                       if (today != null) ...[
                         const SizedBox(height: 16),
-                        PrimaryActionButton(
+                        GradientActionButton(
                           label: 'Commencer maintenant',
                           icon: Icons.play_arrow_rounded,
                           onPressed: () {
@@ -231,39 +324,90 @@ class AthleteHomeDashboardView extends StatelessWidget {
                   ),
                 ),
 
+                const SizedBox(height: 20),
+                const Sport3DShowcaseStage(),
+                const SizedBox(height: 20),
+                const SectionHeader(title: 'Campagnes 3D'),
+                const SizedBox(height: 12),
+                const Sport3DPosterCarousel(),
+
                 const SizedBox(height: 24),
-                const SectionHeader(title: 'Mon Progrès'),
+                BiPeriodFilterBar(
+                  title: 'Analyse Power BI',
+                  selected: _period,
+                  onChanged: (p) => setState(() => _period = p),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: MetricCard(
+                      child: BiKpiSparkCard(
                         icon: Icons.fitness_center,
                         value: '${dashboard.workoutsThisWeek}',
-                        label: 'Séances / sem.',
+                        label: 'Programmes',
                         accentColor: SportEnergyColors.lime,
+                        badgeText: '${(dashboard.goalProgress * 100).round()}%',
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: MetricCard(
+                      child: BiKpiSparkCard(
                         icon: Icons.local_fire_department,
                         value: '${dashboard.caloriesBurned}',
-                        label: 'Calories',
+                        label: 'Kcal cibles',
                         accentColor: SportEnergyColors.warning,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: MetricCard(
-                        icon: Icons.flag_outlined,
-                        value: '${(dashboard.goalProgress * 100).round()}%',
-                        label: 'Objectif',
-                        accentColor: SportEnergyColors.success,
+                      child: BiKpiSparkCard(
+                        icon: Icons.monitor_weight_outlined,
+                        value: currentImc != null
+                            ? currentImc.toStringAsFixed(1)
+                            : 'N/A',
+                        label: 'IMC',
+                        accentColor: SportEnergyColors.emerald,
+                        sparkPoints: weightSeries,
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/body-metrics'),
                       ),
                     ),
                   ],
                 ),
+                if (_biLoaded) ...[
+                  const SizedBox(height: 14),
+                  BiChartCard(
+                    title: 'Tendance Poids',
+                    subtitle: '${filteredMeasurements.length} mesure(s) enregistrée(s)',
+                    trailing: TextButton(
+                      onPressed: () => Navigator.pushNamed(
+                        context,
+                        '/performance/statistiques',
+                      ),
+                      child: const Text('Détails BI'),
+                    ),
+                    height: 155,
+                    child: BiAreaTrendChart(
+                      values: weightSeries,
+                      xLabels: dateLabels,
+                      lineColor: SportEnergyColors.lime,
+                      unitSuffix: 'kg',
+                      emptyMessage:
+                          'Aucune mesure enregistrée sur cette période.',
+                    ),
+                  ),
+                ],
+                if (dashboard.assignedMeals.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  BiChartCard(
+                    title: 'Répartition Macros Assignées',
+                    subtitle: '${dashboard.assignedMeals.length} plat(s)',
+                    child: BiDonutBreakdownChart(
+                      slices: macroSlices,
+                      centerLabel: 'g total',
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 24),
                 const SectionHeader(title: 'Assistant IA'),

@@ -32,8 +32,6 @@ class _CreateTeamPageState extends State<CreateTeamPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Créer une Équipe'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

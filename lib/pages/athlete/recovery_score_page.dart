@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class RecoveryScorePage extends StatelessWidget {
   const RecoveryScorePage({super.key});
@@ -8,9 +9,9 @@ class RecoveryScorePage extends StatelessWidget {
   static const int _score = 72;
 
   Color get _scoreColor {
-    if (_score <= 40) return Colors.red;
-    if (_score <= 70) return Colors.orange;
-    return Colors.green;
+    if (_score <= 40) return SportEnergyColors.error;
+    if (_score <= 70) return SportEnergyColors.warning;
+    return SportEnergyColors.lime;
   }
 
   String get _scoreLabel {
@@ -37,19 +38,11 @@ class RecoveryScorePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // DEMO banner
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-              decoration: BoxDecoration(
-                color: Colors.orange,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Text(
-                'Score estimé — données de démonstration',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
+            // Info badge
+            const StatusBadge(
+              label: 'ESTIMATION DE RÉCUPÉRATION',
+              icon: Icons.monitor_heart_outlined,
+              color: SportEnergyColors.info,
             ),
 
             const SizedBox(height: 28),
@@ -270,7 +263,7 @@ class _ArcPainter extends CustomPainter {
 
     // Background arc
     final bgPaint = Paint()
-      ..color = Colors.grey[200]!
+      ..color = SportEnergyColors.surfaceElevated
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;

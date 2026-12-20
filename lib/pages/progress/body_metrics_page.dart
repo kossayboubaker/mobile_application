@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class BodyMetricsPage extends StatefulWidget {
   const BodyMetricsPage({super.key});
@@ -90,8 +91,6 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Métriques du Corps'),
-        backgroundColor: SportEnergyColors.lime,
-        foregroundColor: SportEnergyColors.onLime,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -202,6 +201,15 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                 }).toList(),
               ),
             ),
+            const SizedBox(height: 12),
+            GradientActionButton(
+              label: 'Historique & Graphiques Power BI',
+              icon: Icons.insights_rounded,
+              onPressed: () => Navigator.pushNamed(
+                context,
+                '/performance/statistiques',
+              ),
+            ),
           ],
         ),
       ),
@@ -216,10 +224,10 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
   }
 
   Color _imcCategoryColor(double imc) {
-    if (imc < 18.5) return Colors.blue;
-    if (imc < 25) return Colors.green;
-    if (imc < 30) return Colors.orange;
-    return Colors.red;
+    if (imc < 18.5) return SportEnergyColors.info;
+    if (imc < 25) return SportEnergyColors.success;
+    if (imc < 30) return SportEnergyColors.warning;
+    return SportEnergyColors.error;
   }
 
   IconData _getIconForMetric(String metric) {

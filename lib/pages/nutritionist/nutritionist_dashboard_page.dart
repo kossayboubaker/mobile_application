@@ -1,21 +1,27 @@
 import 'package:material_ui/material_ui.dart';
-import '../../services/nutrition_service.dart';
+import '../../models/meal.dart';
+import '../../models/utilisateur.dart';
 import '../../services/database_helper.dart';
+import '../../services/nutrition_service.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
+import '../../widgets/charts/sport_bi_charts.dart';
+import '../../widgets/common/sport_energy_ui.dart';
 
 class NutritionistDashboardPage extends StatefulWidget {
   const NutritionistDashboardPage({super.key});
 
   @override
-  State<NutritionistDashboardPage> createState() => _NutritionistDashboardPageState();
+  State<NutritionistDashboardPage> createState() =>
+      _NutritionistDashboardPageState();
 }
 
 class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
   final NutritionService _nutritionService = NutritionService();
   final DatabaseHelper _db = DatabaseHelper();
-  int mealsCount = 0;
-  int athletesCount = 0;
+  List<Meal> _meals = [];
+  List<Utilisateur> _athletes = [];
   bool isLoading = true;
 
   @override
@@ -28,95 +34,171 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
     await _nutritionService.init();
     final meals = await _nutritionService.getAllMeals();
     final users = await _db.getAllUsers();
-    final athletes = users.where((u) => u.role.toLowerCase().contains('athlete')).toList();
+    final athletes =
+        users.where((u) => u.role.toLowerCase().contains('athlete')).toList();
 
-    setState(() {
-      mealsCount = meals.length;
-      athletesCount = athletes.length;
-      isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _meals = meals;
+        _athletes = athletes;
+        isLoading = false;
+      });
+    }
+  }
+
+  String _imcCategory(Utilisateur athlete) {
+    if (athlete.weight == null ||
+        athlete.height == null ||
+        athlete.height! <= 0) {
+      return 'N/A';
+    }
+    final h = athlete.height! / 100;
+    final imc = athlete.weight! / (h * h);
+    if (imc < 18.5) return 'Sous-poids';
+    if (imc < 25) return 'Normal';
+    if (imc < 30) return 'Surpoids';
+    return 'Obésité';
   }
 
   @override
   Widget build(BuildContext context) {
+    final avgCalories = _meals.isEmpty
+        ? 0
+        : (_meals.fold<int>(0, (s, m) => s + m.calories) / _meals.length)
+            .round();
+    final totalProtein = _meals.fold<double>(0, (s, m) => s + m.protein);
+    final totalCarbs = _meals.fold<double>(0, (s, m) => s + m.carbs);
+    final totalFats = _meals.fold<double>(0, (s, m) => s + m.fats);
+
+    final macroSlices = [
+      BiCategoryValue(
+        label: 'Protéines',
+        value: totalProtein,
+        color: SportEnergyColors.lime,
+      ),
+      BiCategoryValue(
+        label: 'Glucides',
+        value: totalCarbs,
+        color: SportEnergyColors.emerald,
+      ),
+      BiCategoryValue(
+        label: 'Lipides',
+        value: totalFats,
+        color: SportEnergyColors.warning,
+      ),
+    ];
+
+    final Map<String, int> imcCounts = {};
+    for (final a in _athletes) {
+      final cat = _imcCategory(a);
+      imcCounts[cat] = (imcCounts[cat] ?? 0) + 1;
+    }
+    final imcBars = imcCounts.entries.toList().asMap().entries.map((entry) {
+      return BiCategoryValue(
+        label: entry.value.key,
+        value: entry.value.value.toDouble(),
+        color: SportEnergyColors
+            .chartSeries[entry.key % SportEnergyColors.chartSeries.length],
+      );
+    }).toList();
+
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Tableau de bord Nutritionniste'),
-        centerTitle: true,
+        title: const Text('Nutritionniste BI'),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: SportEnergyColors.lime),
+            onPressed: _loadStats,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(SportEnergySpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Welcome Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: SportEnergyColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: SportEnergyColors.lime.withValues(alpha: 0.35),
-                ),
-              ),
-              child: const Column(
+            Interactive3DTiltCard(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const StatusBadge(
+                    label: 'NUTRITION ANALYTICS',
+                    icon: Icons.eco_outlined,
+                    color: SportEnergyColors.emerald,
+                  ),
+                  const SizedBox(height: SportEnergySpacing.md),
+                  const Text(
                     'Bienvenue !',
                     style: SportEnergyTextStyles.displayLarge,
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Gérez les plans nutritionnels de vos athlètes',
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Pilotez vos plans nutritionnels et suivez les métriques de vos athlètes.',
                     style: SportEnergyTextStyles.bodyMuted,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // Stats Row
-            if (!isLoading)
+            if (!isLoading) ...[
               Row(
                 children: [
                   Expanded(
-                    child: _StatCard(
+                    child: BiKpiSparkCard(
                       icon: Icons.restaurant_menu,
                       label: 'Plats',
-                      value: mealsCount.toString(),
-                      color: SportEnergyColors.warning,
+                      value: '${_meals.length}',
+                      accentColor: SportEnergyColors.lime,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: _StatCard(
+                    child: BiKpiSparkCard(
                       icon: Icons.people,
                       label: 'Athlètes',
-                      value: athletesCount.toString(),
-                      color: SportEnergyColors.lime,
+                      value: '${_athletes.length}',
+                      accentColor: SportEnergyColors.emerald,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BiKpiSparkCard(
+                      icon: Icons.local_fire_department,
+                      label: 'Kcal moy.',
+                      value: '$avgCalories',
+                      accentColor: SportEnergyColors.warning,
                     ),
                   ),
                 ],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(child: Container(height: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: SportEnergyColors.surface))),
-                  const SizedBox(width: 12),
-                  Expanded(child: Container(height: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: SportEnergyColors.surface))),
-                ],
               ),
+              const SizedBox(height: 16),
+              BiChartCard(
+                title: 'Balance Macros du Catalogue',
+                subtitle: '${_meals.length} plat(s) enregistré(s)',
+                child: BiDonutBreakdownChart(
+                  slices: macroSlices,
+                  centerLabel: 'g total',
+                  emptyMessage: 'Ajoutez des plats pour voir la répartition.',
+                ),
+              ),
+              const SizedBox(height: 16),
+              BiChartCard(
+                title: 'Distribution IMC des Athlètes',
+                subtitle: '${_athletes.length} athlète(s)',
+                height: 185,
+                child: BiBarComparisonChart(
+                  items: imcBars,
+                  emptyMessage: 'Aucun athlète enregistré.',
+                ),
+              ),
+            ] else
+              const LoadingState(),
 
-            const SizedBox(height: 28),
-
-            // Quick Actions
-            Text(
-              'Actions rapides',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
+            const SizedBox(height: 24),
+            const SectionHeader(title: 'Actions rapides'),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -125,7 +207,7 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
                     icon: Icons.add_circle_outline,
                     label: 'Ajouter un plat',
                     onTap: () => Navigator.pushNamed(context, '/nutritionist/meals'),
-                    color: Colors.orange,
+                    color: SportEnergyColors.lime,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -133,8 +215,9 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
                   child: _ActionTile(
                     icon: Icons.assignment_ind,
                     label: 'Voir les athlètes',
-                    onTap: () => Navigator.pushNamed(context, '/nutritionist/athletes'),
-                    color: Colors.blue,
+                    onTap: () =>
+                        Navigator.pushNamed(context, '/nutritionist/athletes'),
+                    color: SportEnergyColors.emerald,
                   ),
                 ),
               ],
@@ -170,44 +253,6 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  const _StatCard({required this.icon, required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SportEnergyColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: SportEnergyColors.outline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 12),
-          Text(value, style: SportEnergyTextStyles.metricLarge),
-          const SizedBox(height: 4),
-          Text(label, style: SportEnergyTextStyles.bodyMuted),
-        ],
       ),
     );
   }

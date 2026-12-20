@@ -1,7 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
+import '../../theme/sport_energy_tokens.dart';
 
 /// Layered dark card with subtle border matching the Sport Energy surface hierarchy.
 class SportEnergyCard extends StatelessWidget {
@@ -532,5 +535,391 @@ class EmptyState extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Dark frosted-glass panel with subtle specular rim for overlays, docks, and HUDs.
+class GlassPanel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+  final double borderRadius;
+  final double blurSigma;
+  final Color? borderColor;
+  final VoidCallback? onTap;
+
+  const GlassPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin = EdgeInsets.zero,
+    this.borderRadius = SportEnergyRadius.lg,
+    this.blurSigma = 12,
+    this.borderColor,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(borderRadius);
+    final inner = BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+      child: Container(
+        decoration: BoxDecoration(
+          color: SportEnergyColors.surfaceGlass,
+          borderRadius: radius,
+          border: Border.all(
+            color: borderColor ?? SportEnergyColors.glassBorder,
+          ),
+          boxShadow: SportEnergyShadows.card,
+        ),
+        child: onTap != null
+            ? Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: radius,
+                  onTap: onTap,
+                  child: Padding(padding: padding, child: child),
+                ),
+              )
+            : Padding(padding: padding, child: child),
+      ),
+    );
+
+    return Container(
+      margin: margin,
+      child: ClipRRect(borderRadius: radius, child: inner),
+    );
+  }
+}
+
+/// High-impact gradient CTA button with subtle 3D lime glow and press scale feedback.
+class GradientActionButton extends StatefulWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final bool fullWidth;
+  final Gradient gradient;
+
+  const GradientActionButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+    this.isLoading = false,
+    this.fullWidth = true,
+    this.gradient = SportEnergyColors.limeGradient,
+  });
+
+  @override
+  State<GradientActionButton> createState() => _GradientActionButtonState();
+}
+
+class _GradientActionButtonState extends State<GradientActionButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null && !widget.isLoading;
+    final button = AnimatedScale(
+      scale: _pressed ? 0.98 : 1.0,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOut,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: enabled ? widget.gradient : null,
+          color: enabled ? null : SportEnergyColors.surfaceElevated,
+          borderRadius: SportEnergyRadius.mdAll,
+          boxShadow: enabled ? SportEnergyShadows.limeGlow(0.24) : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: SportEnergyRadius.mdAll,
+            onTap: enabled ? widget.onPressed : null,
+            onHighlightChanged: (v) {
+              if (mounted) setState(() => _pressed = v);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: widget.isLoading
+                  ? const Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: SportEnergyColors.onLime,
+                        ),
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: widget.fullWidth
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(
+                            widget.icon,
+                            size: 19,
+                            color: enabled
+                                ? SportEnergyColors.onLime
+                                : SportEnergyColors.textSecondary,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: SportEnergyTextStyles.displayFont,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: enabled
+                                  ? SportEnergyColors.onLime
+                                  : SportEnergyColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (widget.fullWidth) {
+      return SizedBox(width: double.infinity, child: button);
+    }
+    return button;
+  }
+}
+
+/// Safe athletic avatar with glowing border and styled initials fallback when network images fail.
+class SportAvatar extends StatelessWidget {
+  final String? imageUrl;
+  final String displayName;
+  final double radius;
+  final Color accentColor;
+
+  const SportAvatar({
+    super.key,
+    this.imageUrl,
+    required this.displayName,
+    this.radius = 24,
+    this.accentColor = SportEnergyColors.lime,
+  });
+
+  String _initials() {
+    final parts = displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'SE';
+    if (parts.length == 1) {
+      return parts.first.substring(0, math.min(2, parts.first.length)).toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  bool _isValidHttpUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return false;
+    final uri = Uri.tryParse(raw.trim());
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = radius * 2;
+    final url = imageUrl?.trim();
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [
+            accentColor.withValues(alpha: 0.25),
+            SportEnergyColors.surfaceElevated,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(
+          color: accentColor.withValues(alpha: 0.45),
+          width: 1.5,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: _isValidHttpUrl(url)
+          ? Image.network(
+              url!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _InitialsFallback(
+                initials: _initials(),
+                fontSize: radius * 0.62,
+                color: accentColor,
+              ),
+            )
+          : _InitialsFallback(
+              initials: _initials(),
+              fontSize: radius * 0.62,
+              color: accentColor,
+            ),
+    );
+  }
+}
+
+class _InitialsFallback extends StatelessWidget {
+  final String initials;
+  final double fontSize;
+  final Color color;
+
+  const _InitialsFallback({
+    required this.initials,
+    required this.fontSize,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        initials,
+        style: TextStyle(
+          fontFamily: SportEnergyTextStyles.displayFont,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+/// Interactive perspective-3D card with subtle tilt on drag and specular dark rim.
+class Interactive3DTiltCard extends StatefulWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+  final double borderRadius;
+  final VoidCallback? onTap;
+  final Color? glowColor;
+
+  const Interactive3DTiltCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.margin = EdgeInsets.zero,
+    this.borderRadius = SportEnergyRadius.xl,
+    this.onTap,
+    this.glowColor,
+  });
+
+  @override
+  State<Interactive3DTiltCard> createState() => _Interactive3DTiltCardState();
+}
+
+class _Interactive3DTiltCardState extends State<Interactive3DTiltCard> {
+  double _tiltX = 0;
+  double _tiltY = 0;
+
+  void _updateTilt(Offset localPosition, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    final dx = ((localPosition.dx / size.width) - 0.5).clamp(-0.5, 0.5);
+    final dy = ((localPosition.dy / size.height) - 0.5).clamp(-0.5, 0.5);
+    setState(() {
+      _tiltY = -dx * 0.14;
+      _tiltX = dy * 0.14;
+    });
+  }
+
+  void _resetTilt() {
+    if (_tiltX == 0 && _tiltY == 0) return;
+    setState(() {
+      _tiltX = 0;
+      _tiltY = 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(widget.borderRadius);
+    final accent = widget.glowColor ?? SportEnergyColors.lime;
+
+    return Container(
+      margin: widget.margin,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 320,
+            220,
+          );
+          final matrix = Matrix4.identity()
+            ..setEntry(3, 2, 0.0012)
+            ..rotateX(_tiltX)
+            ..rotateY(_tiltY);
+
+          return GestureDetector(
+            onPanUpdate: (details) => _updateTilt(details.localPosition, size),
+            onPanEnd: (_) => _resetTilt(),
+            onPanCancel: _resetTilt,
+            child: TweenAnimationBuilder<Matrix4>(
+              tween: Matrix4Tween(begin: matrix, end: matrix),
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOutCubic,
+              builder: (context, animatedMatrix, child) {
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: animatedMatrix,
+                  child: child,
+                );
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: SportEnergyColors.heroGradient,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.35),
+                    width: 1.2,
+                  ),
+                  boxShadow: SportEnergyShadows.elevated,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: widget.onTap != null
+                    ? Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: radius,
+                          onTap: widget.onTap,
+                          child: Padding(
+                            padding: widget.padding,
+                            child: widget.child,
+                          ),
+                        ),
+                      )
+                    : Padding(
+                        padding: widget.padding,
+                        child: widget.child,
+                      ),
+              ),
+            ),
+          );
+        },
+      ),
+    ).animate().fadeIn(duration: 300.ms, curve: Curves.easeOut).scale(
+          begin: const Offset(0.98, 0.98),
+          end: const Offset(1, 1),
+          duration: 300.ms,
+          curve: Curves.easeOut,
+        );
   }
 }
