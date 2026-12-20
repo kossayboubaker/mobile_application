@@ -4,7 +4,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
-import 'package:bcrypt/bcrypt.dart';
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 import '../models/utilisateur.dart';
 import '../models/body_measurement.dart';
@@ -398,7 +398,7 @@ class DatabaseHelper {
 
   Future<void> _createDefaultAdmin(Database db) async {
     final adminId = 'admin-uuid';
-    final hashedPassword = BCrypt.hashpw('123456', BCrypt.gensalt());
+    final hashedPassword = sha256.convert(utf8.encode('sport_energy_salt_v1123456')).toString();
     await db.insert('users', {
       'idUtilisateur': adminId,
       'nom': 'Admin',

@@ -1,4 +1,5 @@
-import 'package:bcrypt/bcrypt.dart';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import '../../constants/app_roles.dart';
@@ -169,7 +170,7 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
           nom: nomController.text.trim(),
           prenom: prenomController.text.trim(),
           email: emailController.text.trim(),
-          motDePasse: BCrypt.hashpw(passwordController.text, BCrypt.gensalt()),
+          motDePasse: sha256.convert(utf8.encode('sport_energy_salt_v1${passwordController.text}')).toString(),
           role: selectedRole,
           createdAt: DateTime.now(),
           isActive: true,
