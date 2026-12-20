@@ -11,6 +11,7 @@ import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/charts/sport_bi_charts.dart';
 import '../../widgets/common/connectivity_banner.dart';
 import '../../widgets/common/sport_3d_poster_carousel.dart';
+import '../../widgets/common/sport_3d_showcase_stage.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 
 class AthleteHomeDashboardView extends StatefulWidget {
@@ -323,6 +324,8 @@ class _AthleteHomeDashboardViewState extends State<AthleteHomeDashboardView> {
                   ),
                 ),
 
+                const SizedBox(height: 20),
+                const Sport3DShowcaseStage(),
                 const SizedBox(height: 20),
                 const SectionHeader(title: 'Campagnes 3D'),
                 const SizedBox(height: 12),

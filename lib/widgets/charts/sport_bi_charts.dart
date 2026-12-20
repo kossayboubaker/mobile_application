@@ -1211,3 +1211,203 @@ class BiStackedBarChart extends StatelessWidget {
     );
   }
 }
+
+/// Data point for Power BI Scatter Plot visualizations.
+class BiScatterPoint {
+  final double x;
+  final double y;
+  final String label;
+  final Color color;
+  final double radius;
+
+  const BiScatterPoint({
+    required this.x,
+    required this.y,
+    required this.label,
+    this.color = SportEnergyColors.lime,
+    this.radius = 6,
+  });
+}
+
+/// Interactive Power BI Scatter Plot for multi-variable correlation (e.g. Duration vs Volume).
+class BiScatterPlotChart extends StatelessWidget {
+  final List<BiScatterPoint> points;
+  final String xUnit;
+  final String yUnit;
+  final String emptyMessage;
+
+  const BiScatterPlotChart({
+    super.key,
+    required this.points,
+    this.xUnit = '',
+    this.yUnit = '',
+    this.emptyMessage = 'Aucun point disponible.',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (points.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Text(
+            emptyMessage,
+            style: SportEnergyTextStyles.bodyMuted,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final maxX = points.map((p) => p.x).reduce(math.max).clamp(1.0, double.infinity);
+    final maxY = points.map((p) => p.y).reduce(math.max).clamp(1.0, double.infinity);
+
+    return ScatterChart(
+      ScatterChartData(
+        minX: 0,
+        maxX: maxX * 1.15,
+        minY: 0,
+        maxY: maxY * 1.2,
+        gridData: FlGridData(
+          show: true,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: SportEnergyColors.outline.withValues(alpha: 0.45),
+            strokeWidth: 1,
+            dashArray: const [4, 4],
+          ),
+          getDrawingVerticalLine: (_) => FlLine(
+            color: SportEnergyColors.outline.withValues(alpha: 0.45),
+            strokeWidth: 1,
+            dashArray: const [4, 4],
+          ),
+        ),
+        borderData: FlBorderData(
+          show: true,
+          border: const Border(
+            bottom: BorderSide(color: SportEnergyColors.outline),
+            left: BorderSide(color: SportEnergyColors.outline),
+          ),
+        ),
+        scatterTouchData: ScatterTouchData(
+          enabled: true,
+          touchTooltipData: ScatterTouchTooltipData(
+            getTooltipColor: (_) => SportEnergyColors.surfaceElevated,
+            getTooltipItems: (spot) {
+              final matched = points.firstWhere(
+                (p) => (p.x - spot.x).abs() < 0.01 && (p.y - spot.y).abs() < 0.01,
+                orElse: () => BiScatterPoint(x: spot.x, y: spot.y, label: ''),
+              );
+              final xSuf = xUnit.isEmpty ? '' : ' $xUnit';
+              final ySuf = yUnit.isEmpty ? '' : ' $yUnit';
+              return ScatterTooltipItem(
+                '${matched.label}\n${spot.x.toStringAsFixed(0)}$xSuf · ${spot.y.toStringAsFixed(0)}$ySuf',
+                textStyle: TextStyle(
+                  fontFamily: SportEnergyTextStyles.displayFont,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: matched.color,
+                ),
+              );
+            },
+          ),
+        ),
+        titlesData: FlTitlesData(
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 34,
+              getTitlesWidget: (v, _) => Text(
+                v.toStringAsFixed(0),
+                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+              ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              getTitlesWidget: (v, _) => Text(
+                v.toStringAsFixed(0),
+                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+              ),
+            ),
+          ),
+        ),
+        scatterSpots: points
+            .map(
+              (p) => ScatterSpot(
+                p.x,
+                p.y,
+                dotPainter: FlDotCirclePainter(
+                  radius: p.radius,
+                  color: p.color.withValues(alpha: 0.85),
+                  strokeWidth: 1.5,
+                  strokeColor: SportEnergyColors.background,
+                ),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+}
+
+/// Power BI style dark tabular matrix for exact values and detailed comparison.
+class BiDataTableCard extends StatelessWidget {
+  final String title;
+  final List<String> columns;
+  final List<List<String>> rows;
+
+  const BiDataTableCard({
+    super.key,
+    required this.title,
+    required this.columns,
+    required this.rows,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BiChartCard(
+      title: title,
+      subtitle: '${rows.length} ligne(s)',
+      child: rows.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'Aucune donnée tabulaire disponible.',
+                  style: SportEnergyTextStyles.bodyMuted,
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                headingRowHeight: 36,
+                dataRowMinHeight: 36,
+                dataRowMaxHeight: 44,
+                columnSpacing: 18,
+                headingTextStyle: SportEnergyTextStyles.label.copyWith(
+                  color: SportEnergyColors.lime,
+                ),
+                dataTextStyle: SportEnergyTextStyles.body.copyWith(
+                  fontSize: 12.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                columns: columns
+                    .map((c) => DataColumn(label: Text(c)))
+                    .toList(),
+                rows: rows
+                    .map(
+                      (r) => DataRow(
+                        cells: r.map((cell) => DataCell(Text(cell))).toList(),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+    );
+  }
+}

@@ -172,6 +172,35 @@ class _CaloriesPageState extends State<CaloriesPage> {
 
           const SizedBox(height: 16),
 
+          if (_foodItems.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: BiChartCard(
+                title: 'Répartition par catégorie',
+                subtitle: '${_foodItems.length} aliment(s)',
+                child: BiDonutBreakdownChart(
+                  centerLabel: 'kcal',
+                  slices: () {
+                    final Map<String, double> byCat = {};
+                    for (final item in _foodItems) {
+                      byCat[item.category] =
+                          (byCat[item.category] ?? 0) + item.calories;
+                    }
+                    return byCat.entries.toList().asMap().entries.map((entry) {
+                      return BiCategoryValue(
+                        label: entry.value.key,
+                        value: entry.value.value,
+                        color: SportEnergyColors.chartSeries[
+                            entry.key % SportEnergyColors.chartSeries.length],
+                      );
+                    }).toList();
+                  }(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Liste des aliments
           Expanded(
             child: _foodItems.isEmpty

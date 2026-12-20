@@ -8,6 +8,7 @@ import '../../providers/athlete_dashboard_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/coach_service.dart';
+import '../../services/feature_content_repository.dart';
 import '../../services/workout_service.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -15,6 +16,8 @@ import '../../theme/sport_energy_tokens.dart';
 import '../../widgets/action_button.dart';
 import '../../widgets/charts/sport_bi_charts.dart';
 import '../../widgets/coach/coach_hub_card.dart';
+import '../../widgets/common/sport_3d_poster_carousel.dart';
+import '../../widgets/common/sport_3d_showcase_stage.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 import '../../widgets/sport_category_card.dart';
 
@@ -25,26 +28,21 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
 
   List<Workout> _workouts = [];
   List<TrainingProgram> _coachPrograms = [];
   List<Utilisateur> _coachAthletes = [];
+  late Future<List<SportCategory>> _categoriesFuture;
   bool _loadingBi = true;
-
-  final List<SportCategory> categories = [
-    SportCategory('Fitness', Icons.fitness_center, SportEnergyColors.lime),
-    SportCategory('Running', Icons.directions_run, SportEnergyColors.emerald),
-    SportCategory('Yoga', Icons.self_improvement, SportEnergyColors.info),
-    SportCategory('Cycling', Icons.directions_bike, SportEnergyColors.warning),
-    SportCategory('Swimming', Icons.pool, SportEnergyColors.violet),
-  ];
 
   @override
   void initState() {
     super.initState();
+    _categoriesFuture = _loadCategories();
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
@@ -54,6 +52,16 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
     _animationController.forward();
     _loadWorkspaceMetrics();
+  }
+
+  Future<List<SportCategory>> _loadCategories() async {
+    final records = await const FeatureContentRepository().loadPublished(
+      feature: 'home_categories',
+    );
+    return List.generate(
+      records.length,
+      (index) => SportCategory.fromContent(records[index], index),
+    );
   }
 
   Future<void> _loadWorkspaceMetrics() async {
@@ -98,8 +106,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
 
     final isCoach = auth.user?.role.toLowerCase().contains('coach') ?? false;
-    final totalCalories =
-        _workouts.fold<int>(0, (sum, w) => sum + w.caloriesBurned);
+    final campaignRole = auth.user?.role.toLowerCase() ?? 'all';
+    final totalCalories = _workouts.fold<int>(
+      0,
+      (sum, w) => sum + w.caloriesBurned,
+    );
 
     final Map<String, int> diffCounts = {};
     for (final w in _workouts) {
@@ -129,7 +140,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         title: const Text('Sport Energy'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.group_outlined, color: SportEnergyColors.lime),
+            icon: const Icon(
+              Icons.group_outlined,
+              color: SportEnergyColors.lime,
+            ),
             tooltip: 'Communauté',
             onPressed: () => Navigator.pushNamed(context, AppRoutes.teams),
           ),
@@ -176,18 +190,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               ),
             ),
             const SizedBox(height: 20),
+            const Sport3DShowcaseStage(),
+            const SizedBox(height: 16),
+            const Sport3DPosterCarousel(),
+            const SizedBox(height: 20),
             if (isCoach) const CoachHubCard(),
             const SectionHeader(title: 'Catégories'),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 112,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: categories.length,
-                itemBuilder: (context, index) =>
-                    SportCategoryCard(category: categories[index]),
-              ),
-            ),
+            _buildCategories(),
+            const SizedBox(height: 24),
+            const SectionHeader(title: 'Campagnes'),
+            const SizedBox(height: 12),
+            Sport3DPosterCarousel(role: campaignRole),
             const SizedBox(height: 24),
             const SectionHeader(title: 'Tableau Power BI'),
             const SizedBox(height: 12),
@@ -285,6 +299,43 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCategories() {
+    return SizedBox(
+      height: 112,
+      child: FutureBuilder<List<SportCategory>>(
+        future: _categoriesFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Les catégories ne peuvent pas être chargées.',
+                style: SportEnergyTextStyles.bodyMuted,
+              ),
+            );
+          }
+          final categories = snapshot.data ?? const <SportCategory>[];
+          if (categories.isEmpty) {
+            return const Center(
+              child: Text(
+                'Aucune catégorie publiée.',
+                style: SportEnergyTextStyles.bodyMuted,
+              ),
+            );
+          }
+          return ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: categories.length,
+            itemBuilder: (context, index) =>
+                SportCategoryCard(category: categories[index]),
+          );
+        },
       ),
     );
   }
