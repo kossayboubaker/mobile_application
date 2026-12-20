@@ -6,6 +6,7 @@ import '../../widgets/common/loading_indicator.dart';
 import '../../widgets/common/error_widget.dart';
 import '../../constants/app_roles.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_animations.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 
@@ -111,20 +112,10 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
 
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  SportEnergyColors.backgroundSecondary,
-                  SportEnergyColors.background,
-                ],
-              ),
-            ),
-          ),
+      body: SportAnimated3DBackground(
+        intensity: 0.9,
+        child: Stack(
+          children: [
 
           // Ambient lime shapes
           AnimatedBuilder(
@@ -435,6 +426,7 @@ class _RegisterPageState extends State<RegisterPage> with TickerProviderStateMix
             },
           ),
         ],
+      ),
       ),
     );
   }

@@ -204,4 +204,22 @@ void main() {
     expect(find.text('STUDIO 3D IMMERSIF'), findsOneWidget);
     expect(find.text('Squat'), findsOneWidget);
   });
+
+  testWidgets('SportAnimated3DBackground renders animated 3D grid without crashing', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SportEnergyTheme.darkTheme(),
+        home: const Scaffold(
+          body: SportAnimated3DBackground(
+            child: Center(child: Text('3D BG Active')),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.text('3D BG Active'), findsOneWidget);
+  });
 }

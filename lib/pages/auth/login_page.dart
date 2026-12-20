@@ -5,6 +5,7 @@ import '../../widgets/auth/auth_text_field.dart';
 import '../../widgets/common/loading_indicator.dart';
 import '../../widgets/common/error_widget.dart';
 import '../../routes/app_routes.dart';
+import '../../theme/sport_energy_animations.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../theme/sport_energy_tokens.dart';
@@ -86,81 +87,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  SportEnergyColors.backgroundSecondary,
-                  SportEnergyColors.background,
-                ],
-              ),
-            ),
-          ),
-
-          // Subtle lime ambient orbs
-          AnimatedBuilder(
-            animation: _floatingController,
-            builder: (context, child) {
-              return Positioned(
-                top: 40 + (_floatingController.value * 24),
-                right: -60,
-                child: Container(
-                  width: 210,
-                  height: 210,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SportEnergyColors.lime.withValues(alpha: 0.06),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          AnimatedBuilder(
-            animation: _floatingController,
-            builder: (context, child) {
-              return Positioned(
-                bottom: 90 - (_floatingController.value * 30),
-                left: -40,
-                child: Container(
-                  width: 160,
-                  height: 160,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SportEnergyColors.lime.withValues(alpha: 0.04),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          AnimatedBuilder(
-            animation: _floatingController,
-            builder: (context, child) {
-              return Positioned(
-                top: size.height * 0.3 + (_floatingController.value * 16),
-                left: size.width * 0.72,
-                child: Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SportEnergyColors.limeMuted.withValues(alpha: 0.05),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          // Main Content
+      body: SportAnimated3DBackground(
+        intensity: 1.0,
+        child: Stack(
+          children: [
+            // Main Content
           Consumer<AuthProvider>(
             builder: (context, auth, child) {
               return SafeArea(
@@ -349,6 +282,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             },
           ),
         ],
+      ),
       ),
     );
   }
