@@ -7,12 +7,10 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
 
   Utilisateur? _user;
-  String? _token;
   bool _isLoading = false;
   String? _errorMessage;
 
   Utilisateur? get user => _user;
-  String? get token => _token;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _authService.isAuthenticated;
@@ -42,7 +40,6 @@ class AuthProvider extends ChangeNotifier {
       );
       // Auto-login after registration
       await _authService.login(email: email, password: password);
-      _token = 'authenticated';
       _user = _authService.currentUser;
       _errorMessage = null;
     } catch (e) {
@@ -59,7 +56,6 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     try {
       await _authService.login(email: email, password: password);
-      _token = 'authenticated';
       _user = _authService.currentUser;
       _errorMessage = null;
     } catch (e) {
@@ -73,7 +69,6 @@ class AuthProvider extends ChangeNotifier {
   void logout() {
     _authService.logout();
     _user = null;
-    _token = null;
     notifyListeners();
   }
 

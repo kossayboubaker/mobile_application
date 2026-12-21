@@ -40,13 +40,16 @@ class ExerciseCatalogRepository {
       return value.trim();
     }
 
-    String optionalString(String field) {
-      final value = values[field];
+    String optionalStringValue(Object? value, String field) {
       if (value == null) return '';
       if (value is! String) {
         throw FormatException('Exercise field "$field" must be a string.');
       }
       return value.trim();
+    }
+
+    String optionalString(String field) {
+      return optionalStringValue(values[field], field);
     }
 
     int number(String field, {int fallback = 0}) {
@@ -61,8 +64,11 @@ class ExerciseCatalogRepository {
     final name = requiredString('name');
     final category = requiredString('category');
     final difficulty = optionalString('difficulty');
-    final image = _parseAsset(values['image']);
-    final video = _parseAsset(values['video'], isVideo: true);
+    final image = _parseAsset(_field(values, const ['image']));
+    final video = _parseAsset(
+      _field(values, const ['video']),
+      isVideo: true,
+    );
 
     return Exercise(
       id: record.key,
@@ -75,18 +81,68 @@ class ExerciseCatalogRepository {
       duration: number('duration'),
       repetitions: number('repetitions'),
       sets: number('sets'),
-      instructions: _stringList(values['instructions'], 'instructions'),
-      muscleGroups: _stringList(values['muscleGroups'], 'muscleGroups'),
+      instructions: _stringList(
+        _field(values, const ['instructions']),
+        'instructions',
+      ),
+      muscleGroups: {
+        ..._stringList(
+          _field(values, const ['muscleGroups']),
+          'muscleGroups',
+        ),
+        ..._stringList(
+          _field(values, const ['primary_muscles']),
+          'primary_muscles',
+        ),
+        ..._stringList(
+          _field(values, const ['secondary_muscles']),
+          'secondary_muscles',
+        ),
+      }.toList(growable: false),
       equipment: optionalString('equipment'),
       media: image == null && video == null
           ? null
           : ExerciseMedia(image: image, video: video),
-      metadataSource: optionalString('metadataSource'),
-      metadataSourceUrl: optionalString('metadataSourceUrl'),
-      metadataAuthor: optionalString('metadataAuthor'),
-      metadataLicense: optionalString('metadataLicense'),
-      metadataLicenseUrl: optionalString('metadataLicenseUrl'),
+      metadataSource: optionalStringValue(
+        _field(values, const ['metadataSource', 'metadata_source']),
+        'metadataSource',
+      ),
+      metadataSourceUrl: optionalStringValue(
+        _field(values, const [
+          'metadataSourceUrl',
+          'metadata_source_url',
+        ]),
+        'metadataSourceUrl',
+      ),
+      metadataAuthor: optionalStringValue(
+        _field(values, const ['metadataAuthor', 'metadata_author']),
+        'metadataAuthor',
+      ),
+      metadataLicense: optionalStringValue(
+        _field(values, const ['metadataLicense', 'metadata_license']),
+        'metadataLicense',
+      ),
+      metadataLicenseUrl: optionalStringValue(
+        _field(values, const [
+          'metadataLicenseUrl',
+          'metadata_license_url',
+        ]),
+        'metadataLicenseUrl',
+      ),
     );
+  }
+
+  /// Reads the first present payload key among [aliases]. Payloads may come
+  /// from hand-authored rows (camelCase) or from the dataset export pipeline
+  /// (snake_case); both conventions are accepted.
+  static Object? _field(
+    Map<String, Object?> values,
+    List<String> aliases,
+  ) {
+    for (final alias in aliases) {
+      if (values.containsKey(alias)) return values[alias];
+    }
+    return null;
   }
 
   static LicensedExerciseAsset? _parseAsset(
@@ -98,22 +154,31 @@ class ExerciseCatalogRepository {
       throw const FormatException('Exercise media entry must be an object.');
     }
     final data = Map<String, Object?>.from(value);
-    final duration = data['durationSeconds'];
+    final duration = _field(data, const [
+      'durationSeconds',
+      'duration_seconds',
+    ]);
     if (duration != null && duration is! num) {
       throw const FormatException('Media duration must be numeric.');
     }
-    String requiredString(String field) {
-      final item = data[field];
-      if (item is! String || item.trim().isEmpty) {
-        throw FormatException('Exercise media field "$field" is required.');
+    String requiredAssetString(List<String> aliases) {
+      for (final alias in aliases) {
+        final item = data[alias];
+        if (item is String && item.trim().isNotEmpty) return item.trim();
       }
-      return item.trim();
+      throw FormatException(
+        'Exercise media field "${aliases.join('/')}" is required.',
+      );
     }
 
-    final author = data['author'];
-    final url = Uri.tryParse(requiredString('url'));
-    final licenseUrl = Uri.tryParse(requiredString('licenseUrl'));
-    final sourceUrl = Uri.tryParse(requiredString('sourceUrl'));
+    final author = _field(data, const ['author']);
+    final url = Uri.tryParse(requiredAssetString(const ['url']));
+    final licenseUrl = Uri.tryParse(
+      requiredAssetString(const ['licenseUrl', 'license_url']),
+    );
+    final sourceUrl = Uri.tryParse(
+      requiredAssetString(const ['sourceUrl', 'source_url']),
+    );
     if (url?.scheme != 'https' ||
         url?.host.isEmpty != false ||
         licenseUrl?.scheme != 'https' ||
@@ -129,7 +194,7 @@ class ExerciseCatalogRepository {
       author: author is String && author.trim().isNotEmpty
           ? author.trim()
           : null,
-      license: requiredString('license'),
+      license: requiredAssetString(const ['license']),
       licenseUrl: licenseUrl.toString(),
       sourceUrl: sourceUrl.toString(),
       durationSeconds: isVideo && duration is num

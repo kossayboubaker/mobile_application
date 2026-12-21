@@ -1,4 +1,6 @@
 const FDC_API_KEY = Deno.env.get("FDC_API_KEY") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,6 +14,38 @@ function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+// La fonction est invokable avec la clé publique : chaque requête doit donc
+// prouver une session Supabase valide avant d’interroger les sources externes.
+async function verifySession(request: Request): Promise<Response | null> {
+  const authorization = request.headers.get("Authorization") ?? "";
+  const token = authorization.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
+    : "";
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !token) {
+    return jsonResponse({ error: "Authentification requise." }, 401);
+  }
+  try {
+    const verification = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: SUPABASE_ANON_KEY,
+      },
+    });
+    if (!verification.ok) {
+      return jsonResponse(
+        { error: "Session invalide ou expirée." },
+        401,
+      );
+    }
+    return null;
+  } catch {
+    return jsonResponse(
+      { error: "Le service d’authentification est indisponible." },
+      503,
+    );
+  }
 }
 
 function nutrient(foodNutrients: unknown, id: number): number | null {
@@ -81,6 +115,8 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") {
     return jsonResponse({ error: "Méthode non prise en charge." }, 405);
   }
+  const denial = await verifySession(request);
+  if (denial) return denial;
 
   let body: Record<string, unknown>;
   try {

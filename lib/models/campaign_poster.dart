@@ -125,7 +125,8 @@ class CampaignPoster {
   }
 
   bool isActiveFor(String role, DateTime now) {
-    if (targetRole != 'all' && targetRole != role) return false;
+    final target = targetRole.trim().toLowerCase();
+    if (target != 'all' && target != role.trim().toLowerCase()) return false;
     if (publishedAt != null && now.isBefore(publishedAt!)) return false;
     if (expiresAt != null && !now.isBefore(expiresAt!)) return false;
     return true;

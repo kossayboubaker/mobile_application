@@ -14,11 +14,16 @@ affichent un état d’indisponibilité ou une liste vide.
 3. Charger les médias autorisés dans ce bucket via le tableau de bord Storage.
    Utiliser les URL HTTPS publiques retournées par Storage; ne pas ajouter de
    clé `service_role` à Flutter.
-4. Créer les lignes de contenu avec le tableau de bord Supabase. L’application
-   cliente n’a volontairement aucun droit d’écriture dans cette table.
+4. Générer les lignes de contenu initiales avec le script de peuplement
+   `scripts/prepare_datasets/generate_feature_content_seed.py`, puis appliquer
+   le SQL produit (`supabase/seed/feature_content_seed.sql`) avec l’éditeur SQL.
+   Les campagnes exigent des médias HTTPS sous licence vérifiée : elles restent
+   à créer manuellement avec le tableau de bord.
 5. Publier une ligne en définissant `is_published = true` et, au besoin,
    `published_at`, `expires_at`, `locale` et `target_role`. Une valeur
-   `target_role` de `all` rend le contenu visible à tous les rôles.
+   `target_role` de `all` rend le contenu visible à tous les rôles; les autres
+   valeurs acceptées (`athlete`, `coach`, `administrator`, `superuser`,
+   `admin`, `club manager`) sont comparées sans tenir compte de la casse.
 
 Les contenus doivent être vérifiés avant publication. Fournir l’attribution et
 les informations de licence pour chaque image ou vidéo, et ne publier que les
@@ -28,7 +33,7 @@ médias dont l’utilisation est autorisée.
 
 | `feature` | `payload` minimum |
 | --- | --- |
-| `home_categories` | `name`, `icon`; `route` est facultatif |
+| `home_categories` | `name`, `icon` |
 | `campaigns` | `tag`, `title`, `description`, `campaignType`, `languages`, `imageUrl`, `altText`, `license`, `licenseUrl`, `attribution`; `videoUrl`, `videoLicense`, `videoLicenseUrl` et `videoAttribution` sont requis ensemble lorsque la vidéo est définie; `ctaRoute` et `ctaLabel` sont facultatifs |
 | `exercise_catalog` | `name`, `category`; les instructions, groupes musculaires, équipement, difficulté et médias sont facultatifs |
 | `muscle_groups` | `name`, `zone`; `secondary` est une liste facultative |
@@ -71,6 +76,9 @@ Le carrousel `campaigns` utilise des champs distincts au niveau supérieur du
 `payload` (`imageUrl`, `license`, `licenseUrl`, etc.). Pour `exercise_catalog`,
 les médias `image` et `video` sont des objets avec `url`, `license`,
 `licenseUrl` et `sourceUrl`; une vidéo peut aussi fournir `durationSeconds`.
+Les clés issues du pipeline d’export des jeux de données (`metadata_source`,
+`license_url`, `source_url`, `duration_seconds`, `primary_muscles`,
+`secondary_muscles`) sont aussi acceptées par l’analyseur Dart.
 
 ## Mise à jour et vérification
 

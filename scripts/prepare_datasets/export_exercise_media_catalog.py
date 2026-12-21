@@ -103,8 +103,8 @@ def _licensed_image(
             "url": image["image"],
             "author": author or None,
             "license": str(license_record["short_name"]).strip(),
-            "license_url": str(license_record["url"]).strip(),
-            "source_url": WGER_SOURCE,
+            "licenseUrl": str(license_record["url"]).strip(),
+            "sourceUrl": WGER_SOURCE,
         }
     return None
 
@@ -136,11 +136,11 @@ def _licensed_video(
 
     return {
         "url": url,
-        "duration_seconds": float(duration),
+        "durationSeconds": float(duration),
         "author": author,
         "license": str(license_record["short_name"]).strip(),
-        "license_url": str(license_record["url"]).strip(),
-        "source_url": url,
+        "licenseUrl": str(license_record["url"]).strip(),
+        "sourceUrl": url,
     }
 
 
@@ -192,14 +192,16 @@ def build_app_catalog(
                 "category": str(record.get("category", "")),
                 "difficulty": str(record.get("difficulty", "")),
                 "equipment": str(record.get("equipment", "")),
-                "primary_muscles": record.get("primary_muscles", []),
-                "secondary_muscles": record.get("secondary_muscles", []),
+                "muscleGroups": [
+                    *record.get("primary_muscles", []),
+                    *record.get("secondary_muscles", []),
+                ],
                 "instructions": record.get("instructions", []),
-                "metadata_source": provenance["name"],
-                "metadata_source_url": provenance["url"],
-                "metadata_license": provenance["license"],
-                "metadata_license_url": provenance["license_url"],
-                "metadata_author": provenance["author"],
+                "metadataSource": provenance["name"],
+                "metadataSourceUrl": provenance["url"],
+                "metadataLicense": provenance["license"],
+                "metadataLicenseUrl": provenance["license_url"],
+                "metadataAuthor": provenance["author"],
                 "image": image,
                 "video": video,
             }

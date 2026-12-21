@@ -25,5 +25,17 @@ void main() {
     test('canManageWorkouts est false sans utilisateur', () {
       expect(provider.canManageWorkouts, false);
     });
+
+    test('login refusé : état d’erreur sans session ni token fabriqué', () async {
+      await provider.login(
+        email: 'inconnu@example.test',
+        password: 'motdepasse',
+      );
+
+      expect(provider.errorMessage, isNotNull);
+      expect(provider.user, isNull);
+      expect(provider.isAuthenticated, false);
+      expect(provider.isLoading, false);
+    });
   });
 }

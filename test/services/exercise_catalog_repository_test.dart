@@ -76,6 +76,66 @@ void main() {
     );
   });
 
+  test('parses snake_case payloads emitted by the dataset export script', () {
+    const exported = FeatureContentRecord(
+      feature: 'exercise_catalog',
+      key: 'ex_wger_10',
+      locale: 'fr',
+      targetRole: 'all',
+      sortOrder: 0,
+      payload: {
+        'name': 'Push-up',
+        'name_fr': 'Pompes',
+        'category': 'Chest',
+        'difficulty': 'beginner',
+        'equipment': 'bodyweight',
+        'primary_muscles': ['Pectorals'],
+        'secondary_muscles': ['Triceps'],
+        'instructions': ['Keep the body straight.'],
+        'metadata_source': 'wger',
+        'metadata_source_url': 'https://wger.de/',
+        'metadata_license': 'CC-BY-SA 4',
+        'metadata_license_url':
+            'https://creativecommons.org/licenses/by-sa/4.0/',
+        'metadata_author': 'Exercise author',
+        'image': {
+          'url': 'https://wger.de/media/exercise-images/10/a.webp',
+          'author': 'Image author',
+          'license': 'CC-BY-SA 4',
+          'license_url': 'https://creativecommons.org/licenses/by-sa/4.0/',
+          'source_url': 'https://wger.de/',
+        },
+        'video': {
+          'url': 'https://wger.de/media/exercise-video/10/a.mp4',
+          'author': 'Video author',
+          'license': 'CC-BY-SA 4',
+          'license_url': 'https://creativecommons.org/licenses/by-sa/4.0/',
+          'source_url': 'https://wger.de/media/exercise-video/10/a.mp4',
+          'duration_seconds': 12.5,
+        },
+      },
+    );
+
+    final exercise = ExerciseCatalogRepository.parseExercise(exported);
+
+    expect(exercise.id, 'ex_wger_10');
+    expect(exercise.muscleGroups, ['Pectorals', 'Triceps']);
+    expect(exercise.metadataSource, 'wger');
+    expect(exercise.metadataSourceUrl, 'https://wger.de/');
+    expect(exercise.metadataLicense, 'CC-BY-SA 4');
+    expect(exercise.metadataLicenseUrl,
+        'https://creativecommons.org/licenses/by-sa/4.0/');
+    expect(exercise.metadataAuthor, 'Exercise author');
+    expect(exercise.media?.image?.url,
+        'https://wger.de/media/exercise-images/10/a.webp');
+    expect(exercise.media?.image?.licenseUrl,
+        'https://creativecommons.org/licenses/by-sa/4.0/');
+    expect(exercise.media?.image?.sourceUrl, 'https://wger.de/');
+    expect(exercise.media?.video?.durationSeconds, 12.5);
+    expect(exercise.imageUrl,
+        'https://wger.de/media/exercise-images/10/a.webp');
+  });
+
   test('rejects malformed exercise records instead of fabricating defaults', () {
     const invalid = FeatureContentRecord(
       feature: 'exercise_catalog',
