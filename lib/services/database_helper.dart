@@ -36,7 +36,7 @@ class DatabaseHelper {
         : join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 11,
+      version: 12,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -393,6 +393,38 @@ class DatabaseHelper {
 
     if (oldVersion < 11) {
       await createMealAnalysesTable(db);
+    }
+
+    // v12: migrate all bcrypt hashes to SHA-256 (bcrypt not supported on web)
+    if (oldVersion < 12) {
+      final sha256AdminHash = sha256.convert(utf8.encode('sport_energy_salt_v1123456')).toString();
+      // Update admin password to SHA-256
+      await db.update(
+        'users',
+        {'motDePasse': sha256AdminHash},
+        where: 'idUtilisateur = ?',
+        whereArgs: ['admin-uuid'],
+      );
+      // For other users whose password starts with $2 (bcrypt), 
+      // reset to a placeholder — they will need to re-register
+      // Note: we cannot reverse bcrypt, so affected users need to create a new account
+      final bcryptUsers = await db.query(
+        'users',
+        where: "motDePasse LIKE '\$2%'",
+      );
+      for (final user in bcryptUsers) {
+        final email = user['email'] as String;
+        // Set a known default: SHA-256 of 'resetpassword123'  
+        final newHash = sha256.convert(utf8.encode('sport_energy_salt_v1resetpassword123')).toString();
+        await db.update(
+          'users',
+          {'motDePasse': newHash},
+          where: 'idUtilisateur = ?',
+          whereArgs: [user['idUtilisateur']],
+        );
+        debugPrint('[DB Migration v12] Reset bcrypt password for: $email → use resetpassword123');
+      }
+      debugPrint('[DB Migration v12] SHA-256 migration complete');
     }
   }
 
