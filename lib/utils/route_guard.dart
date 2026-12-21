@@ -2,14 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import '../pages/auth/login_page.dart';
 import '../theme/sport_energy_colors.dart';
 
 /// Résultat de l'évaluation d'un garde de route.
 enum GuardDecision { showChild, redirectLogin, accessDenied }
 
+/// Rôles considérés comme administrateurs (alias acceptés partout,
+/// cf. AuthProvider.isAdmin / AuthService.isAdmin).
+const Set<String> kAdminRoles = {'Administrator', 'Superuser', 'Admin'};
+
 /// Widget qui protège une route en fonction du rôle de l'utilisateur.
-class RouteGuard extends StatelessWidget {
+class RouteGuard extends StatefulWidget {
   const RouteGuard({
     super.key,
     required this.child,
@@ -17,13 +20,18 @@ class RouteGuard extends StatelessWidget {
   });
 
   const RouteGuard.admin({super.key, required this.child})
-      : allowedRoles = const {'Administrator', 'Superuser'};
+      : allowedRoles = kAdminRoles;
 
   const RouteGuard.coach({super.key, required this.child})
-      : allowedRoles = const {'Administrator', 'Superuser', 'Coach'};
+      : allowedRoles = const {'Administrator', 'Superuser', 'Admin', 'Coach'};
 
   const RouteGuard.nutritionist({super.key, required this.child})
-      : allowedRoles = const {'Administrator', 'Superuser', 'Nutritionniste'};
+      : allowedRoles = const {
+          'Administrator',
+          'Superuser',
+          'Admin',
+          'Nutritionniste',
+        };
 
   final Widget child;
   final Set<String> allowedRoles;
@@ -36,27 +44,49 @@ class RouteGuard extends StatelessWidget {
   }) {
     if (!isAuthenticated) return GuardDecision.redirectLogin;
     final r = role ?? '';
-    final isPrivileged = r == 'Administrator' || r == 'Superuser';
-    if (isPrivileged || allowedRoles.contains(r)) {
+    if (kAdminRoles.contains(r) || allowedRoles.contains(r)) {
       return GuardDecision.showChild;
     }
     return GuardDecision.accessDenied;
   }
 
   @override
+  State<RouteGuard> createState() => _RouteGuardState();
+}
+
+class _RouteGuardState extends State<RouteGuard> {
+  bool _redirecting = false;
+
+  void _redirectToLogin() {
+    if (_redirecting) return;
+    _redirecting = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Efface la pile : impossible de revenir en arrière vers la route protégée.
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil('/login', (route) => false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    final decision = decide(
+    final decision = RouteGuard.decide(
       isAuthenticated: auth.isAuthenticated,
       role: auth.user?.role,
-      allowedRoles: allowedRoles,
+      allowedRoles: widget.allowedRoles,
     );
 
     switch (decision) {
       case GuardDecision.showChild:
-        return child;
+        return widget.child;
       case GuardDecision.redirectLogin:
-        return const LoginPage();
+        _redirectToLogin();
+        return const Scaffold(
+          backgroundColor: SportEnergyColors.background,
+          body: Center(child: CircularProgressIndicator()),
+        );
       case GuardDecision.accessDenied:
         return Scaffold(
           backgroundColor: SportEnergyColors.background,
@@ -65,7 +95,11 @@ class RouteGuard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.lock, size: 56, color: SportEnergyColors.error),
+                const Icon(
+                  Icons.lock,
+                  size: 56,
+                  color: SportEnergyColors.error,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   "Vous n'avez pas les droits nécessaires pour accéder à cette page.",

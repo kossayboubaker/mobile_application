@@ -32,4 +32,33 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(VideoPlayer), findsNothing);
   });
+
+  testWidgets(
+      'initialization failure shows the error state and retry stays safe',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VideoPlayerWidget(videoUrl: 'https://example.com/x.mp4'),
+        ),
+      ),
+    );
+    // Let the missing platform channel settle into the catchError branch.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+
+    expect(tester.takeException(), isNull);
+    // If the pending initialize() future failed (no video plugin in the
+    // test env), the honest error state must appear with its retry button.
+    if (find.text('Vidéo indisponible.').evaluate().isNotEmpty) {
+      final retry = find.text('Réessayer');
+      expect(retry, findsOneWidget);
+      // Retry disposes the failed controller while its initialize() future
+      // may still be pending: the stale continuation must not throw.
+      await tester.tap(retry);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

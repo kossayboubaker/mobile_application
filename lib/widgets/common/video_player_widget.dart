@@ -43,10 +43,14 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
           VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl));
       _controller = controller;
       _initializeFuture = controller.initialize().then((_) {
+        // Ignore the continuation if this controller was replaced by a
+        // retry or disposed while initialize() was pending: calling
+        // setLooping/setVolume on it would be an unhandled async error.
+        if (!mounted || _controller != controller) return;
         controller.setLooping(true);
         controller.setVolume(_isMuted ? 0 : 1);
       }).catchError((Object e) {
-        if (mounted) {
+        if (mounted && _controller == controller) {
           setState(() {
             _hadError = true;
           });
@@ -58,10 +62,11 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
   }
 
   void _retry() {
+    final old = _controller;
+    _controller = null;
+    _initializeFuture = null;
+    old?.dispose();
     setState(() {
-      _controller?.dispose();
-      _controller = null;
-      _initializeFuture = null;
       _hadError = false;
       _createController();
     });
@@ -100,7 +105,9 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
 
   @override
   void dispose() {
-    _controller?.dispose();
+    final controller = _controller;
+    _controller = null;
+    controller?.dispose();
     super.dispose();
   }
 

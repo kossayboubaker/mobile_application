@@ -12,8 +12,33 @@ import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 
-class AthleteProfilePage extends StatelessWidget {
+class AthleteProfilePage extends StatefulWidget {
   const AthleteProfilePage({super.key});
+
+  @override
+  State<AthleteProfilePage> createState() => _AthleteProfilePageState();
+}
+
+class _AthleteProfilePageState extends State<AthleteProfilePage> {
+  // Historique IMC : le Future est mis en cache pour ne pas relancer une
+  // requête DB à chaque rebuild (notifyListeners d'AuthProvider).
+  String? _historyUserId;
+  Future<List<Map<String, Object?>>>? _historyFuture;
+
+  Future<List<Map<String, Object?>>> _imcHistory(String userId) {
+    if (_historyFuture == null || _historyUserId != userId) {
+      _historyUserId = userId;
+      _historyFuture = DatabaseHelper().getBodyMeasurementsForUser(userId);
+    }
+    return _historyFuture!;
+  }
+
+  void _reloadHistory(String userId) {
+    if (!mounted) return;
+    _historyUserId = userId;
+    _historyFuture = DatabaseHelper().getBodyMeasurementsForUser(userId);
+    setState(() {});
+  }
 
   void _showAssignedWorkouts(BuildContext context, String athleteId) {
     showDialog(
@@ -135,10 +160,12 @@ class AthleteProfilePage extends StatelessWidget {
               imc: imc,
             );
           }
-          // Refresh the provider to get updated user data
+          // Refresh the provider (user fields), then reload the cached IMC
+          // history future so the chart picks up the new measurement.
           if (context.mounted) {
             Provider.of<AuthProvider>(context, listen: false).refreshUser();
           }
+          _reloadHistory(userId);
         },
       ),
     );
@@ -222,7 +249,7 @@ class AthleteProfilePage extends StatelessWidget {
 
   Widget _buildIMCHistory(String userId) {
     return FutureBuilder<List<Map<String, Object?>>>(
-      future: DatabaseHelper().getBodyMeasurementsForUser(userId),
+      future: _imcHistory(userId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());

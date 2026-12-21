@@ -40,6 +40,19 @@ void main() {
       }
     });
 
+    test("alias 'Admin' accepté partout, comme AuthProvider.isAdmin", () {
+      for (final roles in [adminRoles, coachRoles, nutritionistRoles]) {
+        expect(
+          RouteGuard.decide(
+            isAuthenticated: true,
+            role: 'Admin',
+            allowedRoles: roles,
+          ),
+          GuardDecision.showChild,
+        );
+      }
+    });
+
     test("'Coach' sur l'ensemble coach -> showChild", () {
       expect(
         RouteGuard.decide(

@@ -37,7 +37,10 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.first['height'], 175.0);
     expect(rows.first['weight'], 72.5);
-    expect(rows.first['imc'], 23.7);
+    // insertBodyMeasurement normalizes the stored IMC from height/weight
+    // (the passed value is only validated against it, ±0.1).
+    final expectedImc = 72.5 / (1.75 * 1.75);
+    expect(rows.first['imc'] as num, closeTo(expectedImc, 0.0001));
     expect(rows.first['recordedAt'], isNotNull);
   });
 
