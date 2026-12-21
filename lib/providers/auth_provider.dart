@@ -41,8 +41,8 @@ class AuthProvider extends ChangeNotifier {
         bio: bio,
       );
       // Auto-login after registration
-      final jwt = await _authService.login(email: email, password: password);
-      _token = jwt;
+      await _authService.login(email: email, password: password);
+      _token = 'authenticated';
       _user = _authService.currentUser;
       _errorMessage = null;
     } catch (e) {
@@ -58,8 +58,8 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _setLoading(true);
     try {
-      final jwt = await _authService.login(email: email, password: password);
-      _token = jwt;
+      await _authService.login(email: email, password: password);
+      _token = 'authenticated';
       _user = _authService.currentUser;
       _errorMessage = null;
     } catch (e) {

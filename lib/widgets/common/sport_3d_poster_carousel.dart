@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import '../../routes/app_routes.dart';
+import '../../models/campaign_poster.dart';
+import '../../services/campaign_poster_repository.dart';
 import '../../theme/sport_energy_animations.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -11,12 +12,15 @@ class _CampaignSpec {
   final String title;
   final String subtitle;
   final String ctaLabel;
-  final String route;
+  final String? route;
+  final String? imageUrl;
+  final String? altText;
+  final String? attribution;
+  final String? license;
   final IconData icon;
   final Color accent;
   final List<Color> gradient;
   final int motifKind; // 0..3 distinct 3D geometry motifs
-  final bool usesStudioPoster;
 
   const _CampaignSpec({
     required this.tag,
@@ -24,118 +28,187 @@ class _CampaignSpec {
     required this.subtitle,
     required this.ctaLabel,
     required this.route,
+    required this.imageUrl,
+    required this.altText,
+    required this.attribution,
+    required this.license,
     required this.icon,
     required this.accent,
     required this.gradient,
     required this.motifKind,
-    this.usesStudioPoster = false,
   });
 }
 
-/// 8-campaign 3D cinematic poster carousel with scroll parallax,
-/// touch tilt depth, and real navigation actions.
+/// Cinematic 3D poster carousel driven by the published `campaigns` feature
+/// content. Campaigns are filtered for the viewer role; when Supabase content
+/// is unavailable, an explicit unavailable state is shown instead of
+/// fabricated demo posters.
 class Sport3DPosterCarousel extends StatefulWidget {
-  const Sport3DPosterCarousel({super.key});
+  /// Optional role used to target campaigns published for that role.
+  final String? role;
+
+  const Sport3DPosterCarousel({super.key, this.role});
 
   @override
   State<Sport3DPosterCarousel> createState() => _Sport3DPosterCarouselState();
 }
 
 class _Sport3DPosterCarouselState extends State<Sport3DPosterCarousel> {
+  final CampaignPosterRepository _campaignRepository =
+      const CampaignPosterRepository();
+  late Future<List<CampaignPoster>> _campaignsFuture;
+
+  static const List<Color> _accents = [
+    SportEnergyColors.lime,
+    SportEnergyColors.info,
+    SportEnergyColors.warning,
+    SportEnergyColors.emerald,
+    SportEnergyColors.violet,
+  ];
+
+  static const List<List<Color>> _gradients = [
+    [Color(0xFF1C2918), Color(0xFF0A0E0B)],
+    [Color(0xFF0F212E), Color(0xFF0A0D10)],
+    [Color(0xFF281D0F), Color(0xFF0C0A09)],
+    [Color(0xFF0E2920), Color(0xFF090C0B)],
+    [Color(0xFF1D1730), Color(0xFF090B0E)],
+  ];
+
+  static const List<IconData> _icons = [
+    Icons.bolt_rounded,
+    Icons.psychology_outlined,
+    Icons.local_fire_department_rounded,
+    Icons.accessibility_new_rounded,
+    Icons.fitness_center_rounded,
+    Icons.emoji_events_outlined,
+    Icons.eco_outlined,
+    Icons.insights_rounded,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _campaignsFuture = _loadCampaigns();
+  }
+
+  Future<List<CampaignPoster>> _loadCampaigns() {
+    return _campaignRepository.activeCampaigns(role: widget.role ?? 'all');
+  }
+
+  void _retry() {
+    setState(() => _campaignsFuture = _loadCampaigns());
+  }
+
+  _CampaignSpec _specFor(int index, CampaignPoster campaign) {
+    final ctaRoute = _campaignRepository.hasAvailableCta(campaign)
+        ? campaign.ctaRoute
+        : null;
+    return _CampaignSpec(
+      tag: campaign.tag,
+      title: campaign.title,
+      subtitle: campaign.description,
+      ctaLabel: campaign.ctaLabel ?? 'Découvrir',
+      route: ctaRoute,
+      imageUrl: campaign.imageUrl,
+      altText: campaign.altText,
+      attribution: campaign.attribution,
+      license: campaign.license,
+      icon: _icons[index % _icons.length],
+      accent: _accents[index % _accents.length],
+      gradient: _gradients[index % _gradients.length],
+      motifKind: index % 4,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<CampaignPoster>>(
+      future: _campaignsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(
+            height: 184,
+            child: Center(
+              child: CircularProgressIndicator(color: SportEnergyColors.lime),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return _CarouselMessageCard(
+            message: 'Les campagnes ne peuvent pas être chargées.',
+            onRetry: _retry,
+          );
+        }
+        final campaigns = snapshot.data ?? const <CampaignPoster>[];
+        if (campaigns.isEmpty) {
+          return const _CarouselMessageCard(
+            message: 'Aucune campagne publiée.',
+          );
+        }
+        final specs = campaigns
+            .asMap()
+            .entries
+            .map((entry) => _specFor(entry.key, entry.value))
+            .toList(growable: false);
+
+        return _CampaignPager(specs: specs);
+      },
+    );
+  }
+}
+
+class _CarouselMessageCard extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+
+  const _CarouselMessageCard({required this.message, this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 184,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: SportEnergyColors.surface,
+        borderRadius: SportEnergyRadius.xlAll,
+        border: Border.all(
+          color: SportEnergyColors.lime.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+        boxShadow: SportEnergyShadows.elevated,
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: SportEnergyTextStyles.bodyMuted,
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 10),
+              TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CampaignPager extends StatefulWidget {
+  final List<_CampaignSpec> specs;
+
+  const _CampaignPager({required this.specs});
+
+  @override
+  State<_CampaignPager> createState() => _CampaignPagerState();
+}
+
+class _CampaignPagerState extends State<_CampaignPager> {
   late final PageController _pageController;
   double _page = 0;
-
-  static const List<_CampaignSpec> _campaigns = [
-    _CampaignSpec(
-      tag: 'CAMPAGNE',
-      title: 'SPORT ENERGY\nTHE NEXT LEVEL',
-      subtitle: 'Performance 3D & suivi athlétique de précision',
-      ctaLabel: 'Explorer',
-      route: AppRoutes.workouts,
-      icon: Icons.bolt_rounded,
-      accent: SportEnergyColors.lime,
-      gradient: [Color(0xFF1C2918), Color(0xFF0A0E0B)],
-      motifKind: 0,
-      usesStudioPoster: true,
-    ),
-    _CampaignSpec(
-      tag: 'IA COACH',
-      title: 'AI FITNESS\nCOACH',
-      subtitle: 'Conseils personnalisés & réponses instantanées',
-      ctaLabel: 'Poser une question',
-      route: '/athlete/ask-me-gym',
-      icon: Icons.psychology_outlined,
-      accent: SportEnergyColors.info,
-      gradient: [Color(0xFF0F212E), Color(0xFF0A0D10)],
-      motifKind: 1,
-    ),
-    _CampaignSpec(
-      tag: 'INTENSITÉ',
-      title: 'PUSH YOUR\nLIMITS',
-      subtitle: 'Évaluez votre charge RPE et dépassez vos records',
-      ctaLabel: 'Noter mon effort',
-      route: '/athlete/rpe-feedback',
-      icon: Icons.local_fire_department_rounded,
-      accent: SportEnergyColors.warning,
-      gradient: [Color(0xFF281D0F), Color(0xFF0C0A09)],
-      motifKind: 2,
-    ),
-    _CampaignSpec(
-      tag: 'ANATOMIE 3D',
-      title: 'MUSCLE\nANATOMY',
-      subtitle: 'Explorez chaque groupe musculaire en 3D',
-      ctaLabel: 'Ouvrir 3D',
-      route: AppRoutes.muscleMap,
-      icon: Icons.accessibility_new_rounded,
-      accent: SportEnergyColors.lime,
-      gradient: [Color(0xFF16261E), Color(0xFF090C0B)],
-      motifKind: 3,
-    ),
-    _CampaignSpec(
-      tag: 'PROGRAMMES',
-      title: 'ELITE\nTRAINING',
-      subtitle: 'Plans structurés force, cardio & mobilité',
-      ctaLabel: 'Voir le catalogue',
-      route: AppRoutes.workouts,
-      icon: Icons.fitness_center_rounded,
-      accent: SportEnergyColors.emerald,
-      gradient: [Color(0xFF0E2920), Color(0xFF090C0B)],
-      motifKind: 0,
-    ),
-    _CampaignSpec(
-      tag: 'COMMUNAUTÉ',
-      title: 'FITNESS\nCHALLENGE',
-      subtitle: 'Relevez les défis collectifs avec votre équipe',
-      ctaLabel: 'Voir les défis',
-      route: AppRoutes.challenges,
-      icon: Icons.emoji_events_outlined,
-      accent: SportEnergyColors.violet,
-      gradient: [Color(0xFF1D1730), Color(0xFF090B0E)],
-      motifKind: 1,
-    ),
-    _CampaignSpec(
-      tag: 'NUTRITION',
-      title: 'NUTRITION &\nPERFORMANCE',
-      subtitle: 'Macros, hydratation et calculateur calories',
-      ctaLabel: 'Calculer',
-      route: '/athlete/calories-calculator',
-      icon: Icons.eco_outlined,
-      accent: SportEnergyColors.emerald,
-      gradient: [Color(0xFF122619), Color(0xFF090B0A)],
-      motifKind: 2,
-    ),
-    _CampaignSpec(
-      tag: 'PROGRESSION',
-      title: 'YOUR FITNESS\nJOURNEY',
-      subtitle: 'Historiques datés & courbes Power BI en direct',
-      ctaLabel: 'Mes statistiques',
-      route: AppRoutes.progressCharts,
-      icon: Icons.insights_rounded,
-      accent: SportEnergyColors.lime,
-      gradient: [Color(0xFF1A2419), Color(0xFF090B0A)],
-      motifKind: 3,
-    ),
-  ];
 
   @override
   void initState() {
@@ -156,7 +229,7 @@ class _Sport3DPosterCarouselState extends State<Sport3DPosterCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final activeIndex = _page.round().clamp(0, _campaigns.length - 1);
+    final activeIndex = _page.round().clamp(0, widget.specs.length - 1);
 
     return Column(
       children: [
@@ -164,11 +237,11 @@ class _Sport3DPosterCarouselState extends State<Sport3DPosterCarousel> {
           height: 184,
           child: PageView.builder(
             controller: _pageController,
-            itemCount: _campaigns.length,
+            itemCount: widget.specs.length,
             itemBuilder: (context, index) {
               final delta = (index - _page).clamp(-1.0, 1.0);
               final scale = 1.0 - (delta.abs() * 0.05);
-              final spec = _campaigns[index];
+              final spec = widget.specs[index];
 
               return Transform(
                 alignment: Alignment.center,
@@ -190,7 +263,7 @@ class _Sport3DPosterCarouselState extends State<Sport3DPosterCarousel> {
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(_campaigns.length, (idx) {
+          children: List.generate(widget.specs.length, (idx) {
             final isActive = idx == activeIndex;
             return AnimatedContainer(
               duration: SportEnergyDurations.fast,
@@ -222,6 +295,7 @@ class _PosterSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl = spec.imageUrl;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -240,19 +314,25 @@ class _PosterSlide extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => Navigator.pushNamed(context, spec.route),
+          onTap: spec.route == null
+              ? null
+              : () => Navigator.pushNamed(context, spec.route!),
           child: Stack(
             children: [
-              if (spec.usesStudioPoster)
+              if (imageUrl != null)
                 Positioned.fill(
                   child: Transform.translate(
                     offset: Offset(parallaxOffset * 0.5, 0),
                     child: Opacity(
                       opacity: 0.42,
-                      child: Image.asset(
-                        'assets/images/posters/poster_strength.jpg',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      child: Semantics(
+                        image: true,
+                        label: spec.altText,
+                        child: Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),
@@ -332,21 +412,39 @@ class _PosterSlide extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          spec.ctaLabel,
-                          style: SportEnergyTextStyles.label.copyWith(
-                            color: spec.accent,
+                        if (spec.route != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                spec.ctaLabel,
+                                style: SportEnergyTextStyles.label.copyWith(
+                                  color: spec.accent,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 14,
+                                color: spec.accent,
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 14,
-                          color: spec.accent,
-                        ),
+                        if (spec.attribution != null &&
+                            spec.license != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            '${spec.attribution} • ${spec.license}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SportEnergyTextStyles.bodyMuted.copyWith(
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],

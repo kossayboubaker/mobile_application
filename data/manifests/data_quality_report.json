@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-10T15:58:04.993277+00:00",
+  "raw_files": [
+    {
+      "path": "data/raw/ciqual_2025.xlsx",
+      "file_size_bytes": 1541998,
+      "sha256": "5555c572fa3735991298d832d0427788fa69a11b4fd20a5d580d58942369fbb0",
+      "status": "verified"
+    },
+    {
+      "path": "data/raw/free_exercise_db.json",
+      "file_size_bytes": 1005327,
+      "sha256": "5bb747e3fc658f095a60dcbf6d53c96627acdcc6ffb6fffde86f7e26995d40bf",
+      "status": "verified"
+    },
+    {
+      "path": "data/raw/wger_exerciseinfo.json",
+      "file_size_bytes": 7307650,
+      "sha256": "5ed61539d13ac697083d5ca01e9b5bdb02c84e5d144f43e7c37f6ce6ed398498",
+      "status": "verified"
+    },
+    {
+      "path": "data/raw/wger_licenses.json",
+      "file_size_bytes": 761,
+      "sha256": "5c0f35f4f321c53a6865f1e8052b001ac051c73d29266102192a51434ec16bdf",
+      "status": "verified"
+    },
+    {
+      "path": "data/raw/wger_videos_all.json",
+      "file_size_bytes": 121964,
+      "sha256": "66196b2aa5579473d88b422cbfdd2bdc67a9f63c29a3ed0d1e8a029386e83ad2",
+      "status": "verified"
+    }
+  ],
+  "quality": {
+    "exercise_count": 961,
+    "exercise_ids_unique": true,
+    "difficulty_counts": {
+      "avance": 57,
+      "debutant": 525,
+      "intermediaire": 379
+    },
+    "verified_video_references": 92,
+    "ciqual_food_count": 3484,
+    "curated_dish_count": 70,
+    "split_counts": {
+      "train": 670,
+      "val": 145,
+      "test": 146
+    },
+    "splits_disjoint_and_complete": true,
+    "cv_classes": [
+      "biceps_curl",
+      "squat"
+    ]
+  },
+  "limitations": [
+    "This report validates local file identity and structural quality, not legal clearance or nutritional correctness.",
+    "Per-record wger attribution gaps and external media rights remain documented in DATASET_LICENSES.md.",
+    "No new dataset was downloaded for this report."
+  ]
+}

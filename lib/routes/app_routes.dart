@@ -87,6 +87,9 @@ class AppRoutes {
     // Meal Journal
     static const String mealJournal = '/diet/meal-journal';
 
+    // Meal Photo Analysis
+    static const String mealPhotoAnalysis = '/diet/meal-photo-analysis';
+
     // Barcode Scan
     static const String barcodeScan = '/diet/barcode-scan';
 

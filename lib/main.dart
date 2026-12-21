@@ -85,6 +85,7 @@ import 'pages/athlete/recovery_score_page.dart';
 // Diet extra pages
 import 'pages/diet/meal_journal_page.dart';
 import 'pages/diet/barcode_scan_page.dart';
+import 'pages/diet/meal_photo_analysis_page.dart';
 import 'models/workout.dart';
 // Nutritionist pages
 import 'pages/nutritionist/nutritionist_dashboard_page.dart';
@@ -191,6 +192,10 @@ class MyApp extends StatelessWidget {
         '/calories': (context) => const CaloriesPage(),
         '/diet/meal-journal': (context) => const MealJournalPage(),
         '/diet/barcode-scan': (context) => const BarcodeScanPage(),
+        '/diet/meal-photo-analysis': (context) {
+          final auth = Provider.of<AuthProvider>(context, listen: false);
+          return MealPhotoAnalysisPage(userId: auth.user?.idUtilisateur ?? '');
+        },
 
         // === PROGRESS & STATISTIQUES ===
         '/progress': (context) => const ProgressPage(),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../data/dishes_data.dart';
+import '../../routes/app_routes.dart';
 import '../../services/ai_proxy_service.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -66,6 +67,16 @@ class _CaloriesCalculatorPageState extends State<CaloriesCalculatorPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const ConnectivityBanner(),
+              const SizedBox(height: 14),
+              PrimaryActionButton(
+                label: 'Ouvrir le calcul sourcé',
+                icon: Icons.photo_camera_outlined,
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.mealPhotoAnalysis,
+                ),
+              ),
+              const SizedBox(height: 22),
               TextField(
                 style: const TextStyle(color: SportEnergyColors.textPrimary),
                 onChanged: (value) => setState(() => searchQuery = value),

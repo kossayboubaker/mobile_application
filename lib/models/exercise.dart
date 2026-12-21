@@ -1,3 +1,5 @@
+import 'exercise_media.dart';
+
 class Exercise {
   final String id;
   final String name;
@@ -12,6 +14,12 @@ class Exercise {
   final int sets;
   final List<String> muscleGroups;
   final String equipment;
+  final ExerciseMedia? media;
+  final String? metadataSource;
+  final String? metadataSourceUrl;
+  final String? metadataAuthor;
+  final String? metadataLicense;
+  final String? metadataLicenseUrl;
 
   Exercise({
     required this.id,
@@ -27,5 +35,11 @@ class Exercise {
     this.sets = 3,
     this.muscleGroups = const [],
     this.equipment = 'Non spécifié',
+    this.media,
+    this.metadataSource,
+    this.metadataSourceUrl,
+    this.metadataAuthor,
+    this.metadataLicense,
+    this.metadataLicenseUrl,
   });
 }
