@@ -36,6 +36,7 @@ class AppRoutes {
   static const String calories = '/calories';
 
   // Progress
+  static const String progress = '/progress';
   static const String progressCharts = '/progress-charts';
   static const String bodyMetrics = '/body-metrics';
 

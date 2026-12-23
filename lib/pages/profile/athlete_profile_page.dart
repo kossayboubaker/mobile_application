@@ -24,6 +24,8 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
   // requête DB à chaque rebuild (notifyListeners d'AuthProvider).
   String? _historyUserId;
   Future<List<Map<String, Object?>>>? _historyFuture;
+  int _sessionCount = 0;
+  bool _statsLoaded = false;
 
   Future<List<Map<String, Object?>>> _imcHistory(String userId) {
     if (_historyFuture == null || _historyUserId != userId) {
@@ -38,6 +40,18 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
     _historyUserId = userId;
     _historyFuture = DatabaseHelper().getBodyMeasurementsForUser(userId);
     setState(() {});
+  }
+
+  Future<void> _loadStats(String userId) async {
+    if (_statsLoaded) return;
+    final count =
+        await DatabaseHelper().countCompletedSessionsForAthlete(userId);
+    if (mounted) {
+      setState(() {
+        _sessionCount = count;
+        _statsLoaded = true;
+      });
+    }
   }
 
   void _showAssignedWorkouts(BuildContext context, String athleteId) {
@@ -358,6 +372,9 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
       return const LoadingState();
     }
 
+    // Load session stats asynchronously (non-blocking)
+    _loadStats(user.idUtilisateur);
+
     return Container(
       color: SportEnergyColors.background,
       child: SingleChildScrollView(
@@ -414,6 +431,51 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
               icon: Icons.assignment_outlined,
               label: 'Mes entraînements assignés',
               onPressed: () => _showAssignedWorkouts(context, user.idUtilisateur),
+            ),
+            const SizedBox(height: 18),
+
+            // Session stats (real data from DB)
+            SportEnergyCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Mes Statistiques',
+                    style: SportEnergyTextStyles.sectionTitle,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _StatChip(
+                        value: '$_sessionCount',
+                        label: 'Séances\ncomplétées',
+                        icon: Icons.check_circle_outline,
+                        color: SportEnergyColors.lime,
+                      ),
+                      _StatChip(
+                        value: (user.height != null && user.weight != null)
+                            ? () {
+                                final h = user.height! / 100;
+                                return (user.weight! / (h * h))
+                                    .toStringAsFixed(1);
+                              }()
+                            : '—',
+                        label: 'IMC\nactuel',
+                        icon: Icons.monitor_weight_outlined,
+                        color: SportEnergyColors.info,
+                      ),
+                      _StatChip(
+                        value: '${user.createdAt.year}',
+                        label: 'Membre\ndepuis',
+                        icon: Icons.calendar_today_outlined,
+                        color: SportEnergyColors.emerald,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 18),
 
@@ -573,6 +635,55 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final String value;
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  const _StatChip({
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 22, color: color),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            color: SportEnergyColors.textSecondary,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

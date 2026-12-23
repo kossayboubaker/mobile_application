@@ -7,6 +7,21 @@ class WorkoutSummaryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Accept real data passed as a Map via route arguments
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final Map<String, dynamic> data =
+        (args is Map<String, dynamic>) ? args : {};
+
+    final int durationMinutes = data['durationMinutes'] as int? ?? 0;
+    final int exerciseCount = data['exerciseCount'] as int? ?? 0;
+    final int estimatedCalories = data['estimatedCalories'] as int? ?? 0;
+    final String workoutName = data['workoutName'] as String? ?? 'Séance';
+
+    final durationLabel = durationMinutes > 0 ? '$durationMinutes min' : '—';
+    final exerciseLabel = exerciseCount > 0 ? '$exerciseCount' : '—';
+    final caloriesLabel =
+        estimatedCalories > 0 ? '$estimatedCalories kcal' : '—';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("Résumé d'entraînement"),
@@ -15,24 +30,6 @@ class WorkoutSummaryPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: Colors.orange.withValues(alpha: 0.15),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline, size: 16, color: Colors.orange),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      "Données d'exemple — fonctionnalité complète à venir",
-                      style: TextStyle(fontSize: 12, color: Colors.orange),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
             // Summary card
             Container(
               width: double.infinity,
@@ -52,11 +49,15 @@ class WorkoutSummaryPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Column(
+              child: Column(
                 children: [
-                  Icon(Icons.emoji_events, size: 60, color: SportEnergyColors.onLime),
-                  SizedBox(height: 12),
-                  Text(
+                  const Icon(
+                    Icons.emoji_events,
+                    size: 60,
+                    color: SportEnergyColors.onLime,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
                     'Entraînement terminé !',
                     style: TextStyle(
                       fontSize: 24,
@@ -64,10 +65,13 @@ class WorkoutSummaryPage extends StatelessWidget {
                       color: SportEnergyColors.textPrimary,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Excellent travail !',
-                    style: TextStyle(fontSize: 16, color: SportEnergyColors.textSecondary),
+                    workoutName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: SportEnergyColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -82,7 +86,7 @@ class WorkoutSummaryPage extends StatelessWidget {
                   child: _StatCard(
                     icon: Icons.timer,
                     label: 'Durée',
-                    value: '45 min',
+                    value: durationLabel,
                     color: const Color(0xFF4285F4),
                   ),
                 ),
@@ -91,7 +95,7 @@ class WorkoutSummaryPage extends StatelessWidget {
                   child: _StatCard(
                     icon: Icons.fitness_center,
                     label: 'Exercices',
-                    value: '12',
+                    value: exerciseLabel,
                     color: const Color(0xFFFF9800),
                   ),
                 ),
@@ -100,7 +104,7 @@ class WorkoutSummaryPage extends StatelessWidget {
                   child: _StatCard(
                     icon: Icons.local_fire_department,
                     label: 'Calories',
-                    value: '320 kcal',
+                    value: caloriesLabel,
                     color: const Color(0xFFEA4335),
                   ),
                 ),
@@ -122,7 +126,8 @@ class WorkoutSummaryPage extends StatelessWidget {
                 onPressed: () {
                   SharePlus.instance.share(
                     ShareParams(
-                      text: "J'ai terminé mon entraînement ! 45 min, 12 exercices, 320 kcal brûlées 💪 #SportEnergy",
+                      text:
+                          "J'ai terminé $workoutName ! $durationLabel, $exerciseLabel exercices, $caloriesLabel brûlées 💪 #SportEnergy",
                     ),
                   );
                 },
@@ -221,7 +226,10 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 12,
+              color: SportEnergyColors.textSecondary,
+            ),
             textAlign: TextAlign.center,
           ),
         ],

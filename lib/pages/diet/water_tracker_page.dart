@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../theme/sport_energy_tokens.dart';
@@ -15,21 +18,45 @@ class WaterTrackerPage extends StatefulWidget {
 class _WaterTrackerPageState extends State<WaterTrackerPage> {
   int _waterGlasses = 0;
   final int _dailyGoal = 8;
+  String? _userId;
+  String _today = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    _userId = auth.user?.idUtilisateur;
+    final now = DateTime.now();
+    _today =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    _loadFromDB();
+  }
+
+  Future<void> _loadFromDB() async {
+    if (_userId == null) return;
+    final glasses = await DatabaseHelper().getWaterIntake(_userId!, _today);
+    if (mounted) {
+      setState(() => _waterGlasses = glasses);
+    }
+  }
+
+  Future<void> _saveDB(int glasses) async {
+    if (_userId == null) return;
+    await DatabaseHelper().saveWaterIntake(_userId!, glasses, _today);
+  }
 
   void _addGlass() {
-    setState(() {
-      if (_waterGlasses < _dailyGoal) {
-        _waterGlasses++;
-      }
-    });
+    if (_waterGlasses >= _dailyGoal) return;
+    final newVal = _waterGlasses + 1;
+    setState(() => _waterGlasses = newVal);
+    _saveDB(newVal);
   }
 
   void _removeGlass() {
-    setState(() {
-      if (_waterGlasses > 0) {
-        _waterGlasses--;
-      }
-    });
+    if (_waterGlasses <= 0) return;
+    final newVal = _waterGlasses - 1;
+    setState(() => _waterGlasses = newVal);
+    _saveDB(newVal);
   }
 
   @override
@@ -38,7 +65,7 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
 
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
-      appBar: AppBar(title: const Text('Suivi d’Hydratation')),
+      appBar: AppBar(title: const Text('Suivi d'Hydratation')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(SportEnergySpacing.lg),
         child: Column(
@@ -111,8 +138,10 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
               ],
             ),
             const SizedBox(height: SportEnergySpacing.md),
-            const Text(
-              'Suivi de session uniquement — aucun historique multi-jours persisté en base locale.',
+            Text(
+              _userId == null
+                  ? 'Connectez-vous pour sauvegarder votre suivi.'
+                  : 'Suivi sauvegardé automatiquement pour le $_today',
               style: SportEnergyTextStyles.caption,
               textAlign: TextAlign.center,
             ),
