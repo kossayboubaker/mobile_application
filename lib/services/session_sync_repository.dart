@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'supabase_service.dart';
 import 'connectivity_service.dart';
+import 'database_helper.dart';
 
 /// Données d'une séance terminée à synchroniser.
 class CompletedSession {
@@ -49,6 +50,22 @@ class SessionSyncRepository {
 
   /// Enregistre une séance terminée.
   Future<bool> recordSession(CompletedSession session) async {
+    // Always save locally first (offline fallback)
+    try {
+      await DatabaseHelper().saveCompletedSessionLocal(
+        id: session.id,
+        athleteId: session.athleteId,
+        workoutId: session.workoutId,
+        workoutName: session.workoutName,
+        completedAt: session.completedAt,
+        durationMinutes: session.durationMinutes,
+        rpe: session.rpe,
+        estimatedCalories: session.estimatedCalories,
+      );
+    } catch (e) {
+      debugPrint('[SessionSync] Erreur sauvegarde locale : $e');
+    }
+
     if (!SupabaseService.isConfigured) {
       debugPrint('[SessionSync] Mode local — Supabase non configuré.');
       return true;

@@ -36,7 +36,7 @@ class DatabaseHelper {
         : join(await getDatabasesPath(), 'sport_energy.db');
     final db = await openDatabase(
       path,
-      version: 12,
+      version: 13,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -91,7 +91,104 @@ class DatabaseHelper {
     await createPoseSessionsTable(db);
     await createMealAnalysesTable(db);
 
+    // v13: completed_sessions_local for offline fallback
+    await _createCompletedSessionsLocalTable(db);
+    // v13: water_tracking for persistent hydration
+    await _createWaterTrackingTable(db);
+
     return db;
+  }
+
+  Future<void> _createCompletedSessionsLocalTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS completed_sessions_local (
+        id TEXT PRIMARY KEY,
+        athlete_id TEXT NOT NULL,
+        workout_id TEXT NOT NULL,
+        workout_name TEXT,
+        completed_at TEXT NOT NULL,
+        duration_minutes INTEGER DEFAULT 0,
+        rpe INTEGER,
+        estimated_calories INTEGER DEFAULT 0,
+        synced INTEGER DEFAULT 0
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_completed_sessions_athlete ON completed_sessions_local(athlete_id)',
+    );
+  }
+
+  Future<void> _createWaterTrackingTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS water_tracking (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        userId TEXT NOT NULL,
+        glasses INTEGER NOT NULL DEFAULT 0,
+        date TEXT NOT NULL,
+        UNIQUE(userId, date)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_water_tracking_user ON water_tracking(userId)',
+    );
+  }
+
+  Future<int> saveWaterIntake(String userId, int glasses, String date) async {
+    final db = await database;
+    return db.insert(
+      'water_tracking',
+      {'userId': userId, 'glasses': glasses, 'date': date},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<int> getWaterIntake(String userId, String date) async {
+    final db = await database;
+    final rows = await db.query(
+      'water_tracking',
+      where: 'userId = ? AND date = ?',
+      whereArgs: [userId, date],
+      limit: 1,
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.first['glasses'] as int?) ?? 0;
+  }
+
+  Future<int> saveCompletedSessionLocal({
+    required String id,
+    required String athleteId,
+    required String workoutId,
+    required String workoutName,
+    required DateTime completedAt,
+    required int durationMinutes,
+    int? rpe,
+    int estimatedCalories = 0,
+  }) async {
+    final db = await database;
+    return db.insert(
+      'completed_sessions_local',
+      {
+        'id': id,
+        'athlete_id': athleteId,
+        'workout_id': workoutId,
+        'workout_name': workoutName,
+        'completed_at': completedAt.toIso8601String(),
+        'duration_minutes': durationMinutes,
+        'rpe': rpe,
+        'estimated_calories': estimatedCalories,
+        'synced': 0,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<int> countCompletedSessionsForAthlete(String athleteId) async {
+    final db = await database;
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM completed_sessions_local WHERE athlete_id = ?',
+      [athleteId],
+    );
+    return result.first['count'] as int? ?? 0;
   }
 
   Future<void> _createFeedbackTables(Database db) async {
@@ -277,6 +374,10 @@ class DatabaseHelper {
     await _createBodyMeasurementsTable(db);
     await createPoseSessionsTable(db);
     await createMealAnalysesTable(db);
+
+    // v13: offline fallback tables
+    await _createCompletedSessionsLocalTable(db);
+    await _createWaterTrackingTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -426,16 +527,33 @@ class DatabaseHelper {
       }
       debugPrint('[DB Migration v12] SHA-256 migration complete');
     }
+
+    // v13: completed_sessions_local + water_tracking
+    if (oldVersion < 13) {
+      await _createCompletedSessionsLocalTable(db);
+      await _createWaterTrackingTable(db);
+    }
   }
+
+  static const _defaultAdminEmail = String.fromEnvironment(
+    'ADMIN_EMAIL',
+    defaultValue: 'admin@admin.com',
+  );
+  static const _defaultAdminPassword = String.fromEnvironment(
+    'ADMIN_PASSWORD',
+    defaultValue: '123456',
+  );
 
   Future<void> _createDefaultAdmin(Database db) async {
     final adminId = 'admin-uuid';
-    final hashedPassword = sha256.convert(utf8.encode('sport_energy_salt_v1123456')).toString();
+    final hashedPassword = sha256
+        .convert(utf8.encode('sport_energy_salt_v1$_defaultAdminPassword'))
+        .toString();
     await db.insert('users', {
       'idUtilisateur': adminId,
       'nom': 'Admin',
       'prenom': 'System',
-      'email': 'admin@admin.com',
+      'email': _defaultAdminEmail,
       'motDePasse': hashedPassword,
       'role': 'Superuser',
       'createdAt': DateTime.now().toIso8601String(),
