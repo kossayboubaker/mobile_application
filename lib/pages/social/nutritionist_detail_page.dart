@@ -25,7 +25,22 @@ class NutritionistDetailPage extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 60,
-                      backgroundImage: NetworkImage(nutritionist.imageUrl),
+                      backgroundColor: SportEnergyColors.surface,
+                      backgroundImage: nutritionist.imageUrl.isNotEmpty
+                          ? NetworkImage(nutritionist.imageUrl)
+                          : null,
+                      child: nutritionist.imageUrl.isEmpty
+                          ? Text(
+                              nutritionist.name.isNotEmpty
+                                  ? nutritionist.name[0].toUpperCase()
+                                  : '?',
+                              style: const TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.bold,
+                                color: SportEnergyColors.emerald,
+                              ),
+                            )
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     Text(

@@ -95,6 +95,8 @@ class DatabaseHelper {
     await _createCompletedSessionsLocalTable(db);
     // v13: water_tracking for persistent hydration
     await _createWaterTrackingTable(db);
+    // teams table (defensive — also created in _onCreate)
+    await _createTeamsTable(db);
 
     return db;
   }
@@ -130,6 +132,41 @@ class DatabaseHelper {
     ''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_water_tracking_user ON water_tracking(userId)',
+    );
+  }
+
+  Future<void> _createTeamsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS teams (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        type TEXT NOT NULL DEFAULT 'Public',
+        createdBy TEXT,
+        createdAt TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<int> insertTeam({
+    required String id,
+    required String name,
+    required String description,
+    required String type,
+    String? createdBy,
+  }) async {
+    final db = await database;
+    return db.insert(
+      'teams',
+      {
+        'id': id,
+        'name': name,
+        'description': description,
+        'type': type,
+        'createdBy': createdBy,
+        'createdAt': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
@@ -378,6 +415,7 @@ class DatabaseHelper {
     // v13: offline fallback tables
     await _createCompletedSessionsLocalTable(db);
     await _createWaterTrackingTable(db);
+    await _createTeamsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -528,10 +566,11 @@ class DatabaseHelper {
       debugPrint('[DB Migration v12] SHA-256 migration complete');
     }
 
-    // v13: completed_sessions_local + water_tracking
+    // v13: completed_sessions_local + water_tracking + teams
     if (oldVersion < 13) {
       await _createCompletedSessionsLocalTable(db);
       await _createWaterTrackingTable(db);
+      await _createTeamsTable(db);
     }
   }
 
