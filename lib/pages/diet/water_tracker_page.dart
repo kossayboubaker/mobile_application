@@ -65,7 +65,7 @@ class _WaterTrackerPageState extends State<WaterTrackerPage> {
 
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
-      appBar: AppBar(title: const Text('Suivi d'Hydratation')),
+      appBar: AppBar(title: const Text("Suivi d'Hydratation")),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(SportEnergySpacing.lg),
         child: Column(

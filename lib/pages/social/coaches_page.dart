@@ -14,7 +14,7 @@ class CoachesPage extends StatefulWidget {
 
 class _CoachesPageState extends State<CoachesPage> {
   String _selectedLevel = 'Tous';
-  String _selectedSpecialty = 'Tous';
+  final String _selectedSpecialty = 'Tous';
   List<Coach> _coaches = [];
   bool _loading = true;
 

@@ -138,15 +138,15 @@ class _CreateTeamPageState extends State<CreateTeamPage> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _selectedType,
-                items: ['Public', 'Privé'].map((String value) {
+                initialValue: _selectedType,
+                items: ['Public', 'Privé'].map((String v) {
                   return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
+                    value: v,
+                    child: Text(v),
                   );
                 }).toList(),
-                onChanged: (value) {
-                  if (value != null) setState(() => _selectedType = value);
+                onChanged: (v) {
+                  if (v != null) setState(() => _selectedType = v);
                 },
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
