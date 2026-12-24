@@ -1,5 +1,13 @@
 # AI Features - Technical Reference
 
+> **Historical reference:** the implementation and provider configuration below
+> describe an earlier client-side Groq integration and must not be used as the
+> current architecture. The application now calls `AiProxyService`, which uses
+> Supabase Edge Functions; provider keys belong only in Supabase server secrets.
+> The nutrition flow uses source-backed data rather than LLM-generated totals.
+> See `supabase/README.md` and `docs/reports/PHASE4_NUTRITION_VISION_REPORT.md`
+> for the current configuration and verified status.
+
 ## Architecture Overview
 
 ```

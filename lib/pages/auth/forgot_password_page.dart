@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../widgets/auth/auth_text_field.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
@@ -40,15 +42,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
       vsync: this,
     )..repeat(reverse: true);
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
-    );
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
 
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
-    ).animate(
-        CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
 
     _fadeController.forward();
     _slideController.forward();
@@ -63,19 +65,17 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Un email de réinitialisation a été envoyé'),
-        backgroundColor: SportEnergyColors.lime,
-      ),
+    await context.read<AuthProvider>().requestPasswordReset(
+      email: _emailController.text.trim(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final auth = context.watch<AuthProvider>();
 
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
@@ -154,7 +154,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0, vertical: 20.0),
+                  horizontal: 24.0,
+                  vertical: 20.0,
+                ),
                 child: FadeTransition(
                   opacity: _fadeAnimation,
                   child: SlideTransition(
@@ -187,15 +189,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                           decoration: BoxDecoration(
                             color: SportEnergyColors.surface,
                             borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: SportEnergyColors.outline),
+                            border: Border.all(
+                              color: SportEnergyColors.outline,
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(28.0),
                             child: Form(
                               key: _formKey,
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.stretch,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   const Text(
                                     'Mot de passe oublié',
@@ -209,6 +212,26 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                     style: SportEnergyTextStyles.bodyMuted,
                                   ),
                                   const SizedBox(height: 28),
+                                  if (auth.errorMessage != null) ...[
+                                    Text(
+                                      auth.errorMessage!,
+                                      style: const TextStyle(
+                                        color: Colors.redAccent,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+                                  if (auth.successMessage != null) ...[
+                                    Text(
+                                      auth.successMessage!,
+                                      style: const TextStyle(
+                                        color: SportEnergyColors.lime,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
 
                                   AuthTextField(
                                     controller: _emailController,
@@ -218,8 +241,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                         return 'Entrez votre email';
                                       }
                                       if (!RegExp(
-                                              r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                          .hasMatch(v)) {
+                                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                                      ).hasMatch(v)) {
                                         return 'Email invalide';
                                       }
                                       return null;
@@ -232,24 +255,41 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
                                     width: double.infinity,
                                     height: 54,
                                     child: ElevatedButton(
-                                      onPressed: _submit,
+                                      onPressed: auth.isLoading
+                                          ? null
+                                          : _submit,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: SportEnergyColors.lime,
-                                        foregroundColor: SportEnergyColors.onLime,
+                                        foregroundColor:
+                                            SportEnergyColors.onLime,
                                         elevation: 0,
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
                                         ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
-                                          Icon(Icons.send, size: 20),
-                                          SizedBox(width: 10),
+                                          if (auth.isLoading) ...[
+                                            const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                          ] else ...[
+                                            const Icon(Icons.send, size: 20),
+                                            const SizedBox(width: 10),
+                                          ],
                                           Text(
-                                            'Envoyer',
+                                            auth.isLoading
+                                                ? 'Envoi...'
+                                                : 'Envoyer',
                                             style: TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w700,
@@ -264,8 +304,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage>
 
                                   Center(
                                     child: TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(context),
+                                      onPressed: () => Navigator.pop(context),
                                       child: const Text(
                                         'Retour à la connexion',
                                         style: TextStyle(

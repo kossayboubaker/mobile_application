@@ -44,8 +44,9 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
 
   Future<void> _loadStats(String userId) async {
     if (_statsLoaded) return;
-    final count =
-        await DatabaseHelper().countCompletedSessionsForAthlete(userId);
+    final count = await DatabaseHelper().countCompletedSessionsForAthlete(
+      userId,
+    );
     if (mounted) {
       setState(() {
         _sessionCount = count;
@@ -110,13 +111,10 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
     );
   }
 
-  void _logout(BuildContext context) {
-    Provider.of<AuthProvider>(context, listen: false).logout();
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/login',
-      (route) => false,
-    );
+  Future<void> _logout(BuildContext context) async {
+    await Provider.of<AuthProvider>(context, listen: false).logout();
+    if (!context.mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
   }
 
   void _showLogoutDialog(BuildContext context) {
@@ -131,9 +129,9 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
             child: const Text('Annuler'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              _logout(context);
+              await _logout(context);
             },
             child: const Text(
               'Déconnexion',
@@ -289,8 +287,13 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
         final spots = <FlSpot>[];
         final dates = <DateTime>[];
         for (var i = 0; i < measurements.length; i++) {
-          spots.add(FlSpot(i.toDouble(), (measurements[i]['imc'] as num).toDouble()));
-          dates.add(DateTime.tryParse(measurements[i]['recordedAt'] as String? ?? '') ?? DateTime.now());
+          spots.add(
+            FlSpot(i.toDouble(), (measurements[i]['imc'] as num).toDouble()),
+          );
+          dates.add(
+            DateTime.tryParse(measurements[i]['recordedAt'] as String? ?? '') ??
+                DateTime.now(),
+          );
         }
         final firstLabel = DateFormat('dd/MM').format(dates.first);
         final lastLabel = DateFormat('dd/MM').format(dates.last);
@@ -305,10 +308,14 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
               maxY: 40,
               gridData: FlGridData(
                 show: true,
-                getDrawingHorizontalLine: (value) =>
-                    FlLine(color: SportEnergyColors.outline.withValues(alpha: 0.4), strokeWidth: 1),
-                getDrawingVerticalLine: (value) =>
-                    FlLine(color: SportEnergyColors.outline.withValues(alpha: 0.4), strokeWidth: 1),
+                getDrawingHorizontalLine: (value) => FlLine(
+                  color: SportEnergyColors.outline.withValues(alpha: 0.4),
+                  strokeWidth: 1,
+                ),
+                getDrawingVerticalLine: (value) => FlLine(
+                  color: SportEnergyColors.outline.withValues(alpha: 0.4),
+                  strokeWidth: 1,
+                ),
               ),
               borderData: FlBorderData(
                 show: true,
@@ -316,9 +323,15 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
               ),
               lineTouchData: const LineTouchData(enabled: true),
               titlesData: FlTitlesData(
-                leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
@@ -411,10 +424,7 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      user.email,
-                      style: SportEnergyTextStyles.bodyMuted,
-                    ),
+                    Text(user.email, style: SportEnergyTextStyles.bodyMuted),
                     const SizedBox(height: 10),
                     StatusBadge(
                       label: 'Athlète • Membre depuis ${user.createdAt.year}',
@@ -430,7 +440,8 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
             PrimaryActionButton(
               icon: Icons.assignment_outlined,
               label: 'Mes entraînements assignés',
-              onPressed: () => _showAssignedWorkouts(context, user.idUtilisateur),
+              onPressed: () =>
+                  _showAssignedWorkouts(context, user.idUtilisateur),
             ),
             const SizedBox(height: 18),
 
@@ -458,8 +469,9 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
                         value: (user.height != null && user.weight != null)
                             ? () {
                                 final h = user.height! / 100;
-                                return (user.weight! / (h * h))
-                                    .toStringAsFixed(1);
+                                return (user.weight! / (h * h)).toStringAsFixed(
+                                  1,
+                                );
                               }()
                             : '—',
                         label: 'IMC\nactuel',
@@ -493,7 +505,8 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
                         style: SportEnergyTextStyles.sectionTitle,
                       ),
                       TextButton.icon(
-                        onPressed: () => _showIMCDialog(context, user.idUtilisateur, user),
+                        onPressed: () =>
+                            _showIMCDialog(context, user.idUtilisateur, user),
                         icon: const Icon(Icons.edit_outlined, size: 16),
                         label: const Text('Éditer'),
                       ),
@@ -529,7 +542,8 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
                     label: 'Mettre à jour IMC',
                     icon: Icons.monitor_weight_outlined,
                     fullWidth: true,
-                    onPressed: () => _showIMCDialog(context, user.idUtilisateur, user),
+                    onPressed: () =>
+                        _showIMCDialog(context, user.idUtilisateur, user),
                   ),
                 ],
               ),
@@ -544,21 +558,34 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.fitness_center, color: SportEnergyColors.lime),
+                    leading: const Icon(
+                      Icons.fitness_center,
+                      color: SportEnergyColors.lime,
+                    ),
                     title: const Text('Mes Entraînements'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.workouts),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.workouts),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.bar_chart, color: SportEnergyColors.lime),
+                    leading: const Icon(
+                      Icons.bar_chart,
+                      color: SportEnergyColors.lime,
+                    ),
                     title: const Text('Mes Statistiques'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.performanceStats),
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.performanceStats,
+                    ),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.info_outline, color: SportEnergyColors.lime),
+                    leading: const Icon(
+                      Icons.info_outline,
+                      color: SportEnergyColors.lime,
+                    ),
                     title: const Text('À propos'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
@@ -581,25 +608,37 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.favorite_outline, color: SportEnergyColors.success),
+                    leading: const Icon(
+                      Icons.favorite_outline,
+                      color: SportEnergyColors.success,
+                    ),
                     title: const Text('Score de récupération'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.recoveryScore),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.recoveryScore),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.rate_review_outlined, color: SportEnergyColors.info),
+                    leading: const Icon(
+                      Icons.rate_review_outlined,
+                      color: SportEnergyColors.info,
+                    ),
                     title: const Text('Évaluer ma dernière séance'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.rpeFeedback),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.rpeFeedback),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.star_outline, color: SportEnergyColors.warning),
+                    leading: const Icon(
+                      Icons.star_outline,
+                      color: SportEnergyColors.warning,
+                    ),
                     title: const Text('Sport Energy Premium'),
                     subtitle: const Text('Passez au Premium'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.subscription),
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.subscription),
                   ),
                 ],
               ),

@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/meal_analysis.dart';
-import 'supabase_service.dart';
+import 'mongo_api_service.dart';
 
 class MealAnalysisException implements Exception {
   final String message;
@@ -18,9 +17,8 @@ class MealAnalysisException implements Exception {
 
 class MealAnalysisService {
   static const int maxPhotoBytes = 4 * 1024 * 1024;
-  static const String fdcAttribution =
-      'U.S. Department of Agriculture, Agricultural Research Service. '
-      'FoodData Central, 2019. fdc.nal.usda.gov.';
+  static const String ciqualAttribution =
+      'ANSES CIQUAL 2025 (Table de composition nutritionnelle des aliments).';
   static const String openFoodFactsAttribution = 'Open Food Facts';
 
   Future<MealPhotoAnalysisResult> analyzePhoto(XFile image) async {
@@ -31,9 +29,11 @@ class MealAnalysisService {
     final bytes = await image.readAsBytes();
     final encoded = base64Encode(bytes);
     final dataUrl = 'data:image/jpeg;base64,$encoded';
-    final response = await _invoke('ai-meal-analysis', {
-      'imageDataUrl': dataUrl,
-    });
+    final response = await _invoke(
+      '/ai/meal-analysis',
+      {'imageDataUrl': dataUrl},
+      timeout: const Duration(seconds: 45),
+    );
     final rawItems = response['items'];
     if (rawItems is! List) {
       throw const FormatException(
@@ -55,23 +55,25 @@ class MealAnalysisService {
     return MealPhotoAnalysisResult(items: items, modelVersion: modelVersion);
   }
 
-  Future<List<FoodNutritionRecord>> searchFdc(String query) async {
-    final response = await _invoke('nutrition-search', {
-      'source': 'fdc',
-      'query': _validateQuery(query),
-    });
+  Future<List<FoodNutritionRecord>> searchCiqual(String query) async {
+    final response = await _invoke(
+      '/nutrition/search',
+      {'source': 'ciqual', 'query': _validateQuery(query)},
+    );
     return _parseFoods(response);
   }
+
+  Future<List<FoodNutritionRecord>> searchFdc(String query) => searchCiqual(query);
 
   Future<FoodNutritionRecord?> lookupOpenFoodFacts(String barcode) async {
     final normalized = barcode.trim();
     if (!RegExp(r'^\d{8,14}$').hasMatch(normalized)) {
       throw ArgumentError('Le code-barres doit contenir 8 à 14 chiffres.');
     }
-    final response = await _invoke('nutrition-search', {
-      'source': 'openfoodfacts',
-      'barcode': normalized,
-    });
+    final response = await _invoke(
+      '/nutrition/search',
+      {'source': 'openfoodfacts', 'barcode': normalized},
+    );
     final food = response['food'];
     if (food == null) return null;
     if (food is! Map) {
@@ -81,31 +83,25 @@ class MealAnalysisService {
   }
 
   Future<Map<String, Object?>> _invoke(
-    String function,
-    Map<String, Object?> body,
-  ) async {
-    if (!SupabaseService.isConfigured || SupabaseService.client == null) {
-      throw const MealAnalysisException(
-        'Le service nutritionnel n’est pas configuré. Aucune estimation locale de remplacement ne sera inventée.',
-      );
-    }
+    String path,
+    Map<String, Object?> body, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
     try {
-      final result = await SupabaseService.client!.functions.invoke(
-        function,
-        body: body,
+      final data = await MongoApiService.postJson(
+        path,
+        Map<String, dynamic>.from(body),
+        timeout: timeout,
       );
-      if (result.data is! Map) {
-        throw const FormatException('Réponse nutritionnelle invalide.');
+      if (data['error'] is String) {
+        throw MealAnalysisException(data['error'] as String);
       }
-      final response = Map<String, Object?>.from(result.data as Map);
-      if (response['error'] is String) {
-        throw MealAnalysisException(response['error'] as String);
+      return Map<String, Object?>.from(data);
+    } on MongoApiException catch (error) {
+      debugPrint('Nutrition endpoint $path failed: ${error.message}');
+      if (error.statusCode != null && error.statusCode! < 500) {
+        throw MealAnalysisException(error.message);
       }
-      return response;
-    } on FunctionException catch (error) {
-      debugPrint(
-        'Nutrition function $function failed with status ${error.status}: ${error.reasonPhrase}',
-      );
       throw const MealAnalysisException(
         'Le service nutritionnel est indisponible. Réessaie plus tard.',
       );
@@ -116,13 +112,13 @@ class MealAnalysisService {
     final rawFoods = response['foods'];
     if (rawFoods is! List) {
       throw const FormatException(
-        'La réponse USDA ne contient pas de résultats.',
+        'La réponse nutritionnelle ne contient pas de résultats.',
       );
     }
     return rawFoods
         .map((food) {
           if (food is! Map) {
-            throw const FormatException('Enregistrement USDA invalide.');
+            throw const FormatException('Enregistrement nutritionnel invalide.');
           }
           return FoodNutritionRecord.fromJson(Map<String, Object?>.from(food));
         })

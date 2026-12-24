@@ -33,6 +33,14 @@ class RouteGuard extends StatefulWidget {
           'Nutritionniste',
         };
 
+  const RouteGuard.doctor({super.key, required this.child})
+      : allowedRoles = const {
+          'Administrator',
+          'Superuser',
+          'Admin',
+          'Doctor',
+        };
+
   final Widget child;
   final Set<String> allowedRoles;
 

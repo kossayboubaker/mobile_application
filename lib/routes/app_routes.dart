@@ -46,6 +46,7 @@ class AppRoutes {
   static const String createTeam = '/create-team';
   static const String chat = '/chat';
   static const String challenges = '/challenges';
+  static const String publications = '/publications';
 
   // Professionals
   static const String coaches = '/coaches';
@@ -63,40 +64,41 @@ class AppRoutes {
   static const String activeSession = '/athlete/active_session';
   static const String workoutSummary = '/athlete/workout_summary';
 
-    // AI Features - Athlete
-    static const String caloriesCalculator = '/athlete/calories-calculator';
-    static const String askMeGym = '/athlete/ask-me-gym';
+  // AI Features - Athlete
+  static const String caloriesCalculator = '/athlete/calories-calculator';
+  static const String askMeGym = '/athlete/ask-me-gym';
 
-    // Auth extras
-    static const String forgotPassword = '/forgot-password';
+  // Auth extras
+  static const String forgotPassword = '/forgot-password';
+  static const String passwordReset = '/reset-password';
 
-    // Performance
-    static const String performanceStats = '/performance/statistiques';
+  // Performance
+  static const String performanceStats = '/performance/statistiques';
 
-    // Ramadan Mode
-    static const String ramadanMode = '/ramadan-mode';
+  // Ramadan Mode
+  static const String ramadanMode = '/ramadan-mode';
 
-    // Pain Report
-    static const String painReport = '/athlete/pain-report';
+  // Pain Report
+  static const String painReport = '/athlete/pain-report';
 
-    // RPE Feedback
-    static const String rpeFeedback = '/athlete/rpe-feedback';
+  // RPE Feedback
+  static const String rpeFeedback = '/athlete/rpe-feedback';
 
-    // Recovery Score
-    static const String recoveryScore = '/athlete/recovery-score';
+  // Recovery Score
+  static const String recoveryScore = '/athlete/recovery-score';
 
-    // Meal Journal
-    static const String mealJournal = '/diet/meal-journal';
+  // Meal Journal
+  static const String mealJournal = '/diet/meal-journal';
 
-    // Meal Photo Analysis
-    static const String mealPhotoAnalysis = '/diet/meal-photo-analysis';
+  // Meal Photo Analysis
+  static const String mealPhotoAnalysis = '/diet/meal-photo-analysis';
 
-    // Barcode Scan
-    static const String barcodeScan = '/diet/barcode-scan';
+  // Barcode Scan
+  static const String barcodeScan = '/diet/barcode-scan';
 
-    // Muscle Map 3D (CDC §9 prototype)
-    static const String muscleMap = '/athlete/muscle-map';
+  // Muscle Map 3D (CDC §9 prototype)
+  static const String muscleMap = '/athlete/muscle-map';
 
-    // Subscription / Premium
-    static const String subscription = '/subscription';
+  // Subscription / Premium
+  static const String subscription = '/subscription';
 }

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/widgets/common/sport_3d_poster_carousel.dart';
 
 void main() {
-  testWidgets('shows the explicit unavailable state without Supabase config', (
+  testWidgets('shows the explicit unavailable state when the backend is unreachable', (
     tester,
   ) async {
     await tester.pumpWidget(

@@ -462,7 +462,7 @@ class _MealPhotoAnalysisPageState extends State<MealPhotoAnalysisPage>
       setState(() => _searchingNutrition = false);
       if (foods.isEmpty) {
         setState(
-          () => _errorMessage = 'Aucune entrée USDA trouvée pour « $query ».',
+          () => _errorMessage = 'Aucune entrée CIQUAL 2025 trouvée pour « $query ».',
         );
         return;
       }
@@ -669,7 +669,7 @@ class _MealPhotoAnalysisPageState extends State<MealPhotoAnalysisPage>
           Text('Photo → suggestions → confirmation', style: _titleStyle),
           const SizedBox(height: 10),
           const Text(
-            'Une seule photo sera transmise à OpenRouter via Supabase uniquement '
+            'Une seule photo sera transmise à OpenRouter via le serveur Sport Energy uniquement '
             'après ton accord et une action séparée. Le fournisseur externe peut '
             'la traiter selon ses conditions; ne photographie pas de personne, '
             'document médical ou donnée sensible. La photo est supprimée de '
@@ -679,7 +679,7 @@ class _MealPhotoAnalysisPageState extends State<MealPhotoAnalysisPage>
           const Text(
             'Les suggestions visuelles et portions sont approximatives et non '
             'calibrées. Aucun nutriment n’est généré par le modèle : les valeurs '
-            'proviennent d’une entrée USDA ou Open Food Facts choisie par toi.',
+            'proviennent d’une entrée CIQUAL 2025 ou Open Food Facts choisie par toi.',
           ),
           const SizedBox(height: 18),
           if (cameraSupported)
@@ -722,7 +722,7 @@ class _MealPhotoAnalysisPageState extends State<MealPhotoAnalysisPage>
           ),
           const SizedBox(height: 8),
           const Text(
-            'Sources : USDA FoodData Central (CC0) pour les aliments génériques; '
+            'Sources : ANSES CIQUAL 2025 (Etalab 2.0) pour les aliments génériques; '
             'Open Food Facts (ODbL) pour les produits emballés. Les recettes locales '
             'ne possèdent pas encore de composition nutritionnelle validée.',
             style: TextStyle(
@@ -994,14 +994,14 @@ class _MealPhotoAnalysisPageState extends State<MealPhotoAnalysisPage>
                   ? null
                   : () => _chooseFdcSource(index),
               icon: const Icon(Icons.search),
-              label: const Text('Choisir une entrée USDA'),
+              label: const Text('Choisir une entrée CIQUAL 2025'),
             )
           else ...[
             _sourceSummary(draft.source!),
             TextButton.icon(
               onPressed: () => _chooseFdcSource(index),
               icon: const Icon(Icons.swap_horiz),
-              label: const Text('Changer la source USDA'),
+              label: const Text('Changer la source CIQUAL'),
             ),
           ],
         ],
@@ -1307,7 +1307,7 @@ class _FdcResultsSheet extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Choisis la correspondance USDA',
+              'Choisis la correspondance CIQUAL 2025',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 6),
@@ -1333,7 +1333,7 @@ class _FdcResultsSheet extends StatelessWidget {
               ),
             const SizedBox(height: 12),
             const Text(
-              '${MealAnalysisService.fdcAttribution} • CC0 1.0',
+              '${MealAnalysisService.ciqualAttribution} • Licence Etalab 2.0',
               style: TextStyle(color: SportEnergyColors.textSecondary),
             ),
           ],

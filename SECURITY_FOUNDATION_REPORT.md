@@ -19,9 +19,9 @@ No issues found! (ran in 4.0s)
 ## P0 / P1 Fixes Completed
 
 ### 1.1 — Admin credentials removed from source code
-- `database_helper.dart`: replaced hardcoded `admin@admin.com` / `123456` with `String.fromEnvironment('ADMIN_EMAIL', defaultValue: 'admin@admin.com')` and `String.fromEnvironment('ADMIN_PASSWORD', defaultValue: '123456')`.
-- `.env.example` updated with `ADMIN_EMAIL` and `ADMIN_PASSWORD` entries.
-- Credentials can now be injected at build time via `--dart-define=ADMIN_EMAIL=... --dart-define=ADMIN_PASSWORD=...`.
+- `database_helper.dart` no longer creates the known default administrator for new databases. Existing accounts are preserved.
+- Passwords use BCrypt with a per-password random salt; legacy fixed-salt SHA-256 hashes are upgraded after a successful login.
+- No administrator password is injected into the Flutter client. A server-side or separately approved bootstrap flow is still required for blank databases.
 
 ### 1.2 — RouteGuard `accessDenied` state now shows a login button
 - Added a "Se connecter" `ElevatedButton` in the `accessDenied` branch that calls `Navigator.pushNamedAndRemoveUntil('/login', (_) => false)`.

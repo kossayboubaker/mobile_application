@@ -97,7 +97,7 @@ Le constraint `sdk: ^3.9.2` dans `pubspec.yaml` est compatible avec la version a
 ### Étape 1 — Pré-requis obligatoires (toutes phases)
 Priorité maximale — débloque toutes les phases suivantes.
 
-1. **Corriger P0-5** : supprimer le seed admin `admin@admin.com`/`123456` du code source ; migrer vers un script de setup hors-repo ou Supabase Auth.
+1. **P0-5 traité pour les nouvelles bases** : le seed admin `admin@admin.com`/`123456` est retiré ; les comptes existants sont préservés. Définir un approvisionnement administrateur côté backend avant le déploiement.
 2. **Corriger P0-7** : aligner la version déclarée de `WorkoutDatabaseHelper` avec la version réelle de la DB (v11) pour éviter le downgrade SQLite.
 3. **Corriger P0-8** : implémenter le reset mot de passe réel via `SupabaseService` (1 jour de travail).
 4. **Corriger P1-13** : déclarer `assets/data/exercise_catalog.json` et `assets/data/nutrition_catalog.json` dans `pubspec.yaml`.

@@ -460,6 +460,13 @@ class _AthleteHomeDashboardViewState extends State<AthleteHomeDashboardView> {
                   onTap: () => _showAssignedWorkouts(context, user.idUtilisateur),
                 ),
                 _QuickActionTile(
+                  icon: Icons.video_library_outlined,
+                  title: 'Exercices & Vidéos',
+                  subtitle: 'Bibliothèque complète avec démonstrations',
+                  accent: SportEnergyColors.lime,
+                  onTap: () => Navigator.pushNamed(context, '/exercice/library'),
+                ),
+                _QuickActionTile(
                   icon: Icons.bar_chart_rounded,
                   title: 'Mes Statistiques',
                   subtitle: 'Analysez votre progression',

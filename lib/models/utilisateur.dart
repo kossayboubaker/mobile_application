@@ -36,6 +36,31 @@ class Utilisateur {
     this.gender,
   });
 
+  factory Utilisateur.fromApiJson(Map<String, dynamic> json) {
+    final rawPreferences = json['preferences'];
+    return Utilisateur(
+      idUtilisateur: json['idUtilisateur']?.toString() ?? '',
+      nom: json['nom']?.toString() ?? '',
+      prenom: json['prenom']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      motDePasse: '',
+      role: json['role']?.toString() ?? 'Athlete',
+      createdAt:
+          DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+              DateTime.now(),
+      isActive: json['isActive'] != false && json['isActive'] != 0,
+      preferences: rawPreferences is Map
+          ? Map<String, dynamic>.from(rawPreferences)
+          : const {},
+      profileImage: json['profileImage'] as String?,
+      bio: json['bio'] as String?,
+      height: (json['height'] as num?)?.toDouble(),
+      weight: (json['weight'] as num?)?.toDouble(),
+      age: (json['age'] as num?)?.toInt(),
+      gender: json['gender'] as String?,
+    );
+  }
+
   factory Utilisateur.fromJson(Map<String, dynamic> json) {
     return Utilisateur(
       idUtilisateur: json['idUtilisateur'] as String,

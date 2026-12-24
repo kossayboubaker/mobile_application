@@ -4,7 +4,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
-import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 import '../models/utilisateur.dart';
 import '../models/body_measurement.dart';
@@ -38,7 +37,7 @@ class DatabaseHelper {
       path,
       version: 13,
       onCreate: _onCreate,
-      onUpgrade: _onUpgrade,
+      onUpgrade: upgradeDatabase,
     );
 
     // Defensive: ensure workout tables exist
@@ -228,6 +227,20 @@ class DatabaseHelper {
     return result.first['count'] as int? ?? 0;
   }
 
+  Future<List<Map<String, Object?>>> getLocalCompletedSessions(
+    String athleteId, {
+    int limit = 100,
+  }) async {
+    final db = await database;
+    return db.query(
+      'completed_sessions_local',
+      where: 'athlete_id = ?',
+      whereArgs: [athleteId],
+      orderBy: 'completed_at DESC',
+      limit: limit,
+    );
+  }
+
   Future<void> _createFeedbackTables(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS pain_reports(
@@ -383,8 +396,6 @@ class DatabaseHelper {
       )
     ''');
 
-    await _createDefaultAdmin(db);
-
     // Indexes for filtered/joined columns
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)',
@@ -418,7 +429,7 @@ class DatabaseHelper {
     await _createTeamsTable(db);
   }
 
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  Future<void> upgradeDatabase(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS coach_athletes(
@@ -534,73 +545,12 @@ class DatabaseHelper {
       await createMealAnalysesTable(db);
     }
 
-    // v12: migrate all bcrypt hashes to SHA-256 (bcrypt not supported on web)
-    if (oldVersion < 12) {
-      final sha256AdminHash = sha256.convert(utf8.encode('sport_energy_salt_v1123456')).toString();
-      // Update admin password to SHA-256
-      await db.update(
-        'users',
-        {'motDePasse': sha256AdminHash},
-        where: 'idUtilisateur = ?',
-        whereArgs: ['admin-uuid'],
-      );
-      // For other users whose password starts with $2 (bcrypt), 
-      // reset to a placeholder — they will need to re-register
-      // Note: we cannot reverse bcrypt, so affected users need to create a new account
-      final bcryptUsers = await db.query(
-        'users',
-        where: "motDePasse LIKE '\$2%'",
-      );
-      for (final user in bcryptUsers) {
-        final email = user['email'] as String;
-        // Set a known default: SHA-256 of 'resetpassword123'  
-        final newHash = sha256.convert(utf8.encode('sport_energy_salt_v1resetpassword123')).toString();
-        await db.update(
-          'users',
-          {'motDePasse': newHash},
-          where: 'idUtilisateur = ?',
-          whereArgs: [user['idUtilisateur']],
-        );
-        debugPrint('[DB Migration v12] Reset bcrypt password for: $email → use resetpassword123');
-      }
-      debugPrint('[DB Migration v12] SHA-256 migration complete');
-    }
-
     // v13: completed_sessions_local + water_tracking + teams
     if (oldVersion < 13) {
       await _createCompletedSessionsLocalTable(db);
       await _createWaterTrackingTable(db);
       await _createTeamsTable(db);
     }
-  }
-
-  static const _defaultAdminEmail = String.fromEnvironment(
-    'ADMIN_EMAIL',
-    defaultValue: 'admin@admin.com',
-  );
-  static const _defaultAdminPassword = String.fromEnvironment(
-    'ADMIN_PASSWORD',
-    defaultValue: '123456',
-  );
-
-  Future<void> _createDefaultAdmin(Database db) async {
-    final adminId = 'admin-uuid';
-    final hashedPassword = sha256
-        .convert(utf8.encode('sport_energy_salt_v1$_defaultAdminPassword'))
-        .toString();
-    await db.insert('users', {
-      'idUtilisateur': adminId,
-      'nom': 'Admin',
-      'prenom': 'System',
-      'email': _defaultAdminEmail,
-      'motDePasse': hashedPassword,
-      'role': 'Superuser',
-      'createdAt': DateTime.now().toIso8601String(),
-      'isActive': 1,
-      'preferences': '{}',
-      'profileImage': null,
-      'bio': 'System Administrator',
-    });
   }
 
   Future<Utilisateur?> getUserByEmail(String email) async {
@@ -679,6 +629,24 @@ class DatabaseHelper {
       where: 'userId = ?',
       whereArgs: [userId],
       orderBy: 'recordedAt DESC',
+    );
+  }
+
+  Future<List<Map<String, Object?>>> getAllPainReports({int limit = 100}) async {
+    final db = await database;
+    return await db.query(
+      'pain_reports',
+      orderBy: 'reportedAt DESC',
+      limit: limit,
+    );
+  }
+
+  Future<List<Map<String, Object?>>> getAllRpeSessions({int limit = 100}) async {
+    final db = await database;
+    return await db.query(
+      'rpe_sessions',
+      orderBy: 'recordedAt DESC',
+      limit: limit,
     );
   }
 
@@ -929,6 +897,16 @@ class DatabaseHelper {
     return await db.update(
       'users',
       {'role': newRole},
+      where: 'idUtilisateur = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<int> updateUserPasswordHash(String userId, String passwordHash) async {
+    final db = await database;
+    return db.update(
+      'users',
+      {'motDePasse': passwordHash},
       where: 'idUtilisateur = ?',
       whereArgs: [userId],
     );

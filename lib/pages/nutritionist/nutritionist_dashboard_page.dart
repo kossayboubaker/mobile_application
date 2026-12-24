@@ -3,6 +3,7 @@ import '../../models/meal.dart';
 import '../../models/utilisateur.dart';
 import '../../services/database_helper.dart';
 import '../../services/nutrition_service.dart';
+import '../../services/user_directory_repository.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../theme/sport_energy_tokens.dart';
@@ -33,7 +34,16 @@ class _NutritionistDashboardPageState extends State<NutritionistDashboardPage> {
   Future<void> _loadStats() async {
     await _nutritionService.init();
     final meals = await _nutritionService.getAllMeals();
-    final users = await _db.getAllUsers();
+    List<Utilisateur> users;
+    try {
+      users = await const UserDirectoryRepository().fetchByRole('Athlete');
+    } catch (_) {
+      try {
+        users = await _db.getAllUsers();
+      } catch (_) {
+        users = const [];
+      }
+    }
     final athletes =
         users.where((u) => u.role.toLowerCase().contains('athlete')).toList();
 

@@ -28,7 +28,7 @@ void main() {
       expect(repo, isNotNull);
     });
 
-    test('recordSession retourne true si Supabase non configuré (mode local)', () async {
+    test('recordSession retourne true sans session serveur (mode local)', () async {
       final repo = SessionSyncRepository();
       final session = CompletedSession(
         id: 'test-id-2',

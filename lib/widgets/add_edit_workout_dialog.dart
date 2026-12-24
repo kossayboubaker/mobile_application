@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import '../models/workout.dart';
 import '../models/exercise.dart';
+import '../services/exercise_catalog_repository.dart';
 import '../services/workout_service.dart';
 import '../theme/sport_energy_colors.dart';
 import '../theme/sport_energy_text_styles.dart';
@@ -508,6 +509,15 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
                   key: _formKey,
                   child: Column(
                     children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _pickFromLibrary,
+                          icon: const Icon(Icons.video_library_outlined),
+                          label: const Text('Choisir dans la bibliothèque'),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       _buildTextField(controller: _nameController, label: 'Nom', validator: (v) => v?.isEmpty ?? true ? 'Requis' : null),
                       const SizedBox(height: 16),
                       _buildTextField(controller: _categoryController, label: 'Catégorie', validator: (v) => v?.isEmpty ?? true ? 'Requis' : null),
@@ -585,9 +595,47 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
     );
   }
 
+  Future<void> _pickFromLibrary() async {
+    final selected = await showModalBottomSheet<Exercise>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: SportEnergyColors.surface,
+      builder: (_) => const _ExerciseCatalogPickerSheet(),
+    );
+    if (selected == null || !mounted) return;
+    final diff = selected.difficulty.toLowerCase();
+    setState(() {
+      _nameController.text = selected.name;
+      _categoryController.text = selected.category;
+      _descriptionController.text = selected.description.isNotEmpty
+          ? selected.description
+          : selected.instructions.isNotEmpty
+              ? selected.instructions.first
+              : selected.name;
+      _imageUrlController.text = selected.imageUrl;
+      _videoUrlController.text = selected.videoUrl;
+      _difficulty = diff.contains('avanc') || diff.contains('expert')
+          ? 'Avancé'
+          : diff.contains('inter')
+              ? 'Intermédiaire'
+              : 'Débutant';
+      if (selected.duration > 0) {
+        _durationController.text = selected.duration.toString();
+      }
+      if (selected.repetitions > 0) {
+        _repetitionsController.text = selected.repetitions.toString();
+      }
+      if (selected.sets > 0) {
+        _setsController.text = selected.sets.toString();
+      }
+      if (selected.instructions.isNotEmpty) {
+        _instructionsController.text = selected.instructions.join('\n');
+      }
+    });
+  }
+
   void _saveExercise() {
     if (!_formKey.currentState!.validate()) return;
-
     final exercise = Exercise(
       id: widget.exercise?.id ?? _uuid.v4(),
       name: _nameController.text,
@@ -604,5 +652,132 @@ class _AddEditExerciseDialogState extends State<AddEditExerciseDialog> {
 
     widget.onSave(exercise);
     Navigator.of(context).pop();
+  }
+}
+
+class _ExerciseCatalogPickerSheet extends StatefulWidget {
+  const _ExerciseCatalogPickerSheet();
+
+  @override
+  State<_ExerciseCatalogPickerSheet> createState() =>
+      _ExerciseCatalogPickerSheetState();
+}
+
+class _ExerciseCatalogPickerSheetState
+    extends State<_ExerciseCatalogPickerSheet> {
+  final _catalog = ExerciseCatalogRepository();
+  late Future<List<Exercise>> _future;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _catalog.loadExercises();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) {
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Bibliothèque d\'exercices',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: SportEnergyColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: SportEnergyColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: TextField(
+                onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                decoration: const InputDecoration(
+                  hintText: 'Rechercher un exercice...',
+                  prefixIcon: Icon(Icons.search, color: SportEnergyColors.lime),
+                ),
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<Exercise>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: SportEnergyColors.lime),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text(
+                        'Impossible de charger la bibliothèque.',
+                        style: TextStyle(color: SportEnergyColors.textSecondary),
+                      ),
+                    );
+                  }
+                  final all = snapshot.data ?? const [];
+                  final items = _query.isEmpty
+                      ? all
+                      : all
+                          .where((e) =>
+                              e.name.toLowerCase().contains(_query) ||
+                              e.category.toLowerCase().contains(_query))
+                          .toList();
+                  if (items.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'Aucun exercice trouvé.',
+                        style: TextStyle(color: SportEnergyColors.textSecondary),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final e = items[index];
+                      final hasVideo = e.videoUrl.isNotEmpty;
+                      return ListTile(
+                        leading: Icon(
+                          hasVideo ? Icons.play_circle_outline : Icons.fitness_center,
+                          color: hasVideo ? SportEnergyColors.lime : SportEnergyColors.textSecondary,
+                        ),
+                        title: Text(
+                          e.name,
+                          style: const TextStyle(color: SportEnergyColors.textPrimary),
+                        ),
+                        subtitle: Text(
+                          '${e.category} • ${e.difficulty}${hasVideo ? ' • vidéo' : ''}',
+                          style: const TextStyle(color: SportEnergyColors.textSecondary),
+                        ),
+                        onTap: () => Navigator.of(context).pop(e),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

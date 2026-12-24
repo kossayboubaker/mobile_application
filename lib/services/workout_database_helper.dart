@@ -9,7 +9,7 @@ class WorkoutDatabaseHelper {
   WorkoutDatabaseHelper._internal();
 
   // Unified connection: shares the single sport_energy.db handle
-  // (version 7) owned by DatabaseHelper.
+  // (version 13) owned by DatabaseHelper.
   Future<Database> get database async => DatabaseHelper().database;
 
   // CRUD Operations for Workouts

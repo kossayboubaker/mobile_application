@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/social/nutritionist_detail_page.dart';
+import '../../models/utilisateur.dart';
 import '../../services/database_helper.dart';
+import '../../services/user_directory_repository.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/common/sport_energy_ui.dart';
@@ -24,9 +26,21 @@ class _NutritionistsPageState extends State<NutritionistsPage> {
   }
 
   Future<void> _loadNutritionists() async {
-    final users = await DatabaseHelper().getAllUsers();
+    List<Utilisateur> users;
+    try {
+      users =
+          await const UserDirectoryRepository().fetchByRole('Nutritionniste');
+    } catch (_) {
+      try {
+        users = await DatabaseHelper().getAllUsers();
+      } catch (_) {
+        users = const [];
+      }
+    }
     final list = users
-        .where((u) => u.role == 'Nutritionniste')
+        .where((u) =>
+            u.role == 'Nutritionniste' ||
+            u.role.toLowerCase().contains('nutrition'))
         .map(
           (u) => Nutritionist(
             id: u.idUtilisateur,

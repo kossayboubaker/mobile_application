@@ -4,11 +4,13 @@ import '../../models/exercise.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/exercise_data.dart';
+import '../../services/pose_analysis.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/common/sport_energy_ui.dart';
 import '../../widgets/common/sport_image.dart';
 import '../../widgets/common/video_player_widget.dart';
+import 'pose_analysis_page.dart';
 
 class ExerciceDetailPage extends StatelessWidget {
   final String exerciceId;
@@ -54,6 +56,9 @@ class ExerciceDetailPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               child: Stack(
                 children: [
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0xFFE9EEE6)),
+                  ),
                   if (exercise.imageUrl.trim().startsWith('http'))
                     SportImage(
                       imageUrl: exercise.imageUrl,
@@ -106,13 +111,10 @@ class ExerciceDetailPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  Text(
-                    exercise.description.isNotEmpty
-                        ? exercise.description
-                        : 'Description non disponible.',
-                    style: SportEnergyTextStyles.body,
-                  ),
-                  const SizedBox(height: 16),
+                  if (exercise.description.isNotEmpty) ...[
+                    Text(exercise.description, style: SportEnergyTextStyles.body),
+                    const SizedBox(height: 16),
+                  ],
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -122,21 +124,24 @@ class ExerciceDetailPage extends StatelessWidget {
                         label: exercise.difficulty.isNotEmpty ? exercise.difficulty : 'N/A',
                         color: SportEnergyColors.difficultyColor(exercise.difficulty),
                       ),
-                      StatusBadge(
-                        icon: Icons.timer_outlined,
-                        label: '${exercise.duration} s',
-                        color: SportEnergyColors.lime,
-                      ),
-                      StatusBadge(
-                        icon: Icons.repeat,
-                        label: '${exercise.repetitions} rép',
-                        color: SportEnergyColors.info,
-                      ),
-                      StatusBadge(
-                        icon: Icons.fitness_center,
-                        label: '${exercise.sets} séries',
-                        color: SportEnergyColors.warning,
-                      ),
+                      if (exercise.duration > 0)
+                        StatusBadge(
+                          icon: Icons.timer_outlined,
+                          label: '${exercise.duration} s',
+                          color: SportEnergyColors.lime,
+                        ),
+                      if (exercise.repetitions > 0)
+                        StatusBadge(
+                          icon: Icons.repeat,
+                          label: '${exercise.repetitions} rép',
+                          color: SportEnergyColors.info,
+                        ),
+                      if (exercise.sets > 0)
+                        StatusBadge(
+                          icon: Icons.fitness_center,
+                          label: '${exercise.sets} séries',
+                          color: SportEnergyColors.warning,
+                        ),
                     ],
                   ),
                 ],
@@ -244,21 +249,51 @@ class ExerciceDetailPage extends StatelessWidget {
                     ),
             ),
             const SizedBox(height: 24),
-            if (Provider.of<AuthProvider>(context, listen: false)
-                    .user
-                    ?.role
-                    .toLowerCase()
-                    .contains('athlete') ??
-                false)
-              GradientActionButton(
-                label: 'Ajouter à ma séance',
-                icon: Icons.add,
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.workouts),
-              ),
+            _AthleteActions(exercise: exercise),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AthleteActions extends StatelessWidget {
+  final Exercise exercise;
+
+  const _AthleteActions({required this.exercise});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = Provider.of<AuthProvider>(context, listen: false).user;
+    final isAthlete =
+        user?.role.toLowerCase().contains('athlete') ?? false;
+    if (!isAthlete) return const SizedBox.shrink();
+    final poseType = PoseExerciseSupport.forExercise(exercise);
+    return Column(
+      children: [
+        if (poseType != null) ...[
+          GradientActionButton(
+            label: 'Analyser avec la caméra (IA)',
+            icon: Icons.videocam_outlined,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => PoseAnalysisPage(
+                  exercise: exercise,
+                  exerciseType: poseType,
+                  userId: user!.idUtilisateur,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        GradientActionButton(
+          label: 'Ajouter à ma séance',
+          icon: Icons.add,
+          onPressed: () => Navigator.pushNamed(context, AppRoutes.workouts),
+        ),
+      ],
     );
   }
 }

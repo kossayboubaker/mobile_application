@@ -1,0 +1,697 @@
+{
+  "generated_at": "2026-12-23T23:08:12.204876+00:00",
+  "task": "exercise category classification from pose landmarks and pixel motion",
+  "labels": [
+    "arms",
+    "back",
+    "chest",
+    "legs",
+    "shoulders",
+    "strength"
+  ],
+  "model_selected": "random_forest",
+  "feature_count": 72,
+  "feature_names": [
+    "ankle_y_mean",
+    "ankle_y_range",
+    "ankle_y_std",
+    "bbox_height_std",
+    "bbox_width_std",
+    "detection_rate",
+    "elbow_l_max",
+    "elbow_l_mean",
+    "elbow_l_min",
+    "elbow_l_range",
+    "elbow_l_std",
+    "elbow_r_max",
+    "elbow_r_mean",
+    "elbow_r_min",
+    "elbow_r_range",
+    "elbow_r_std",
+    "hip_l_max",
+    "hip_l_mean",
+    "hip_l_min",
+    "hip_l_range",
+    "hip_l_std",
+    "hip_r_max",
+    "hip_r_mean",
+    "hip_r_min",
+    "hip_r_range",
+    "hip_r_std",
+    "hip_y_mean",
+    "hip_y_range",
+    "hip_y_std",
+    "knee_l_max",
+    "knee_l_mean",
+    "knee_l_min",
+    "knee_l_range",
+    "knee_l_std",
+    "knee_r_max",
+    "knee_r_mean",
+    "knee_r_min",
+    "knee_r_range",
+    "knee_r_std",
+    "landmark_motion_max",
+    "landmark_motion_mean",
+    "landmark_motion_std",
+    "pixel_motion_max",
+    "pixel_motion_mean",
+    "pixel_motion_std",
+    "shoulder_l_max",
+    "shoulder_l_mean",
+    "shoulder_l_min",
+    "shoulder_l_range",
+    "shoulder_l_std",
+    "shoulder_r_max",
+    "shoulder_r_mean",
+    "shoulder_r_min",
+    "shoulder_r_range",
+    "shoulder_r_std",
+    "shoulder_y_mean",
+    "shoulder_y_range",
+    "shoulder_y_std",
+    "torso_length_mean",
+    "torso_length_std",
+    "visibility_mean",
+    "wrist_range_y_mean",
+    "wrist_range_y_range",
+    "wrist_range_y_std",
+    "wrist_y_mean",
+    "wrist_y_range",
+    "wrist_y_std",
+    "ratio_wrist_y_range_torso",
+    "ratio_ankle_y_range_torso",
+    "ratio_hip_y_range_torso",
+    "ratio_shoulder_y_range_torso",
+    "weighted_pixel_motion"
+  ],
+  "dataset": {
+    "clips_total": 120,
+    "clips_train": 74,
+    "clips_val": 24,
+    "clips_test": 22,
+    "exercises_total": 92,
+    "exercises_train": 64,
+    "exercises_val": 14,
+    "exercises_test": 14,
+    "class_distribution_train": {
+      "back": 15,
+      "arms": 22,
+      "legs": 13,
+      "shoulders": 13,
+      "strength": 6,
+      "chest": 5
+    },
+    "class_distribution_val": {
+      "legs": 5,
+      "chest": 10,
+      "shoulders": 5,
+      "back": 2,
+      "arms": 2
+    },
+    "class_distribution_test": {
+      "legs": 4,
+      "chest": 11,
+      "arms": 3,
+      "shoulders": 1,
+      "strength": 1,
+      "back": 2
+    },
+    "split_policy": "group split by exercise_id (no clip of an exercise in two splits)"
+  },
+  "validation": {
+    "logistic_regression": {
+      "clip": {
+        "accuracy": 0.2917,
+        "macro_f1": 0.2081
+      },
+      "exercise": {
+        "accuracy": 0.3571,
+        "macro_f1": 0.2222
+      }
+    },
+    "random_forest": {
+      "clip": {
+        "accuracy": 0.375,
+        "macro_f1": 0.3905
+      },
+      "exercise": {
+        "accuracy": 0.5714,
+        "macro_f1": 0.5381
+      }
+    },
+    "extra_trees": {
+      "clip": {
+        "accuracy": 0.3333,
+        "macro_f1": 0.2815
+      },
+      "exercise": {
+        "accuracy": 0.5,
+        "macro_f1": 0.404
+      }
+    },
+    "svc_rbf": {
+      "clip": {
+        "accuracy": 0.375,
+        "macro_f1": 0.36
+      },
+      "exercise": {
+        "accuracy": 0.4286,
+        "macro_f1": 0.3276
+      }
+    }
+  },
+  "test_clip_level": {
+    "accuracy": 0.3636,
+    "macro_f1": 0.3542,
+    "weighted_f1": 0.2557,
+    "support": 22,
+    "confusion_matrix": [
+      [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        8,
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "per_class": {
+      "arms": {
+        "precision": 0.2308,
+        "recall": 1.0,
+        "f1-score": 0.375,
+        "support": 3.0
+      },
+      "back": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1-score": 0.5,
+        "support": 2.0
+      },
+      "chest": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 11.0
+      },
+      "legs": {
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1-score": 0.75,
+        "support": 4.0
+      },
+      "shoulders": {
+        "precision": 0.3333,
+        "recall": 1.0,
+        "f1-score": 0.5,
+        "support": 1.0
+      },
+      "strength": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 1.0
+      }
+    }
+  },
+  "test_exercise_level": {
+    "accuracy": 0.3571,
+    "macro_f1": 0.3417,
+    "weighted_f1": 0.2964,
+    "support": 14,
+    "confusion_matrix": [
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        4,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "per_class": {
+      "arms": {
+        "precision": 0.1429,
+        "recall": 1.0,
+        "f1-score": 0.25,
+        "support": 1.0
+      },
+      "back": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1-score": 0.5,
+        "support": 2.0
+      },
+      "chest": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 6.0
+      },
+      "legs": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1-score": 0.8,
+        "support": 3.0
+      },
+      "shoulders": {
+        "precision": 0.3333,
+        "recall": 1.0,
+        "f1-score": 0.5,
+        "support": 1.0
+      },
+      "strength": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 1.0
+      }
+    }
+  },
+  "test_exercise_predictions": [
+    {
+      "exercise_id": "ex_sumo_deadlift",
+      "exercise_name": "Sumo Deadlift",
+      "clips": 1,
+      "true_category": "strength",
+      "predicted_category": "arms",
+      "confidence": 0.374
+    },
+    {
+      "exercise_id": "ex_wger_12",
+      "exercise_name": "Seated Hip Adduction",
+      "clips": 1,
+      "true_category": "legs",
+      "predicted_category": "legs",
+      "confidence": 0.57
+    },
+    {
+      "exercise_id": "ex_wger_1270",
+      "exercise_name": "Low Pulley Cable Fly",
+      "clips": 1,
+      "true_category": "chest",
+      "predicted_category": "shoulders",
+      "confidence": 0.368
+    },
+    {
+      "exercise_id": "ex_wger_161",
+      "exercise_name": "Cross-Bench Dumbbell Pullovers",
+      "clips": 1,
+      "true_category": "chest",
+      "predicted_category": "back",
+      "confidence": 0.44
+    },
+    {
+      "exercise_id": "ex_wger_1690",
+      "exercise_name": "Cable Fly Upper Chest",
+      "clips": 1,
+      "true_category": "chest",
+      "predicted_category": "arms",
+      "confidence": 0.6
+    },
+    {
+      "exercise_id": "ex_wger_1691",
+      "exercise_name": "Cable Fly Lower Chest",
+      "clips": 1,
+      "true_category": "chest",
+      "predicted_category": "arms",
+      "confidence": 0.23
+    },
+    {
+      "exercise_id": "ex_wger_1725",
+      "exercise_name": "Seated Row (Machine)",
+      "clips": 1,
+      "true_category": "back",
+      "predicted_category": "shoulders",
+      "confidence": 0.418
+    },
+    {
+      "exercise_id": "ex_wger_1928",
+      "exercise_name": "Seated V-Grip Row",
+      "clips": 1,
+      "true_category": "back",
+      "predicted_category": "back",
+      "confidence": 0.392
+    },
+    {
+      "exercise_id": "ex_wger_205",
+      "exercise_name": "Dumbbell Lunges Standing",
+      "clips": 2,
+      "true_category": "legs",
+      "predicted_category": "legs",
+      "confidence": 0.491
+    },
+    {
+      "exercise_id": "ex_wger_238",
+      "exercise_name": "Fly With Dumbbells",
+      "clips": 1,
+      "true_category": "chest",
+      "predicted_category": "arms",
+      "confidence": 0.546
+    },
+    {
+      "exercise_id": "ex_wger_375",
+      "exercise_name": "Leg Press on Hackenschmidt Machine",
+      "clips": 1,
+      "true_category": "legs",
+      "predicted_category": "arms",
+      "confidence": 0.558
+    },
+    {
+      "exercise_id": "ex_wger_572",
+      "exercise_name": "Shrugs, Dumbbells",
+      "clips": 1,
+      "true_category": "shoulders",
+      "predicted_category": "shoulders",
+      "confidence": 0.478
+    },
+    {
+      "exercise_id": "ex_wger_73",
+      "exercise_name": "Bench Press",
+      "clips": 6,
+      "true_category": "chest",
+      "predicted_category": "arms",
+      "confidence": 0.396
+    },
+    {
+      "exercise_id": "ex_wger_91",
+      "exercise_name": "Biceps Curls With Barbell",
+      "clips": 3,
+      "true_category": "arms",
+      "predicted_category": "arms",
+      "confidence": 0.4527
+    }
+  ],
+  "baseline_motion_only": {
+    "clip": {
+      "accuracy": 0.5909,
+      "macro_f1": 0.3743
+    },
+    "exercise": {
+      "accuracy": 0.6429,
+      "macro_f1": 0.4389
+    }
+  },
+  "rep_count_poc": {
+    "method": "baseline-crossing cycle detector on fused left/right joint angles (sampled at 24 frames/clip)",
+    "items": [
+      {
+        "filename": "91_130.mp4",
+        "exercise_name": "Biceps Curls With Barbell",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 7,
+        "amplitude_deg": 146.7,
+        "confidence": 1.0
+      },
+      {
+        "filename": "91_131.mp4",
+        "exercise_name": "Biceps Curls With Barbell",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 2,
+        "amplitude_deg": 118.6,
+        "confidence": 0.958
+      },
+      {
+        "filename": "91_225.mp4",
+        "exercise_name": "Biceps Curls With Barbell",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 114.0,
+        "confidence": 1.0
+      },
+      {
+        "filename": "92_224.mp4",
+        "exercise_name": "Biceps Curls With Dumbbell",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 126.15,
+        "confidence": 1.0
+      },
+      {
+        "filename": "95_133.mp4",
+        "exercise_name": "Biceps Curl With Cable",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 2,
+        "amplitude_deg": 102.5,
+        "confidence": 1.0
+      },
+      {
+        "filename": "95_174.mp4",
+        "exercise_name": "Biceps Curl With Cable",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 2,
+        "amplitude_deg": 63.45,
+        "confidence": 0.906
+      },
+      {
+        "filename": "95_226.mp4",
+        "exercise_name": "Biceps Curl With Cable",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 4,
+        "amplitude_deg": 135.85,
+        "confidence": 1.0
+      },
+      {
+        "filename": "257_201.mp4",
+        "exercise_name": "Front Squats",
+        "category": "legs",
+        "joint": "knee",
+        "estimated_reps": 1,
+        "amplitude_deg": 140.3,
+        "confidence": 0.958
+      },
+      {
+        "filename": "272_227.mp4",
+        "exercise_name": "Hammer Curls",
+        "category": "strength",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 97.5,
+        "confidence": 1.0
+      },
+      {
+        "filename": "275_134.mp4",
+        "exercise_name": "Hammercurls on Cable",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 2,
+        "amplitude_deg": 78.5,
+        "confidence": 1.0
+      },
+      {
+        "filename": "341_218.mp4",
+        "exercise_name": "Squats on Multipress",
+        "category": "legs",
+        "joint": "knee",
+        "estimated_reps": 4,
+        "amplitude_deg": 97.7,
+        "confidence": 1.0
+      },
+      {
+        "filename": "365_211.mp4",
+        "exercise_name": "Leg Curls (laying)",
+        "category": "legs",
+        "joint": "elbow",
+        "estimated_reps": 1,
+        "amplitude_deg": 21.9,
+        "confidence": 0.156
+      },
+      {
+        "filename": "366_213.mp4",
+        "exercise_name": "Leg Curls (sitting)",
+        "category": "legs",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 89.9,
+        "confidence": 1.0
+      },
+      {
+        "filename": "367_214.mp4",
+        "exercise_name": "Leg Curls (standing)",
+        "category": "legs",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 148.9,
+        "confidence": 0.917
+      },
+      {
+        "filename": "465_132.mp4",
+        "exercise_name": "Preacher Curls",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 132.35,
+        "confidence": 0.958
+      },
+      {
+        "filename": "584_173.mp4",
+        "exercise_name": "Single-arm Preacher Curl",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 3,
+        "amplitude_deg": 145.75,
+        "confidence": 1.0
+      },
+      {
+        "filename": "615_145.mp4",
+        "exercise_name": "Squats",
+        "category": "legs",
+        "joint": "knee",
+        "estimated_reps": 4,
+        "amplitude_deg": 109.0,
+        "confidence": 1.0
+      },
+      {
+        "filename": "909_156.mp4",
+        "exercise_name": "Reverse Nordic Curl",
+        "category": "legs",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 14.7,
+        "confidence": 0.0
+      },
+      {
+        "filename": "1192_172.mp4",
+        "exercise_name": "Alternating Biceps Curls With Dumbbell",
+        "category": "arms",
+        "joint": "elbow",
+        "estimated_reps": 0,
+        "amplitude_deg": 140.0,
+        "confidence": 1.0
+      },
+      {
+        "filename": "1414_157.mp4",
+        "exercise_name": "Hack Squats",
+        "category": "legs",
+        "joint": "knee",
+        "estimated_reps": 2,
+        "amplitude_deg": 154.1,
+        "confidence": 1.0
+      },
+      {
+        "filename": "1593_150.mp4",
+        "exercise_name": "Smith Machine Split Squat",
+        "category": "legs",
+        "joint": "knee",
+        "estimated_reps": 0,
+        "amplitude_deg": 107.7,
+        "confidence": 1.0
+      },
+      {
+        "filename": "1706_155.mp4",
+        "exercise_name": "Bulgarian Squat with Dumbbells",
+        "category": "legs",
+        "joint": "knee",
+        "estimated_reps": 1,
+        "amplitude_deg": 79.9,
+        "confidence": 1.0
+      },
+      {
+        "filename": "1747_148.mp4",
+        "exercise_name": "Smith Machine Squat",
+        "category": "strength",
+        "joint": "knee",
+        "estimated_reps": 2,
+        "amplitude_deg": 71.45,
+        "confidence": 0.875
+      }
+    ]
+  },
+  "artifacts": {
+    "model": "data\\processed\\models\\exercise_classifier.joblib"
+  },
+  "limitations": [
+    "Small dataset (120 clips, 92 exercises) from a single video contributor style; metrics are indicative, not benchmark-grade.",
+    "Category labels come from wger exercise metadata, not from manual video annotation; noisy labels cap achievable accuracy.",
+    "Repetition-cycle estimates are heuristic angle oscillations without phase/rep validation ground truth.",
+    "MediaPipe Pose works on 2D normalized coordinates; camera angle/occlusion reduces landmark visibility for some clips."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-12-23T22:44:14.197359+00:00",
+  "seed": 42,
+  "total_videos": 120,
+  "total_bytes": 1082624067,
+  "catalog_matched_videos": 117,
+  "unmapped_videos": [
+    "802_210.mp4",
+    "803_234.mp4",
+    "1773_162.mp4"
+  ],
+  "primary_videos": 92,
+  "extra_clips": 28,
+  "exercises_covered": 92,
+  "probed_ok": 120,
+  "probed_failed": [],
+  "license_problems": [],
+  "splits": {
+    "train": {
+      "videos": 74,
+      "exercises": 64
+    },
+    "val": {
+      "videos": 24,
+      "exercises": 14
+    },
+    "test": {
+      "videos": 22,
+      "exercises": 14
+    }
+  },
+  "wger_metadata_added": 0,
+  "total_duration_seconds": 1949.58,
+  "distinct_authors": [
+    "Goulart"
+  ],
+  "license_summary": "All videos are CC-BY-SA 4.0; attribution preserved per video in catalog and API."
+}

@@ -18,7 +18,7 @@ class SubscriptionProvider extends ChangeNotifier {
       _subscription?.plan ?? SubscriptionPlan.free;
 
   /// [DEMO] Charge l'abonnement de l'utilisateur.
-  /// En production : vérifie via le backend/Supabase.
+  /// En production : vérifie via le backend MongoDB.
   Future<void> loadSubscription(String userId) async {
     _setLoading(true);
     try {

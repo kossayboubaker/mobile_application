@@ -105,4 +105,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, BiPeriodFilter.days7);
   });
+
+  testWidgets('BiPeriodFilterBar wraps periodic chips on a 360dp phone without overflow', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SportEnergyTheme.darkTheme(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: BiPeriodFilterBar(
+              title: 'Analyse Power BI',
+              selected: BiPeriodFilter.days30,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Analyse Power BI'), findsOneWidget);
+    expect(find.text('Tout'), findsOneWidget);
+  });
 }

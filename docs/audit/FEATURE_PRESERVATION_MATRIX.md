@@ -25,7 +25,7 @@
 
 | Feature | Fichiers | Route | Données | Tests | Rôle | Risque de régression |
 |---|---|---|---|---|---|---|
-| Connexion utilisateur | `lib/pages/auth/login_page.dart`, `lib/services/auth_service.dart`, `lib/providers/auth_provider.dart` | `/login` | SQLite `users` via `DatabaseHelper` ; SHA-256 sel fixe | `test/providers/auth_provider_test.dart` | Tous | Toute modification du schéma `users` ou de `auth_service.dart` casse la connexion. La migration vers Supabase Auth doit préserver le flux `Provider.of<AuthProvider>` |
+| Connexion utilisateur | `lib/pages/auth/login_page.dart`, `lib/services/auth_service.dart`, `lib/providers/auth_provider.dart` | `/login` | SQLite `users` via `DatabaseHelper` ; BCrypt avec mise à niveau des anciennes empreintes SHA-256 au login | `test/providers/auth_provider_test.dart`, `test/services/password_hasher_test.dart` | Tous | Toute modification du schéma `users` ou de `auth_service.dart` casse la connexion. La migration vers Supabase Auth doit préserver le flux `Provider.of<AuthProvider>` |
 | Inscription | `lib/pages/auth/register_page.dart`, `lib/services/auth_service.dart` | `/register` | SQLite `users` | `test/providers/auth_provider_test.dart` | Tous | Ajout d'une colonne obligatoire dans `users` sans valeur par défaut casse l'inscription |
 | Navigation par rôle (home routing) | `lib/main.dart` (Consumer<AuthProvider>), `lib/utils/route_guard.dart` | `/home` | `AuthProvider.currentUser.role` | `test/utils/route_guard_test.dart` | Tous | Renommer un rôle (ex. `Superuser` → `Admin`) sans mettre à jour `route_guard.dart`, `auth_service.dart` ET `auth_provider.dart` simultanément — les 3 fichiers contiennent des chaînes de rôle indépendantes |
 

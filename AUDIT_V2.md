@@ -122,7 +122,7 @@ Bilan : ~12 réels, 3 partiels, 2 démo/statiques, 1 à risque (GroqService).
 
 ### 3.5 Schéma SQLite
 
-**`sport_energy.db` (DatabaseHelper, v5)** : `users` (idUtilisateur PK, nom, prenom, email UNIQUE, motDePase bcrypt, role, createdAt, isActive, preferences, profileImage, bio, height, weight, age, gender — ces 4 via migration v4), `coach_athletes` (PK composite), `training_programs`, `coach_notes`, `program_assignments` (PK composite, FK). Migrations v1→5 ; index sur email/role/assignments/coach_athletes. **Seed admin par défaut `admin@admin.com` / `123456`** (rôle Superuser) — identifiants en clair dans le code.
+**`sport_energy.db` (DatabaseHelper, v13)** : `users` (idUtilisateur PK, nom, prenom, email UNIQUE, mot de passe BCrypt avec mise à niveau des anciennes empreintes SHA-256, role, createdAt, isActive, preferences, profileImage, bio, height, weight, age, gender), `coach_athletes`, `training_programs`, `coach_notes`, `program_assignments` et tables ajoutées par migrations. Aucune amorce administrateur n'est créée pour les nouvelles bases ; les comptes existants sont préservés.
 
 **Conflit de version** : `WorkoutDatabaseHelper` ouvre le même fichier en **v2** (tables `workouts`, `exercises` avec FK CASCADE, seeds `videoUrl: ''`). Selon l'ordre d'init, échec `openDatabase` ou schéma divergent possible.
 
@@ -312,7 +312,7 @@ Points de vigilance : `material_ui` (import non standard) à vérifier dans chaq
 3. GroqService : clé LLM côté client, contredit l'architecture edge function.
 4. Données factices persistantes non étiquetées (équipes, stats communauté, permissions, social, meal plan, barcode).
 5. `material_ui` 1.1.0 non standard.
-6. Admin seed `admin@admin.com`/`123456` en clair.
+6. **Traité pour les nouvelles bases** : le seed admin connu est supprimé ; l'approvisionnement d'un administrateur local reste à définir.
 7. Edge functions `--no-verify-jwt` + CORS `*` : quota IA consommable par des tiers.
 8. `SyncService` : réponses IA hors ligne perdues après rejeu.
 9. `AthleteDashboardProvider` non enregistré dans le MultiProvider — mécanisme exact non déterminé, à vérifier.

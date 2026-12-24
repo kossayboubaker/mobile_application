@@ -63,7 +63,7 @@ Le build Windows nécessite le workload C++ de Visual Studio. Chrome (web) fonct
 | `pdf` | ^3.10.0 | Export PDF |
 | `material_ui` | ^1.1.0 | Wrapper Material (non standard) |
 | `dart_jsonwebtoken` | ^2.11.0 | JWT (non utilisé dans le flux auth principal) |
-| `bcrypt` | ^1.1.3 | Importé mais inutilisé (SHA-256 utilisé) |
+| `bcrypt` | ^1.1.3 | Utilisé par `PasswordHasher` pour les nouveaux mots de passe et la mise à niveau progressive des anciennes empreintes |
 
 **Packages absents mais nécessaires :** `permission_handler`, `google_mlkit_pose_detection`, `tflite_flutter`, `image_picker`, `mobile_scanner`, `flutter_secure_storage`, `sqlcipher_flutter_libs`, `in_app_purchase`.
 
@@ -107,7 +107,7 @@ test/ (38 fichiers, 85 tests)
 
 | Table | DB | Version ajoutée | Colonnes clés |
 |---|---|---|---|
-| `users` | sport_energy.db | v1 (v4 pour profil) | `idUtilisateur PK`, `email UNIQUE`, `role`, `height`, `weight`, `age`, `gender`, `motDePasse` (SHA-256 sel fixe) |
+| `users` | sport_energy.db | v1 (v4 pour profil) | `idUtilisateur PK`, `email UNIQUE`, `role`, `height`, `weight`, `age`, `gender`, `motDePasse` (BCrypt; empreintes SHA-256 historiques mises à niveau au login) |
 | `coach_athletes` | sport_energy.db | v2 | `coachId`, `athleteId` (PK composite) |
 | `training_programs` | sport_energy.db | v2 | `id PK`, `coachId`, `exerciseIds TEXT (JSON)` — pas de table de jonction |
 | `program_assignments` | sport_energy.db | v2/v3 | `programId FK→workouts(id)` ⚠️ (devrait pointer vers `training_programs`) |
@@ -251,13 +251,13 @@ Implémentation : `lib/utils/route_guard.dart` — `StatelessWidget` + méthode 
 |---|---|---|---|
 | P0-1 | SQLite non chiffré — `height`, `weight`, `age`, `gender` en clair | `database_helper.dart` table `users` ; `pubspec.yaml` : `sqlcipher` absent | ❌ |
 | P0-2 | `userId: 'demo-user'` hardcodé dans la page paiement | `subscription_page.dart` lignes 27, 38, 71 | ❌ |
-| P0-3 | GroqService conserve une clé API LLM client via `--dart-define` | `groq_service.dart` lignes 15-16 | ⚠️ Résiduel |
-| P0-4 | Edge Functions : `--no-verify-jwt` + CORS `*` + aucun rate limiting | `ai-calories/index.ts`, `ai-ask/index.ts` | ❌ |
-| P0-5 | Seed admin `admin@admin.com`/`123456` en clair dans le code | `database_helper.dart` méthode `_createDefaultAdmin` | ❌ |
-| P0-6 | JWT secret par défaut `'dev-secret-change-in-production'` | `auth_service.dart` constante `_jwtSecret` | ⚠️ |
-| P0-7 | `WorkoutDatabaseHelper` déclare version 2 sur même fichier DB que `DatabaseHelper` v11 — risque de downgrade SQLite | `workout_database_helper.dart` vs `database_helper.dart` | ❌ |
+| P0-3 | Clé API LLM potentiellement exposée dans l'historique ou l'environnement opérateur | `GroqService`, historique Git, `.env` local | ✅ Aucune clé fournisseur dans le client courant; rotation/confirmation opérateur encore requise si exposition |
+| P0-4 | Edge Functions sans session vérifiée, CORS `*`, aucun rate limiting | `supabase/functions/*`, `supabase/config.toml` | ⚠️ Garde JWT, validation de session et liste CORS ajoutées au code; non déployées, quotas encore absents |
+| P0-5 | Seed admin `admin@admin.com`/`123456` dans le code | `database_helper.dart` | ✅ Seed retiré des nouvelles bases; comptes historiques préservés, approvisionnement admin local restant à définir |
+| P0-6 | JWT local signé côté client avec secret de repli | `auth_service.dart` | ✅ Signature locale retirée; l'authentification locale ne protège toujours pas les ressources distantes |
+| P0-7 | Deux versions SQLite distinctes pour le même fichier | `workout_database_helper.dart`, `database_helper.dart` | ✅ `WorkoutDatabaseHelper` réutilise maintenant la connexion/version centrale |
 | P0-8 | Reset mot de passe = SnackBar fictif, aucun email envoyé | `forgot_password_page.dart` méthode `_submit` lignes 68-73 | ❌ |
-| P0-9 | Sel de hachage SHA-256 fixe `'sport_energy_salt_v1'` — toutes les preuves craquées par un seul rainbow table | `auth_service.dart` ligne 7 | ❌ |
+| P0-9 | Anciennes empreintes SHA-256 avec sel fixe | `auth_service.dart`, `password_hasher.dart` | ✅ Nouveaux mots de passe BCrypt; anciennes empreintes migrées lors d'un login valide |
 
 ### P1 — Bugs fonctionnels
 

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/feature_content.dart';
-import 'supabase_service.dart';
+import 'mongo_api_service.dart';
 
 class FeatureContentException implements Exception {
   final String message;
@@ -20,27 +20,17 @@ class FeatureContentRepository {
     String locale = 'fr',
     String role = 'all',
   }) async {
-    final client = SupabaseService.client;
-    if (client == null) {
-      throw const FeatureContentException(
-        'Le contenu dynamique nécessite une configuration Supabase.',
-      );
-    }
-
     try {
-      final response = await client.rpc(
-        'get_feature_content',
-        params: {
-          'p_feature': feature,
-          'p_locale': locale,
-          'p_role': role,
-        },
+      final data = await MongoApiService.getJson(
+        '/feature-content',
+        query: {'feature': feature, 'locale': locale, 'role': role},
       );
-      if (response is! List) {
+      final items = data['items'];
+      if (items is! List) {
         throw const FormatException('La réponse de contenu est invalide.');
       }
 
-      return response.map((item) {
+      return items.map((item) {
         if (item is! Map) {
           throw const FormatException('Enregistrement de contenu invalide.');
         }

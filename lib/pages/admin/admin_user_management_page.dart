@@ -1,10 +1,9 @@
-import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import '../../constants/app_roles.dart';
 import '../../models/utilisateur.dart';
 import '../../services/admin_service.dart';
+import '../../services/password_hasher.dart';
 import '../../widgets/admin/user_management_tile.dart';
 import '../../widgets/common/loading_indicator.dart';
 import '../../theme/sport_energy_colors.dart';
@@ -118,8 +117,15 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
                   controller: passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Mot de passe *'),
-                  validator: (v) =>
-                      (v == null || v.length < 6) ? 'Minimum 6 caractères' : null,
+                  validator: (v) {
+                    if (v == null || v.length < 6) {
+                      return 'Minimum 6 caractères';
+                    }
+                    if (!PasswordHasher.supportsPasswordLength(v)) {
+                      return 'Maximum 72 octets UTF-8';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -127,6 +133,7 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
                   decoration: const InputDecoration(labelText: 'Rôle'),
                   items: [
                     ...kPublicSignupRoles,
+                    'Doctor',
                     'Administrator',
                   ].map((role) {
                     return DropdownMenuItem(
@@ -170,7 +177,7 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
           nom: nomController.text.trim(),
           prenom: prenomController.text.trim(),
           email: emailController.text.trim(),
-          motDePasse: sha256.convert(utf8.encode('sport_energy_salt_v1${passwordController.text}')).toString(),
+          motDePasse: PasswordHasher.hash(passwordController.text),
           role: selectedRole,
           createdAt: DateTime.now(),
           isActive: true,
@@ -223,7 +230,11 @@ class _AdminUserManagementPageState extends State<AdminUserManagementPage> {
   }
 
   Future<void> _showChangeRoleDialog(Utilisateur user) async {
-    final roles = ['Athlete', 'Coach', 'Club Manager', 'Administrator'];
+    final roles = [
+      ...kPublicSignupRoles,
+      'Doctor',
+      'Administrator',
+    ];
     String selectedRole = user.role;
 
     final result = await showDialog<String>(

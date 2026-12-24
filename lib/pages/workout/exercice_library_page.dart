@@ -151,7 +151,7 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Bibliothèque d\'exercices'),
+        title: const Text('Bibliothèque'),
         actions: [
           IconButton(
             icon: Icon(
@@ -295,11 +295,14 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
               height: 64,
               child: image == null
                   ? _thumbnailFallback(exercise, catColor)
-                  : Image.network(
-                      image.url,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          _thumbnailFallback(exercise, catColor),
+                  : ColoredBox(
+                      color: const Color(0xFFE9EEE6),
+                      child: Image.network(
+                        image.url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            _thumbnailFallback(exercise, catColor),
+                      ),
                     ),
             ),
           ),

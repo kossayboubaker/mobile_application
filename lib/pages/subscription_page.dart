@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/subscription_provider.dart';
 import '../models/subscription.dart';
 import '../theme/sport_energy_colors.dart';
@@ -13,6 +14,14 @@ class SubscriptionPage extends StatefulWidget {
 
 class _SubscriptionPageState extends State<SubscriptionPage> {
   void _showPaymentDialog(SubscriptionPlan selectedPlan) {
+    final userId = context.read<AuthProvider>().user?.idUtilisateur;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Connectez-vous avant de choisir un plan.')),
+      );
+      return;
+    }
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -23,10 +32,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             onPressed: () async {
               Navigator.pop(context);
               await context.read<SubscriptionProvider>().upgradeWithKonnect(
-                userId: 'demo-user',
+                userId: userId,
                 plan: selectedPlan,
               );
-              if (mounted) _showSuccessDialog(selectedPlan, PaymentProvider.konnect);
+              if (mounted) {
+                _showSuccessDialog(selectedPlan, PaymentProvider.konnect, userId);
+              }
             },
             child: const Text('🇹🇳 Konnect (TND)'),
           ),
@@ -34,10 +45,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             onPressed: () async {
               Navigator.pop(context);
               await context.read<SubscriptionProvider>().upgradeWithStripe(
-                userId: 'demo-user',
+                userId: userId,
                 plan: selectedPlan,
               );
-              if (mounted) _showSuccessDialog(selectedPlan, PaymentProvider.stripe);
+              if (mounted) {
+                _showSuccessDialog(selectedPlan, PaymentProvider.stripe, userId);
+              }
             },
             child: const Text('🌍 Stripe (EUR)'),
           ),
@@ -50,7 +63,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     );
   }
 
-  void _showSuccessDialog(SubscriptionPlan plan, PaymentProvider provider) {
+  void _showSuccessDialog(
+    SubscriptionPlan plan,
+    PaymentProvider provider,
+    String userId,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -67,7 +84,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     'DEMO_${DateTime.now().millisecondsSinceEpoch}',
                 provider: provider,
                 plan: plan,
-                userId: 'demo-user',
+                userId: userId,
               );
             },
             child: const Text('OK'),

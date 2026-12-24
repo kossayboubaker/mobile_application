@@ -1,6 +1,6 @@
 # ADR-001 — Backend et authentification
 
-- **Statut :** orientation hybride choisie ; responsabilités et plan de migration à définir
+- **Statut :** répartition hybride approuvée ; plan de migration à définir
 - **Date :** 10 décembre 2026
 - **Contexte :** l'application possède un stockage SQLite local et des intégrations Supabase optionnelles (client et Edge Functions), mais l'authentification actuelle est locale. Le client ne doit pas signer de jeton d'autorisation ni embarquer des clés IA privées.
 
@@ -20,14 +20,28 @@ Une API dédiée devient préférable si les exigences d'isolation, de conformit
 
 ## Orientation retenue par l'utilisateur
 
-L'utilisateur a retenu une cible hybride **Supabase + API dédiée FastAPI**. Les responsabilités respectives (authentification, base de données/RLS, logique métier, IA, synchronisation) n'ont pas été précisées. Cette orientation ne constitue pas l'approbation d'un déploiement, d'une nouvelle dépendance, d'une migration de comptes ou d'un transfert de données.
+L'utilisateur a retenu une cible hybride **Supabase + API dédiée FastAPI** et a confirmé le 23 décembre 2026 la répartition suivante :
+
+- **Supabase Auth** : identité et sessions utilisateur.
+- **Supabase Postgres/RLS** : données applicatives et autorisation par propriétaire/rôle.
+- **Supabase Storage** : médias publiés et objets autorisés.
+- **FastAPI** : traitements métier spécifiques qui justifient un service dédié ; ne pas dupliquer Auth ou les politiques RLS.
+- **Supabase Edge Functions** : fonctions IA déjà intégrées, avec les clés fournisseurs conservées côté serveur.
+
+Cette décision d'architecture n'autorise pas le déploiement, l'ajout automatique de dépendances, la migration de comptes locaux, le transfert de données utilisateur ou la modification de services distants. Ces opérations exigent un plan et une validation séparés.
+
+Le 23 décembre 2026, l'utilisateur a confirmé que la cible actuelle est un
+environnement de développement sans données locales réelles : les nouveaux
+comptes de test utiliseront Supabase Auth et les anciennes bases SQLite restent
+intactes, sans import automatique. Cette décision ne s'étend pas aux données de
+production ou à un futur lancement.
 
 ## Décisions bloquantes
 
-1. Définir précisément les responsabilités Supabase vs FastAPI, en particulier Auth/RLS, PostgreSQL, API métier, secrets IA et synchronisation.
+1. Définir le contrat et le mode de communication entre Flutter, Edge Functions et FastAPI, sans dupliquer les autorisations.
 2. Indiquer le pays de lancement et les exigences légales applicables.
 3. Définir utilisateurs actifs attendus et budget backend/IA, nécessaires au dimensionnement ; ces informations ne sont pas encore fournies.
-4. Approuver un plan séparé de migration des comptes/données avant le moindre changement de backend.
+4. Pour une future production, approuver un plan séparé de migration des comptes/données ; aucun transfert n'est requis pour l'environnement de développement actuel.
 
 ## Hors périmètre de cette ADR
 

@@ -47,8 +47,27 @@ class _Sport3DShowcaseStageState extends State<Sport3DShowcaseStage>
       vsync: this,
       duration: const Duration(seconds: 12),
     );
-    if (widget.animateParticles) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant Sport3DShowcaseStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    final shouldAnimate =
+        widget.animateParticles && !SportEnergyMotion.reduceMotion(context);
+    if (shouldAnimate && !_spinController.isAnimating) {
       _spinController.repeat();
+    } else if (!shouldAnimate && _spinController.isAnimating) {
+      _spinController.stop();
     }
   }
 
@@ -110,6 +129,7 @@ class _Sport3DShowcaseStageState extends State<Sport3DShowcaseStage>
                     painter: _HologramDumbbellPainter(
                       yaw: _manualYaw + autoYaw,
                       pitch: _manualPitch,
+                      phase: activeParticles ? _spinController.value : 0,
                     ),
                     size: Size.infinite,
                   );
@@ -197,10 +217,12 @@ class _Sport3DShowcaseStageState extends State<Sport3DShowcaseStage>
 class _HologramDumbbellPainter extends CustomPainter {
   final double yaw;
   final double pitch;
+  final double phase;
 
   _HologramDumbbellPainter({
     required this.yaw,
     required this.pitch,
+    required this.phase,
   });
 
   Offset _proj(double x, double y, double z, Offset center, double scaleBase) {
@@ -228,7 +250,21 @@ class _HologramDumbbellPainter extends CustomPainter {
     final center = Offset(size.width * 0.77, size.height * 0.52);
     final scaleBase = math.min(size.width, size.height) * 0.34;
 
-    // 1. Orbital energy rings around object
+    final glowRect = Rect.fromCircle(center: center, radius: scaleBase * 1.55);
+    canvas.drawCircle(
+      center,
+      scaleBase * 1.55,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            SportEnergyColors.lime.withValues(alpha: 0.17),
+            SportEnergyColors.emerald.withValues(alpha: 0.07),
+            SportEnergyColors.background.withValues(alpha: 0),
+          ],
+        ).createShader(glowRect),
+    );
+
+    // Orbital energy rings establish depth around the projected equipment.
     for (int i = 1; i <= 2; i++) {
       canvas.drawOval(
         Rect.fromCenter(
@@ -242,6 +278,23 @@ class _HologramDumbbellPainter extends CustomPainter {
           ..color = SportEnergyColors.lime.withValues(alpha: 0.28 / i),
       );
     }
+    final orbitAngle = phase * math.pi * 2;
+    final orbitPoint = Offset(
+      center.dx + math.cos(orbitAngle) * 83,
+      center.dy + 34 + math.sin(orbitAngle) * 17,
+    );
+    canvas.drawCircle(
+      orbitPoint,
+      3.2,
+      Paint()
+        ..color = SportEnergyColors.lime
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawCircle(
+      orbitPoint,
+      1.8,
+      Paint()..color = SportEnergyColors.textPrimary,
+    );
 
     // 2. 3D Dumbbell Shaft
     final leftShaft = _proj(-0.68, 0, 0, center, scaleBase);
@@ -288,9 +341,15 @@ class _HologramDumbbellPainter extends CustomPainter {
       // Subtle lime rim glow
       canvas.drawOval(
         rect,
-        Paint()
-          ..color = SportEnergyColors.surfaceElevated
-          ..style = PaintingStyle.fill,
+        Paint()..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            SportEnergyColors.surfaceElevated,
+            SportEnergyColors.background,
+            SportEnergyColors.surfaceElevated,
+          ],
+        ).createShader(rect),
       );
       canvas.drawOval(
         rect,
@@ -300,6 +359,15 @@ class _HologramDumbbellPainter extends CustomPainter {
           ..color = idx == 1 || idx == 2
               ? SportEnergyColors.lime.withValues(alpha: 0.88)
               : SportEnergyColors.emerald.withValues(alpha: 0.78),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(p.dx - w * 0.16, p.dy - h * 0.18),
+          width: w * 0.26,
+          height: h * 0.2,
+        ),
+        Paint()
+          ..color = SportEnergyColors.textPrimary.withValues(alpha: 0.20),
       );
       canvas.drawOval(
         Rect.fromCenter(center: p, width: w * 0.42, height: h * 0.42),

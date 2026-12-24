@@ -78,14 +78,16 @@ class _HubButton extends StatelessWidget {
         children: [
           Icon(icon, color: SportEnergyColors.lime, size: 22),
           const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: SportEnergyTextStyles.label.copyWith(
-              color: SportEnergyColors.textPrimary,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: SportEnergyTextStyles.label.copyWith(
+                color: SportEnergyColors.textPrimary,
+              ),
+              maxLines: 1,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

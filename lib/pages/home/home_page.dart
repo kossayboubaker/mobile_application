@@ -232,7 +232,7 @@ class _HomePageState extends State<HomePage>
                   const SizedBox(width: 10),
                   Expanded(
                     child: BiKpiSparkCard(
-                      label: 'Kcal catalogue',
+                      label: 'Kcal',
                       value: '$totalCalories',
                       icon: Icons.local_fire_department,
                       accentColor: SportEnergyColors.warning,
@@ -287,6 +287,13 @@ class _HomePageState extends State<HomePage>
                   color: SportEnergyColors.warning,
                   onPressed: () =>
                       Navigator.pushNamed(context, AppRoutes.teams),
+                ),
+                ActionButton(
+                  icon: Icons.dynamic_feed,
+                  label: 'Publications',
+                  color: SportEnergyColors.info,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.publications),
                 ),
                 ActionButton(
                   icon: Icons.settings,

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:projetmobile/pages/workout/exercice_library_page.dart';
 
 void main() {
-  testWidgets('shows the catalogue error state without Supabase config', (
+  testWidgets('shows the catalogue error state when the backend is unreachable', (
     tester,
   ) async {
     await tester.pumpWidget(

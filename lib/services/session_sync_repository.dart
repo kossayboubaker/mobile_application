@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'supabase_service.dart';
+import 'mongo_api_service.dart';
 import 'connectivity_service.dart';
 import 'database_helper.dart';
 
@@ -26,6 +25,20 @@ class CompletedSession {
     this.estimatedCalories = 0,
   });
 
+  factory CompletedSession.fromJson(Map<String, dynamic> json) {
+    return CompletedSession(
+      id: json['id'] as String? ?? '',
+      athleteId: json['athlete_id'] as String? ?? '',
+      workoutId: json['workout_id'] as String? ?? '',
+      workoutName: json['workout_name'] as String? ?? '',
+      completedAt: DateTime.tryParse(json['completed_at'] as String? ?? '') ??
+          DateTime.now(),
+      durationMinutes: (json['duration_minutes'] as num?)?.toInt() ?? 0,
+      rpe: (json['rpe'] as num?)?.toInt(),
+      estimatedCalories: (json['estimated_calories'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'athlete_id': athleteId,
@@ -38,19 +51,16 @@ class CompletedSession {
   };
 }
 
-/// Repository de synchronisation des séances vers Supabase.
-/// Fonctionne en mode dégradé si Supabase n'est pas configuré.
+/// Repository de synchronisation des séances vers l'API MongoDB.
+/// Fonctionne en mode dégradé (SQLite local) si le serveur n'est pas joignable.
 class SessionSyncRepository {
   static final SessionSyncRepository _instance =
       SessionSyncRepository._internal();
   factory SessionSyncRepository() => _instance;
   SessionSyncRepository._internal();
 
-  static const String _table = 'completed_sessions';
-
   /// Enregistre une séance terminée.
   Future<bool> recordSession(CompletedSession session) async {
-    // Always save locally first (offline fallback)
     try {
       await DatabaseHelper().saveCompletedSessionLocal(
         id: session.id,
@@ -66,8 +76,8 @@ class SessionSyncRepository {
       debugPrint('[SessionSync] Erreur sauvegarde locale : $e');
     }
 
-    if (!SupabaseService.isConfigured) {
-      debugPrint('[SessionSync] Mode local — Supabase non configuré.');
+    if (!MongoApiService.hasSession) {
+      debugPrint('[SessionSync] Mode local — utilisateur non connecté au serveur.');
       return true;
     }
 
@@ -77,12 +87,15 @@ class SessionSyncRepository {
     }
 
     try {
-      final client = SupabaseService.client!;
-      await client.from(_table).upsert(session.toJson());
+      await MongoApiService.postJson(
+        '/sessions',
+        session.toJson(),
+        auth: true,
+      );
       debugPrint('[SessionSync] Séance synchronisée : ${session.id}');
       return true;
-    } on PostgrestException catch (e) {
-      debugPrint('[SessionSync] Erreur Supabase : ${e.message}');
+    } on MongoApiException catch (e) {
+      debugPrint('[SessionSync] Erreur API : ${e.message}');
       return false;
     } catch (e) {
       debugPrint('[SessionSync] Erreur inattendue : $e');
@@ -90,34 +103,28 @@ class SessionSyncRepository {
     }
   }
 
-  /// Récupère l'historique des séances depuis Supabase.
+  /// Récupère l'historique des séances depuis l'API MongoDB.
   Future<List<CompletedSession>> getHistory({
     required String athleteId,
     int limit = 20,
   }) async {
-    if (!SupabaseService.isConfigured || !ConnectivityService().isOnline) {
+    if (!MongoApiService.hasSession || !ConnectivityService().isOnline) {
       return [];
     }
 
     try {
-      final client = SupabaseService.client!;
-      final response = await client
-          .from(_table)
-          .select()
-          .eq('athlete_id', athleteId)
-          .order('completed_at', ascending: false)
-          .limit(limit);
-
-      return (response as List).map((json) => CompletedSession(
-        id: json['id'] as String,
-        athleteId: json['athlete_id'] as String,
-        workoutId: json['workout_id'] as String,
-        workoutName: json['workout_name'] as String? ?? '',
-        completedAt: DateTime.parse(json['completed_at'] as String),
-        durationMinutes: json['duration_minutes'] as int? ?? 0,
-        rpe: json['rpe'] as int?,
-        estimatedCalories: json['estimated_calories'] as int? ?? 0,
-      )).toList();
+      final data = await MongoApiService.getJson(
+        '/sessions',
+        query: {'athleteId': athleteId, 'limit': '$limit'},
+        auth: true,
+      );
+      final items = data['items'];
+      if (items is! List) return [];
+      return items
+          .whereType<Map>()
+          .map((json) =>
+              CompletedSession.fromJson(Map<String, dynamic>.from(json)))
+          .toList();
     } catch (e) {
       debugPrint('[SessionSync] Erreur lecture historique : $e');
       return [];
