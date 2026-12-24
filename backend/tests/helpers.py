@@ -52,5 +52,13 @@ def cleanup_emails(emails) -> None:
         db.sessions.delete_many({"athlete_id": {"$in": user_ids}})
         db.meal_logs.delete_many({"userId": {"$in": user_ids}})
         db.water_tracking.delete_many({"userId": {"$in": user_ids}})
+        for collection in (
+            "athlete_profiles",
+            "body_measurements",
+            "fitness_goals",
+            "athlete_activity_history",
+            "athlete_assessments",
+        ):
+            db[collection].delete_many({"userId": {"$in": user_ids}})
     db.users.delete_many({"email": {"$in": emails}})
     db.password_resets.delete_many({"email": {"$in": emails}})

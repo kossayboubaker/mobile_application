@@ -3,7 +3,19 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .errors import register_exception_handlers
-from .routers import admin, auth, catalog, health, health_data, proxy, users
+from .routers import (
+    admin,
+    athlete_classification,
+    athlete_goals,
+    athlete_measurements,
+    athlete_profile,
+    auth,
+    catalog,
+    health,
+    health_data,
+    proxy,
+    users,
+)
 
 
 def create_app() -> FastAPI:
@@ -18,7 +30,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization"],
     )
     register_exception_handlers(app)
@@ -30,6 +42,11 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix="/api")
     app.include_router(health_data.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
+    # Phase 3 — modules athlète (additifs, FastAPI-only).
+    app.include_router(athlete_profile.router, prefix="/api")
+    app.include_router(athlete_measurements.router, prefix="/api")
+    app.include_router(athlete_goals.router, prefix="/api")
+    app.include_router(athlete_classification.router, prefix="/api")
     # Alias de santé du socle initial.
     app.include_router(health.router, prefix="/api/v1")
     # Route attrape-tout (proxy Express optionnel via EXPRESS_FALLBACK_URL, sinon 404).
