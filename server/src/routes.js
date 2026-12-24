@@ -8,19 +8,66 @@ const ai = require('./ai');
 
 const router = express.Router();
 
-const aiHits = new Map();
-function rateLimit(req, res, next) {
-  const key = req.ip || 'unknown';
-  const now = Date.now();
-  const windowMs = 60_000;
-  const limit = 30;
-  const hits = (aiHits.get(key) || []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) {
-    return res.status(429).json({ error: 'Trop de requêtes IA. Réessaye dans une minute.' });
+function createRateLimiter({ windowMs, limit, message }) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (hits.size > 5000) {
+      for (const [key, stamps] of hits) {
+        const fresh = stamps.filter((t) => now - t < windowMs);
+        if (fresh.length) hits.set(key, fresh);
+        else hits.delete(key);
+      }
+    }
+    const key = `${req.ip || 'unknown'}:${req.baseUrl || ''}`;
+    const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
+    if (recent.length >= limit) {
+      res.set('Retry-After', String(Math.ceil(windowMs / 1000)));
+      return res.status(429).json({ error: message });
+    }
+    recent.push(now);
+    hits.set(key, recent);
+    next();
+  };
+}
+
+const aiRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 30,
+  message: 'Trop de requêtes IA. Réessaye dans une minute.',
+});
+const loginRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 10,
+  message: 'Trop de tentatives de connexion. Réessaye dans une minute.',
+});
+const registerRateLimit = createRateLimiter({
+  windowMs: 60 * 60_000,
+  limit: 30,
+  message: 'Trop de créations de compte. Réessaye plus tard.',
+});
+const passwordResetRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 5,
+  message: 'Trop de demandes de réinitialisation. Réessaye dans une minute.',
+});
+const directoryRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 120,
+  message: 'Trop de requêtes. Réessaye dans une minute.',
+});
+
+const OWNER_MISMATCH = (fieldName) =>
+  `Accès refusé : ${fieldName} ne correspond pas à l'utilisateur authentifié.`;
+
+function rejectForeignId(req, res, providedId, fieldName) {
+  const selfId = String(req.user?.idUtilisateur || '');
+  const requested = String(providedId || '').trim();
+  if (requested && requested !== selfId) {
+    res.status(403).json({ error: OWNER_MISMATCH(fieldName) });
+    return true;
   }
-  hits.push(now);
-  aiHits.set(key, hits);
-  next();
+  return false;
 }
 
 function escapeRegex(value) {
@@ -62,7 +109,7 @@ function mlSummary() {
   };
 }
 
-router.get('/ml/report', (_req, res, next) => {
+router.get('/ml/report', optionalAuth, requireAuth, requireRole('Administrator', 'Admin', 'Superuser'), (_req, res, next) => {
   try {
     const report = readMlReport();
     if (!report) {
@@ -226,7 +273,7 @@ router.get('/foods', async (req, res, next) => {
 
 const SELF_REGISTER_ROLES = new Set(['Athlete', 'Coach', 'Nutritionniste', 'Coach ', 'Nutritionist']);
 
-router.post('/auth/register', async (req, res, next) => {
+router.post('/auth/register', registerRateLimit, async (req, res, next) => {
   try {
     const { nom, prenom, email, password, role, preferences, profileImage, bio } = req.body || {};
     const cleanEmail = String(email || '').trim().toLowerCase();
@@ -272,7 +319,7 @@ router.post('/auth/register', async (req, res, next) => {
   }
 });
 
-router.post('/auth/login', async (req, res, next) => {
+router.post('/auth/login', loginRateLimit, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
     const cleanEmail = String(email || '').trim().toLowerCase();
@@ -316,7 +363,7 @@ router.post('/auth/update-password', optionalAuth, requireAuth, async (req, res,
   }
 });
 
-router.post('/auth/forgot-password', async (req, res, next) => {
+router.post('/auth/forgot-password', passwordResetRateLimit, async (req, res, next) => {
   try {
     const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
@@ -332,9 +379,7 @@ router.post('/auth/forgot-password', async (req, res, next) => {
         expiresAt: new Date(Date.now() + 30 * 60 * 1000),
         used: false,
       });
-      if (process.env.NODE_ENV !== 'production') {
-        console.log(`[dev] Password reset token for ${cleanEmail}: ${token}`);
-      }
+      // No e-mail provider is configured yet: the token is never logged or returned.
     }
     res.json({ message: 'Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé.' });
   } catch (error) {
@@ -342,7 +387,7 @@ router.post('/auth/forgot-password', async (req, res, next) => {
   }
 });
 
-router.post('/auth/reset-password', async (req, res, next) => {
+router.post('/auth/reset-password', passwordResetRateLimit, async (req, res, next) => {
   try {
     const { token, password } = req.body || {};
     if (typeof token !== 'string' || typeof password !== 'string' || password.length < 8) {
@@ -401,7 +446,7 @@ function directoryUser(doc) {
 }
 
 // Authenticated directory of professionals/athletes (no e-mail exported).
-router.get('/users/directory', optionalAuth, requireAuth, async (req, res, next) => {
+router.get('/users/directory', optionalAuth, requireAuth, directoryRateLimit, async (req, res, next) => {
   try {
     const role = String(req.query.role || '').trim();
     const filter = { isActive: { $ne: false } };
@@ -698,15 +743,21 @@ router.delete('/publications/:id', optionalAuth, requireAuth, async (req, res, n
 
 // ----------------------------- Sessions / meals / water -----------------------------
 
-router.post('/sessions', optionalAuth, async (req, res, next) => {
+router.post('/sessions', requireAuth, async (req, res, next) => {
   try {
     const body = req.body || {};
     const id = String(body.id || '').trim();
-    const athleteId = String(body.athlete_id || body.athleteId || req.user?.idUtilisateur || '').trim();
-    if (!id || !athleteId) return res.status(400).json({ error: 'id et athlete_id requis.' });
+    const selfId = String(req.user.idUtilisateur);
+    if (!id) return res.status(400).json({ error: 'id requis.' });
+    if (rejectForeignId(req, res, body.athlete_id || body.athleteId, 'athlete_id')) return;
+    const db = getDb();
+    const existing = await db.collection('sessions').findOne({ id });
+    if (existing && existing.athlete_id !== selfId) {
+      return res.status(409).json({ error: 'Identifiant de séance déjà utilisé.' });
+    }
     const doc = {
       id,
-      athlete_id: athleteId,
+      athlete_id: selfId,
       workout_id: String(body.workout_id || body.workoutId || ''),
       workout_name: String(body.workout_name || body.workoutName || ''),
       completed_at: body.completed_at || body.completedAt || new Date().toISOString(),
@@ -715,17 +766,21 @@ router.post('/sessions', optionalAuth, async (req, res, next) => {
       estimated_calories: Number(body.estimated_calories ?? body.estimatedCalories ?? 0),
       synced_at: new Date(),
     };
-    await getDb().collection('sessions').updateOne({ id }, { $set: doc }, { upsert: true });
+    await db.collection('sessions').updateOne(
+      { id, athlete_id: selfId },
+      { $set: doc },
+      { upsert: true },
+    );
     res.status(201).json({ session: doc });
   } catch (error) {
     next(error);
   }
 });
 
-router.get('/sessions', optionalAuth, async (req, res, next) => {
+router.get('/sessions', requireAuth, async (req, res, next) => {
   try {
-    const athleteId = String(req.query.athleteId || req.user?.idUtilisateur || '');
-    if (!athleteId) return res.status(400).json({ error: 'athleteId requis.' });
+    if (rejectForeignId(req, res, req.query.athleteId || req.query.athlete_id, 'athleteId')) return;
+    const athleteId = String(req.user.idUtilisateur);
     const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 200);
     const sessions = await getDb()
       .collection('sessions')
@@ -739,11 +794,11 @@ router.get('/sessions', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.post('/meals', optionalAuth, async (req, res, next) => {
+router.post('/meals', requireAuth, async (req, res, next) => {
   try {
     const body = req.body || {};
-    const userId = String(body.userId || req.user?.idUtilisateur || '').trim();
-    if (!userId) return res.status(400).json({ error: 'userId requis.' });
+    if (rejectForeignId(req, res, body.userId, 'userId')) return;
+    const userId = String(req.user.idUtilisateur);
     const doc = {
       userId,
       analyzedAt: body.analyzedAt || new Date().toISOString(),
@@ -760,10 +815,10 @@ router.post('/meals', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.get('/meals', optionalAuth, async (req, res, next) => {
+router.get('/meals', requireAuth, async (req, res, next) => {
   try {
-    const userId = String(req.query.userId || req.user?.idUtilisateur || '');
-    if (!userId) return res.status(400).json({ error: 'userId requis.' });
+    if (rejectForeignId(req, res, req.query.userId, 'userId')) return;
+    const userId = String(req.user.idUtilisateur);
     const meals = await getDb()
       .collection('meal_logs')
       .find({ userId })
@@ -776,14 +831,15 @@ router.get('/meals', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.post('/water', optionalAuth, async (req, res, next) => {
+router.post('/water', requireAuth, async (req, res, next) => {
   try {
     const body = req.body || {};
-    const userId = String(body.userId || req.user?.idUtilisateur || '').trim();
+    if (rejectForeignId(req, res, body.userId, 'userId')) return;
+    const userId = String(req.user.idUtilisateur);
     const date = String(body.date || '').trim();
     const glasses = Number(body.glasses);
-    if (!userId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(glasses) || glasses < 0) {
-      return res.status(400).json({ error: 'userId, date YYYY-MM-DD et glasses valides requis.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(glasses) || glasses < 0) {
+      return res.status(400).json({ error: 'date YYYY-MM-DD et glasses valides requis.' });
     }
     await getDb().collection('water_tracking').updateOne(
       { userId, date },
@@ -796,11 +852,12 @@ router.post('/water', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.get('/water', optionalAuth, async (req, res, next) => {
+router.get('/water', requireAuth, async (req, res, next) => {
   try {
-    const userId = String(req.query.userId || req.user?.idUtilisateur || '');
+    if (rejectForeignId(req, res, req.query.userId, 'userId')) return;
+    const userId = String(req.user.idUtilisateur);
     const date = String(req.query.date || '');
-    if (!userId || !date) return res.status(400).json({ error: 'userId et date requis.' });
+    if (!date) return res.status(400).json({ error: 'date requise.' });
     const doc = await getDb().collection('water_tracking').findOne({ userId, date });
     res.json({ userId, date, glasses: doc?.glasses || 0 });
   } catch (error) {
@@ -810,7 +867,7 @@ router.get('/water', optionalAuth, async (req, res, next) => {
 
 // ----------------------------- AI & nutrition proxies -----------------------------
 
-router.post('/ai/ask', rateLimit, async (req, res, next) => {
+router.post('/ai/ask', aiRateLimit, async (req, res, next) => {
   try {
     const result = await ai.askGym(getDb(), req.body?.question);
     if (result.error) return res.status(result.status || 400).json({ error: result.error });
@@ -820,7 +877,7 @@ router.post('/ai/ask', rateLimit, async (req, res, next) => {
   }
 });
 
-router.post('/ai/calories', rateLimit, async (req, res, next) => {
+router.post('/ai/calories', aiRateLimit, async (req, res, next) => {
   try {
     const result = await ai.calculateCalories(getDb(), req.body?.dishes);
     if (result.error) return res.status(result.status || 400).json({ error: result.error });
@@ -830,7 +887,7 @@ router.post('/ai/calories', rateLimit, async (req, res, next) => {
   }
 });
 
-router.post('/ai/meal-analysis', rateLimit, async (req, res, next) => {
+router.post('/ai/meal-analysis', aiRateLimit, async (req, res, next) => {
   try {
     const result = await ai.mealPhotoAnalysis({ imageDataUrl: req.body?.imageDataUrl });
     if (result.error) return res.status(result.status || 400).json({ error: result.error });
@@ -840,7 +897,7 @@ router.post('/ai/meal-analysis', rateLimit, async (req, res, next) => {
   }
 });
 
-router.post('/nutrition/search', rateLimit, async (req, res, next) => {
+router.post('/nutrition/search', aiRateLimit, async (req, res, next) => {
   try {
     const source = String(req.body?.source || 'ciqual');
     if (source === 'openfoodfacts') {
@@ -859,7 +916,7 @@ router.post('/nutrition/search', rateLimit, async (req, res, next) => {
   }
 });
 
-router.get('/nutrition/barcode/:barcode', rateLimit, async (req, res, next) => {
+router.get('/nutrition/barcode/:barcode', aiRateLimit, async (req, res, next) => {
   try {
     const result = await ai.barcodeLookup(req.params.barcode);
     if (result.error) return res.status(result.status || 400).json({ error: result.error });

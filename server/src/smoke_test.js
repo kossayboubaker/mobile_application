@@ -29,6 +29,15 @@ async function main() {
   const health = await request('GET', '/api/health');
   check('health', health.status === 200 && health.json.dbConnected === true, `exercises=${health.json?.collections?.exercises}`);
 
+  let adminToken = null;
+  if (config.adminPassword) {
+    const adminLogin = await request('POST', '/api/auth/login', {
+      body: { email: config.adminEmail, password: config.adminPassword },
+    });
+    check('admin login', adminLogin.status === 200 && !!adminLogin.json?.token);
+    adminToken = adminLogin.json?.token || null;
+  }
+
   const exercises = await request('GET', '/api/exercises?limit=3&q=curl');
   check('exercises search', exercises.status === 200 && exercises.json.items.length > 0 && exercises.json.total > 0, `total=${exercises.json?.total}`);
 
@@ -38,8 +47,12 @@ async function main() {
     check('exercise detail', detail.status === 200 && detail.json.exercise.id === first.id);
   }
 
-  const mlReport = await request('GET', '/api/ml/report');
-  check('ml report', mlReport.status === 200 && typeof mlReport.json.model_selected === 'string', `model=${mlReport.json?.model_selected}`);
+  const mlReportPublic = await request('GET', '/api/ml/report');
+  check('ml report requires auth', mlReportPublic.status === 401);
+  if (adminToken) {
+    const mlReport = await request('GET', '/api/ml/report', { token: adminToken });
+    check('ml report admin', mlReport.status === 200 && typeof mlReport.json.model_selected === 'string', `model=${mlReport.json?.model_selected}`);
+  }
 
   const videos = await request('GET', '/api/videos?limit=5');
   check('videos list', videos.status === 200 && Array.isArray(videos.json.items), `total=${videos.json?.total}`);
@@ -129,17 +142,11 @@ async function main() {
   check('admin guard on users', adminUsersDenied.status === 403);
 
   const smokeUserId = register.json?.user?.idUtilisateur;
-  if (config.adminPassword && smokeUserId) {
-    const adminLogin = await request('POST', '/api/auth/login', {
-      body: { email: config.adminEmail, password: config.adminPassword },
-    });
-    check('admin login', adminLogin.status === 200 && !!adminLogin.json?.token);
-    if (adminLogin.json?.token) {
-      const adminList = await request('GET', '/api/users', { token: adminLogin.json.token });
-      check('admin users list', adminList.status === 200 && Array.isArray(adminList.json.items));
-      const cleanup = await request('DELETE', `/api/users/${smokeUserId}`, { token: adminLogin.json.token });
-      check('smoke user cleanup', cleanup.status === 200 && cleanup.json?.ok === true);
-    }
+  if (adminToken && smokeUserId) {
+    const adminList = await request('GET', '/api/users', { token: adminToken });
+    check('admin users list', adminList.status === 200 && Array.isArray(adminList.json.items));
+    const cleanup = await request('DELETE', `/api/users/${smokeUserId}`, { token: adminToken });
+    check('smoke user cleanup', cleanup.status === 200 && cleanup.json?.ok === true);
   }
 
   const failed = results.filter((r) => !r.ok).length;
