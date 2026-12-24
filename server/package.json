@@ -9,7 +9,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js",
-    "smoke": "node src/smoke_test.js"
+    "smoke": "node src/smoke_test.js",
+    "backup": "node src/backup.js"
   },
   "engines": {
     "node": ">=20"
