@@ -1,7 +1,7 @@
 # Backend FastAPI — Sport Energy
 
-Socle de la cible backend **Python FastAPI + MongoDB Atlas** (décision propriétaire Phase 1).
-Express reste l'API de référence sur le port `3000` pendant toute la migration.
+API cible **Python FastAPI + MongoDB Atlas** (décision propriétaire Phase 1).
+Express reste sur le port `3000` comme API de secours pendant toute la migration (Lot 4).
 
 ## Principes
 
@@ -9,33 +9,55 @@ Express reste l'API de référence sur le port `3000` pendant toute la migration
 - **Aucun secret versionné** : les identifiants sont lus depuis `server/.env` (déjà ignoré par Git).
 - **Migration progressive** : chaque endpoint migré est validé par un test de parité avant bascule.
 - **Pas de double écriture non contrôlée** : un seul service écrit par collection pendant la transition.
+- **Mêmes contrats pour le client Flutter** : toutes les routes sont exposées sous `/api/...`,
+  exactement comme Express. Le client peut pointer sur `http://<ip>:8000` sans changement de code.
 
-## Lancer le socle
+## Lancer le serveur
 
 ```bash
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir backend
 ```
 
-- Santé : `GET http://127.0.0.1:8000/api/v1/health`
+- Santé : `GET http://127.0.0.1:8000/api/v1/health` (alias conservé) et `GET /api/health`
 - Documentation OpenAPI : `http://127.0.0.1:8000/api/v1/docs`
 - Port surchargeable via `FASTAPI_PORT` (défaut `8000`).
+- `EXPRESS_FALLBACK_URL` (optionnel, ex. `http://127.0.0.1:3000`) : les routes non encore
+  migrées sont relayées automatiquement vers Express. Si vide → `404 {"error": "Route introuvable."}`.
 
 ## Tests
 
 ```bash
-python backend/scripts/parity_check.py      # parité Express :3000 <-> FastAPI :8000
-python -m pytest backend/tests -q           # ignoré si l'un des services n'est pas lancé
+python backend/scripts/parity_check.py      # parité Express :3000 <-> FastAPI :8000 (santé + 13 endpoints publics)
+python -m pytest backend/tests -q           # tests unitaires/intégration + parité live (skip si serveurs arrêtés)
 ```
 
-## Périmètre actuel (Phase 1 — préparation technique)
+Les tests d'intégration écrivent dans MongoDB Atlas avec des comptes de test uniques puis
+nettoyent leurs documents (`cleanup_emails`).
 
-- `GET /api/v1/health` : parité de lecture avec `GET /api/health` d'Express
-  (`ok`, `dbConnected`, `database`, compteurs `collections`).
-- CORS restrictif aligné sur `CORS_ORIGINS` (les clients mobiles sans `Origin` restent acceptés).
+## Périmètre migré (Lot 4) — mêmes chemins, mêmes réponses que Express
 
-## Ordre de migration prévu (Phases suivantes, sur validation du propriétaire)
+| Module | Endpoints FastAPI | Notes |
+| --- | --- | --- |
+| 1. Auth & utilisateurs | `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `/logout-all`, `/update-password`, `/forgot-password`, `/reset-password` ; `GET /api/auth/me` ; `GET /api/users/directory` | JWT HS256 `JWT_EXPIRES_IN` (15m), refresh opaque haché SHA-256 en `refresh_sessions`, rotation + détection de réutilisation, révocation famille |
+| 2. Rôles & profils | `GET /api/users`, `POST /api/users`, `PATCH /api/users/{id}/role`, `PATCH /api/users/{id}/status`, `DELETE /api/users/{id}` | Rôles assignables, alias admin, `isActive`, `bio`/`profileImage`/mensurations |
+| 3. Exercices & bibliothèque | `GET /api/exercises`, `GET /api/exercises/{id}`, `GET /api/videos`, `GET /api/feature-content`, `GET /api/foods` | Limites bornées, filtres `q/category/equipment/difficulty/muscle`, pagination `limit/offset` |
+| 4. Sessions & entraînements | `POST /api/sessions`, `GET /api/sessions` | Contrôle de propriété `athlete_id`, 409 identifiant déjà utilisé, upsert |
+| 5. Repas & nutrition | `POST /api/meals`, `GET /api/meals` | Contrôle `userId`, `modelVersion` déterministe (`manual` par défaut) |
+| 6. Hydratation | `POST /api/water`, `GET /api/water` | Validation `date YYYY-MM-DD` + `glasses >= 0`, upsert par jour |
+| 7. Coach & programmes | `GET /api/users/directory?role=coach` | Pas d'endpoint Express dédié hors annuaire/rôles |
+| 8. Nutritionniste & médecin | `GET /api/users/directory?role=nutritionist` | Pas d'endpoint Express dédié hors annuaire/rôles |
+| 9. Administration & stats | `GET /api/ml/report`, `GET /api/health` | Rapport ML admin-only, health enrichi `ai`/`ml` |
 
-1. Lecture catalogue : `exercises`, `foods`, `nutrition`, `videos`, `feature-content`.
-2. Authentification JWT et endpoints utilisateur (mêmes règles d'accès que la Phase 1 sécurité).
-3. Écritures santé (sessions, meals, water) puis publications sociales.
-4. Provider IA local/déterministe, puis retrait d'Express après parité complète.
+Limiteurs de débit reproduits côté FastAPI (par IP) : login 10/min, register 30/h,
+reset 5/min, directory 120/min, session 60/min, IA 30/min — réponse `429` + `Retry-After`.
+Limite de corps 8 Mio → `413 {"error": "Charge utile trop volumineuse."}`.
+
+## Hors périmètre Lot 4 (restent sur Express, relayés par le proxy de secours si configuré)
+
+- Routes IA / OpenRouter, publications sociales, défis/équipes, messagerie, statistiques avancées.
+
+## Ordre de bascule prévu
+
+1. FastAPI validé en parité sur les modules 1–9 (fait au Lot 4).
+2. Lot 5 : validation finale (tests sécurité, Flutter, APK, appareil réel) + plan de bascule/rollback.
+3. Bascule du client sur `:8000` avec `EXPRESS_FALLBACK_URL=http://127.0.0.1:3000`, puis retrait d'Express après validation propriétaire.

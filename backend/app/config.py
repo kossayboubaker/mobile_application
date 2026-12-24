@@ -4,6 +4,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT_DIR / "data"
 ENV_FILE = ROOT_DIR / "server" / ".env"
 
 
@@ -21,6 +22,14 @@ class Settings(BaseSettings):
     mongodb_db: str = "sport_energy"
     fastapi_port: int = 8000
     cors_origins: str = ""
+    jwt_secret: str = ""
+    jwt_expires_in: str = "15m"
+    refresh_token_ttl_days: int = 30
+    openrouter_api_key: str = ""
+    openrouter_model: str = "openai/gpt-4o-mini"
+    express_fallback_url: str = ""
+    admin_email: str = "admin@sportenergy.tn"
+    admin_password: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

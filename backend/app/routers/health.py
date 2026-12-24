@@ -3,7 +3,9 @@ from datetime import datetime, timezone
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from ..config import get_settings
 from ..db import get_db
+from .admin import ml_summary
 
 router = APIRouter(tags=["health"])
 
@@ -26,12 +28,19 @@ def health():
     try:
         db = get_db()
         db.command("ping")
+        settings = get_settings()
         return {
             "ok": True,
             "dbConnected": True,
             "service": "sport-energy-fastapi",
             "database": db.name,
             "collections": _collection_counts(db),
+            "ai": {
+                "provider": "openrouter",
+                "configured": bool(settings.openrouter_api_key),
+                "model": settings.openrouter_model,
+            },
+            "ml": ml_summary(),
             "runtime": "fastapi",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }

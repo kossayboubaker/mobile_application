@@ -11,7 +11,7 @@ def get_client() -> MongoClient:
     settings = get_settings()
     if not settings.mongodb_uri:
         raise RuntimeError("MONGODB_URI est requis.")
-    return MongoClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000)
+    return MongoClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000, tz_aware=True)
 
 
 def get_db() -> Database:
