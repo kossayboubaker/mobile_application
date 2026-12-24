@@ -53,7 +53,7 @@ async function optionalAuth(req, _res, next) {
       const user = await getDb()
         .collection('users')
         .findOne({ idUtilisateur: payload.sub });
-      req.user = user || null;
+      req.user = user && user.isActive !== false ? user : null;
     } catch (_) {
       req.user = null;
     }

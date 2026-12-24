@@ -413,7 +413,7 @@ async function seed() {
     { email: 'nour@sportenergy.tn', nom: 'Haddad', prenom: 'Nour', role: 'Athlete', height: 162, weight: 55, age: 24, gender: 'Female' },
   ];
   let demoAccountsCreated = 0;
-  if (config.demoPassword) {
+  if (config.demoAccountsEnabled && config.demoPassword) {
     const demoHash = await bcrypt.hash(config.demoPassword, 10);
     for (const account of demoProfessionals) {
       const existing = await db.collection('users').findOne({ email: account.email });

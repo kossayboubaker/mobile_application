@@ -1,18 +1,41 @@
-const path = require('path');
 const express = require('express');
 const cors = require('cors');
-const { config } = require('./config');
+const helmet = require('helmet');
+const { config, validateConfig } = require('./config');
 const { connect, close } = require('./db');
 const { optionalAuth } = require('./auth');
 const apiRouter = require('./routes');
 
+function corsOrigin(origin, callback) {
+  if (!origin) return callback(null, true);
+  if (config.corsOrigins.includes(origin)) return callback(null, true);
+  return callback(null, false);
+}
+
+function requireHttps(req, res, next) {
+  const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  if (req.secure || forwarded === 'https') return next();
+  return res.status(403).json({ error: 'HTTPS requis en production.' });
+}
+
 function createApp() {
+  validateConfig();
   const app = express();
   app.disable('x-powered-by');
-  app.use(cors());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(
+    cors({
+      origin: corsOrigin,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    }),
+  );
+  if (config.isProduction) {
+    app.set('trust proxy', 1);
+    app.use(requireHttps);
+  }
   app.use(express.json({ limit: '8mb' }));
   app.use('/media/videos', express.static(config.videoDir, { fallthrough: false }));
-  app.use('/media/processed', express.static(path.join(config.dataDir, 'processed'), { fallthrough: false }));
   app.use('/api', optionalAuth, apiRouter);
   app.use((req, res) => res.status(404).json({ error: 'Route introuvable.' }));
   app.use((err, _req, res, _next) => {
@@ -29,10 +52,12 @@ function createApp() {
 }
 
 async function start() {
+  validateConfig();
   await connect();
   const app = createApp();
   const server = app.listen(config.port, () => {
-    console.log(`Sport Energy API listening on http://localhost:${config.port}`);
+    const scheme = config.isProduction ? 'https (proxy)' : 'http';
+    console.log(`Sport Energy API listening on ${scheme}://localhost:${config.port}`);
   });
   const shutdown = async () => {
     server.close();
