@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { config, validateConfig } = require('./config');
-const { connect, close } = require('./db');
+const { connect, close, ensureIndexes } = require('./db');
 const { optionalAuth } = require('./auth');
 const apiRouter = require('./routes');
 
@@ -54,6 +54,7 @@ function createApp() {
 async function start() {
   validateConfig();
   await connect();
+  await ensureIndexes();
   const app = createApp();
   const server = app.listen(config.port, () => {
     const scheme = config.isProduction ? 'https (proxy)' : 'http';

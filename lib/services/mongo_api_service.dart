@@ -29,6 +29,8 @@ class MongoApiService {
 
   static final TokenStorage _tokenStorage = TokenStorage();
   static String? _token;
+  static String? _refreshToken;
+  static Future<bool>? _refreshInFlight;
 
   static String get baseUrl {
     if (_configuredUrl.isNotEmpty) {
@@ -43,6 +45,7 @@ class MongoApiService {
   static bool get isConfigured => baseUrl.isNotEmpty;
   static String? get token => _token;
   static bool get hasSession => _token != null && _token!.isNotEmpty;
+  static bool get hasRefreshToken => _refreshToken != null && _refreshToken!.isNotEmpty;
 
   static Future<void> setToken(String? token) async {
     _token = (token == null || token.isEmpty) ? null : token;
@@ -53,9 +56,25 @@ class MongoApiService {
     }
   }
 
-  /// Oublie le jeton pour ce processus sans effacer la copie chiffrée.
+  static Future<void> setRefreshToken(String? refreshToken) async {
+    _refreshToken = (refreshToken == null || refreshToken.isEmpty) ? null : refreshToken;
+    if (_refreshToken == null) {
+      await _tokenStorage.deleteRefreshToken();
+    } else {
+      await _tokenStorage.writeRefreshToken(_refreshToken!);
+    }
+  }
+
+  /// Oublie le jeton d'accès pour ce processus sans effacer la copie chiffrée.
   static void clearMemoryToken() {
     _token = null;
+  }
+
+  /// Efface la session complète (mémoire + Keystore).
+  static Future<void> clearSession() async {
+    _token = null;
+    _refreshToken = null;
+    await _tokenStorage.clearAll();
   }
 
   static Future<void> initialize() async {
@@ -63,6 +82,68 @@ class MongoApiService {
     final storedToken = await _tokenStorage.read();
     if (storedToken != null && storedToken.isNotEmpty) {
       _token = storedToken;
+    }
+    final storedRefresh = await _tokenStorage.readRefreshToken();
+    if (storedRefresh != null && storedRefresh.isNotEmpty) {
+      _refreshToken = storedRefresh;
+    }
+  }
+
+  /// Renouvelle la paire de jetons. Un seul renouvellement concurrent à la fois
+  /// (un jeton de rafraîchissement est à rotation unique).
+  static Future<bool> tryRefreshSession() {
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) return inFlight;
+    final future = _performRefresh().whenComplete(() {
+      _refreshInFlight = null;
+    });
+    _refreshInFlight = future;
+    return future;
+  }
+
+  static Future<bool> _performRefresh() async {
+    final refresh = _refreshToken ?? await _tokenStorage.readRefreshToken();
+    if (refresh == null || refresh.isEmpty) return false;
+    _refreshToken = refresh;
+    try {
+      final data = await _send(
+        'POST',
+        '/auth/refresh',
+        body: {'refreshToken': refresh},
+        timeout: const Duration(seconds: 10),
+      );
+      final newToken = data['token'];
+      final newRefresh = data['refreshToken'];
+      if (newToken is! String || newToken.isEmpty || newRefresh is! String || newRefresh.isEmpty) {
+        return false;
+      }
+      await setToken(newToken);
+      await setRefreshToken(newRefresh);
+      return true;
+    } on MongoApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await clearSession();
+      }
+      return false;
+    } catch (error) {
+      debugPrint('[MongoApiService] Renouvellement de session échoué: $error');
+      return false;
+    }
+  }
+
+  /// Révoque la session courante côté serveur (best effort, courte durée).
+  static Future<void> revokeSessionOnServer() async {
+    final refresh = _refreshToken ?? await _tokenStorage.readRefreshToken();
+    if (refresh == null || refresh.isEmpty) return;
+    try {
+      await _send(
+        'POST',
+        '/auth/logout',
+        body: {'refreshToken': refresh},
+        timeout: const Duration(seconds: 5),
+      );
+    } catch (error) {
+      debugPrint('[MongoApiService] Déconnexion serveur ignorée: $error');
     }
   }
 
@@ -110,6 +191,7 @@ class MongoApiService {
     Map<String, dynamic>? body,
     bool auth = false,
     Duration timeout = const Duration(seconds: 20),
+    bool retried = false,
   }) async {
     final client = http.Client();
     try {
@@ -118,6 +200,20 @@ class MongoApiService {
       if (body != null) request.body = jsonEncode(body);
       final streamed = await client.send(request).timeout(timeout);
       final response = await http.Response.fromStream(streamed).timeout(timeout);
+      if (response.statusCode == 401 && auth && !retried && path != '/auth/refresh') {
+        final refreshed = await tryRefreshSession();
+        if (refreshed) {
+          return await _send(
+            method,
+            path,
+            query: query,
+            body: body,
+            auth: auth,
+            timeout: timeout,
+            retried: true,
+          );
+        }
+      }
       return _decode(response);
     } on MongoApiException {
       rethrow;

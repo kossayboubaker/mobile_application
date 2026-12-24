@@ -3,7 +3,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { ObjectId } = require('mongodb');
 const { getDb } = require('./db');
-const { publicUser, signToken, optionalAuth, requireAuth, requireRole } = require('./auth');
+const { publicUser, signToken, sessionPayload, optionalAuth, requireAuth, requireRole } = require('./auth');
+const { createSession, rotateSession, revokeByToken, revokeAllForUser } = require('./tokens');
 const ai = require('./ai');
 
 const router = express.Router();
@@ -55,6 +56,11 @@ const directoryRateLimit = createRateLimiter({
   windowMs: 60_000,
   limit: 120,
   message: 'Trop de requêtes. Réessaye dans une minute.',
+});
+const sessionRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 60,
+  message: 'Trop de requêtes de session. Réessaye dans une minute.',
 });
 
 const OWNER_MISMATCH = (fieldName) =>
@@ -313,7 +319,8 @@ router.post('/auth/register', registerRateLimit, async (req, res, next) => {
       gender: null,
     };
     await db.collection('users').insertOne(doc);
-    res.status(201).json({ token: signToken(doc), user: publicUser(doc) });
+    const session = await createSession(doc);
+    res.status(201).json(sessionPayload(doc, session.refreshToken));
   } catch (error) {
     next(error);
   }
@@ -337,7 +344,8 @@ router.post('/auth/login', loginRateLimit, async (req, res, next) => {
     if (user.isActive === false) {
       return res.status(403).json({ error: 'Compte désactivé.' });
     }
-    res.json({ token: signToken(user), user: publicUser(user) });
+    const session = await createSession(user);
+    res.json(sessionPayload(user, session.refreshToken));
   } catch (error) {
     next(error);
   }
@@ -345,6 +353,36 @@ router.post('/auth/login', loginRateLimit, async (req, res, next) => {
 
 router.get('/auth/me', optionalAuth, requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
+});
+
+router.post('/auth/refresh', sessionRateLimit, async (req, res, next) => {
+  try {
+    const result = await rotateSession(req.body?.refreshToken);
+    if (!result.ok) {
+      return res.status(401).json({ error: 'Session expirée ou révoquée.' });
+    }
+    res.json(sessionPayload(result.user, result.refreshToken));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/auth/logout', sessionRateLimit, async (req, res, next) => {
+  try {
+    await revokeByToken(req.body?.refreshToken, 'logout');
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/auth/logout-all', optionalAuth, requireAuth, sessionRateLimit, async (req, res, next) => {
+  try {
+    await revokeAllForUser(req.user.idUtilisateur, 'logout_all');
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.post('/auth/update-password', optionalAuth, requireAuth, async (req, res, next) => {
@@ -357,7 +395,9 @@ router.post('/auth/update-password', optionalAuth, requireAuth, async (req, res,
       { idUtilisateur: req.user.idUtilisateur },
       { $set: { passwordHash: await bcrypt.hash(password, 10), updatedAt: new Date() } },
     );
-    res.json({ message: 'Mot de passe mis à jour.' });
+    await revokeAllForUser(req.user.idUtilisateur, 'password_change');
+    const session = await createSession(req.user);
+    res.json({ message: 'Mot de passe mis à jour.', ...sessionPayload(req.user, session.refreshToken) });
   } catch (error) {
     next(error);
   }
@@ -405,6 +445,8 @@ router.post('/auth/reset-password', passwordResetRateLimit, async (req, res, nex
       { email: reset.email },
       { $set: { passwordHash: await bcrypt.hash(password, 10) } },
     );
+    const updatedUser = await db.collection('users').findOne({ email: reset.email });
+    if (updatedUser) await revokeAllForUser(updatedUser.idUtilisateur, 'password_reset');
     await db.collection('password_resets').updateOne({ _id: reset._id }, { $set: { used: true } });
     res.json({ message: 'Mot de passe mis à jour.' });
   } catch (error) {
@@ -543,6 +585,9 @@ router.patch('/users/:id/status', optionalAuth, requireAuth, requireRole('Admini
         { returnDocument: 'after' },
       );
     if (!result) return res.status(404).json({ error: 'Utilisateur introuvable.' });
+    if (req.body.isActive === false) {
+      await revokeAllForUser(req.params.id, 'account_disabled');
+    }
     res.json({ user: publicUser(result) });
   } catch (error) {
     next(error);
@@ -557,6 +602,7 @@ router.delete('/users/:id', optionalAuth, requireAuth, requireRole('Administrato
       return res.status(400).json({ error: 'Impossible de supprimer votre propre compte.' });
     }
     await getDb().collection('users').deleteOne({ idUtilisateur: req.params.id });
+    await revokeAllForUser(req.params.id, 'account_deleted');
     res.json({ ok: true });
   } catch (error) {
     next(error);

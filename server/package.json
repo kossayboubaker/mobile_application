@@ -11,6 +11,7 @@
     "seed": "node src/seed.js",
     "smoke": "node src/smoke_test.js",
     "security:test": "node src/security_test.js",
+    "refresh:test": "node src/refresh_test.js",
     "backup": "node src/backup.js"
   },
   "engines": {

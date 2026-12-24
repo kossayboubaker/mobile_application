@@ -34,6 +34,16 @@ function signToken(user) {
   );
 }
 
+function sessionPayload(user, refreshToken) {
+  const token = signToken(user);
+  const decoded = jwt.decode(token) || {};
+  const expiresIn =
+    typeof decoded.exp === 'number' && typeof decoded.iat === 'number'
+      ? decoded.exp - decoded.iat
+      : null;
+  return { token, refreshToken, expiresIn, user: publicUser(user) };
+}
+
 function readToken(req) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) return null;
@@ -82,4 +92,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { publicUser, signToken, optionalAuth, requireAuth, requireRole };
+module.exports = { publicUser, signToken, sessionPayload, optionalAuth, requireAuth, requireRole };

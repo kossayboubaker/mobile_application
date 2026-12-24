@@ -52,6 +52,11 @@ async function ensureIndexes() {
   await database.collection('sessions').createIndex({ athlete_id: 1, completed_at: -1 });
   await database.collection('meal_logs').createIndex({ userId: 1, analyzedAt: -1 });
   await database.collection('water_tracking').createIndex({ userId: 1, date: 1 }, { unique: true });
+  const refreshSessions = database.collection('refresh_sessions');
+  await refreshSessions.createIndex({ tokenHash: 1 }, { unique: true });
+  await refreshSessions.createIndex({ userId: 1 });
+  await refreshSessions.createIndex({ familyId: 1 });
+  await refreshSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 }
 
 module.exports = { connect, getDb, close, ensureIndexes };

@@ -57,7 +57,7 @@ class AuthService {
       throw StateError('Le serveur n’a pas retourné de compte utilisateur.');
     }
     final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
-    await MongoApiService.setToken(token);
+    await _storeSessionTokens(data);
     _currentUser = user;
     _expiryTime = null;
     _authTimer?.cancel();
@@ -78,7 +78,7 @@ class AuthService {
         throw StateError('Le serveur n’a pas retourné de session utilisateur.');
       }
       final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
-      await MongoApiService.setToken(token);
+      await _storeSessionTokens(data);
       _currentUser = user;
       _expiryTime = null;
       _authTimer?.cancel();
@@ -124,15 +124,35 @@ class AuthService {
 
   Future<void> logout() async {
     try {
-      await MongoApiService.setToken(null);
+      await MongoApiService.revokeSessionOnServer();
     } finally {
+      await MongoApiService.clearSession();
+      _clearLocalSession();
+    }
+  }
+
+  /// Déconnecte l'utilisateur de tous ses appareils (révocation de toutes ses sessions).
+  Future<void> logoutAllDevices() async {
+    try {
+      await MongoApiService.postJson(
+        '/auth/logout-all',
+        const {},
+        auth: true,
+        timeout: const Duration(seconds: 8),
+      );
+    } finally {
+      await MongoApiService.clearSession();
       _clearLocalSession();
     }
   }
 
   /// Revalide au démarrage le jeton stocké de façon sécurisée auprès de l'API.
   Future<bool> restoreSession() async {
-    if (!MongoApiService.hasSession) return false;
+    if (!MongoApiService.hasSession) {
+      if (!MongoApiService.hasRefreshToken) return false;
+      final refreshed = await MongoApiService.tryRefreshSession();
+      if (!refreshed || !MongoApiService.hasSession) return false;
+    }
     try {
       final data = await MongoApiService.getJson(
         '/auth/me',
@@ -150,9 +170,9 @@ class AuthService {
     } on MongoApiException catch (error) {
       if (error.statusCode == 401 || error.statusCode == 403) {
         // Jeton expiré, révoqué ou compte désactivé : la session est purgée.
-        await MongoApiService.setToken(null);
+        await MongoApiService.clearSession();
       } else {
-        // Serveur injoignable : le jeton est conservé pour un prochain démarrage.
+        // Serveur injoignable : les jetons sont conservés pour un prochain démarrage.
         MongoApiService.clearMemoryToken();
         debugPrint('[AuthService] Restauration différée: ${error.message}');
       }
@@ -186,7 +206,7 @@ class AuthService {
       }
     } on MongoApiException catch (error) {
       if (error.statusCode == 401 || error.statusCode == 403) {
-        await MongoApiService.setToken(null);
+        await MongoApiService.clearSession();
         _clearLocalSession();
         return null;
       }
@@ -212,11 +232,24 @@ class AuthService {
         'Connecte-toi avec le lien de réinitialisation avant de changer le mot de passe.',
       );
     }
-    await MongoApiService.postJson(
+    final data = await MongoApiService.postJson(
       '/auth/update-password',
       {'password': password},
       auth: true,
     );
+    // Le serveur révoque les autres sessions et renvoie une nouvelle paire de jetons.
+    if (data['token'] is String && (data['token'] as String).isNotEmpty) {
+      await _storeSessionTokens(data);
+    }
+  }
+
+  Future<void> _storeSessionTokens(Map<String, dynamic> data) async {
+    final token = data['token'];
+    final refreshToken = data['refreshToken'];
+    if (token is String && token.isNotEmpty) {
+      await MongoApiService.setToken(token);
+    }
+    await MongoApiService.setRefreshToken(refreshToken is String ? refreshToken : null);
   }
 
   void _autoLogout() {
