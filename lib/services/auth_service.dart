@@ -57,7 +57,7 @@ class AuthService {
       throw StateError('Le serveur n’a pas retourné de compte utilisateur.');
     }
     final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
-    MongoApiService.setToken(token);
+    await MongoApiService.setToken(token);
     _currentUser = user;
     _expiryTime = null;
     _authTimer?.cancel();
@@ -78,7 +78,7 @@ class AuthService {
         throw StateError('Le serveur n’a pas retourné de session utilisateur.');
       }
       final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
-      MongoApiService.setToken(token);
+      await MongoApiService.setToken(token);
       _currentUser = user;
       _expiryTime = null;
       _authTimer?.cancel();
@@ -124,9 +124,42 @@ class AuthService {
 
   Future<void> logout() async {
     try {
-      MongoApiService.setToken(null);
+      await MongoApiService.setToken(null);
     } finally {
       _clearLocalSession();
+    }
+  }
+
+  /// Revalide au démarrage le jeton stocké de façon sécurisée auprès de l'API.
+  Future<bool> restoreSession() async {
+    if (!MongoApiService.hasSession) return false;
+    try {
+      final data = await MongoApiService.getJson(
+        '/auth/me',
+        auth: true,
+        timeout: const Duration(seconds: 6),
+      );
+      final rawUser = data['user'];
+      if (rawUser is Map) {
+        _currentUser = _fromApiUser(Map<String, dynamic>.from(rawUser));
+        _expiryTime = null;
+        await _cacheUserLocal(_currentUser!);
+        return true;
+      }
+      return false;
+    } on MongoApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        // Jeton expiré, révoqué ou compte désactivé : la session est purgée.
+        await MongoApiService.setToken(null);
+      } else {
+        // Serveur injoignable : le jeton est conservé pour un prochain démarrage.
+        MongoApiService.clearMemoryToken();
+        debugPrint('[AuthService] Restauration différée: ${error.message}');
+      }
+      return false;
+    } catch (error) {
+      debugPrint('[AuthService] Restauration de session échouée: $error');
+      return false;
     }
   }
 
@@ -151,6 +184,13 @@ class AuthService {
         _currentUser = user;
         return user;
       }
+    } on MongoApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await MongoApiService.setToken(null);
+        _clearLocalSession();
+        return null;
+      }
+      debugPrint('[AuthService] refreshCurrentUser échoué: ${error.message}');
     } catch (error) {
       debugPrint('[AuthService] refreshCurrentUser échoué: $error');
     }

@@ -10,6 +10,7 @@ import 'package:projetmobile/providers/coach_team_provider.dart';
 import 'package:projetmobile/providers/coach_program_provider.dart';
 import 'package:projetmobile/utils/route_guard.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
+import 'package:projetmobile/services/auth_service.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
 import 'package:projetmobile/services/sync_service.dart';
 import 'package:projetmobile/services/mongo_api_service.dart';
@@ -106,6 +107,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await MongoApiService.initialize();
+  await AuthService().restoreSession();
 
   // Initialisation de sqflite selon la plateforme
   if (!kIsWeb) {

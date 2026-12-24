@@ -5,6 +5,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'token_storage.dart';
+
 class MongoApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -25,6 +27,7 @@ class MongoApiService {
     defaultValue: '',
   );
 
+  static final TokenStorage _tokenStorage = TokenStorage();
   static String? _token;
 
   static String get baseUrl {
@@ -41,12 +44,26 @@ class MongoApiService {
   static String? get token => _token;
   static bool get hasSession => _token != null && _token!.isNotEmpty;
 
-  static void setToken(String? token) {
+  static Future<void> setToken(String? token) async {
     _token = (token == null || token.isEmpty) ? null : token;
+    if (_token == null) {
+      await _tokenStorage.delete();
+    } else {
+      await _tokenStorage.write(_token!);
+    }
+  }
+
+  /// Oublie le jeton pour ce processus sans effacer la copie chiffrée.
+  static void clearMemoryToken() {
+    _token = null;
   }
 
   static Future<void> initialize() async {
     debugPrint('[MongoApiService] API MongoDB: $baseUrl');
+    final storedToken = await _tokenStorage.read();
+    if (storedToken != null && storedToken.isNotEmpty) {
+      _token = storedToken;
+    }
   }
 
   static Uri uri(String path, [Map<String, String>? query]) {
