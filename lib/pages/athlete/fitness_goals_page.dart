@@ -440,8 +440,9 @@ class _FitnessGoalsPageState extends State<FitnessGoalsPage> {
             ),
           ],
           const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
             children: [
               if (goal.isActive)
                 TextButton.icon(

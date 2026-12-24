@@ -624,6 +624,7 @@ class _AthleteDashboard360PageState extends State<AthleteDashboard360Page> {
     return BiChartCard(
       title: 'Évolution du poids',
       subtitle: subtitle,
+      height: 200,
       child: BiAreaTrendChart(
         values: values,
         xLabels: labels,
@@ -652,6 +653,7 @@ class _AthleteDashboard360PageState extends State<AthleteDashboard360Page> {
     return BiChartCard(
       title: 'Activité hebdomadaire',
       subtitle: 'Minutes d\'activité par semaine (8 dernières semaines)',
+      height: 195,
       child: BiBarComparisonChart(
         items: items,
         unitSuffix: ' min',
@@ -699,11 +701,13 @@ class _AthleteDashboard360PageState extends State<AthleteDashboard360Page> {
     return BiChartCard(
       title: 'Tendance de progression',
       subtitle: 'Séances par mois',
+      height: 190,
       child: BiAreaTrendChart(
         values: values,
         xLabels: labels,
         lineColor: SportEnergyColors.info,
         unitSuffix: ' séances',
+        integerAxis: true,
         emptyMessage: 'Aucune tendance mensuelle disponible.',
       ),
     );
@@ -739,45 +743,36 @@ class _AthleteDashboard360PageState extends State<AthleteDashboard360Page> {
           Text('Indicateurs de régularité',
               style: SportEnergyTextStyles.sectionTitle),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              BiRadialGauge(
-                progress: (reg.regularityPercent / 100).clamp(0.0, 1.0),
-                valueLabel: '${reg.regularityPercent.toStringAsFixed(0)}%',
-                subLabel: 'Semaines actives',
-                size: 130,
-                startColor: SportEnergyColors.info,
-                endColor: SportEnergyColors.lime,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _regularityRow(
-                      Icons.local_fire_department_outlined,
-                      'Série actuelle',
-                      '${reg.currentStreakWeeks} semaine(s)',
-                    ),
-                    _regularityRow(
-                      Icons.event_available_outlined,
-                      'Semaines actives',
-                      '${reg.activeWeeks} / ${reg.weeksTracked}',
-                    ),
-                    _regularityRow(
-                      Icons.show_chart,
-                      'Moyenne hebdomadaire',
-                      '${reg.sessionsPerWeekAvg.toStringAsFixed(1)} séance(s)',
-                    ),
-                    _regularityRow(
-                      Icons.calendar_month_outlined,
-                      'Jours actifs',
-                      '${_summary.totals.activeDays} jour(s)',
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Center(
+            child: BiRadialGauge(
+              progress: (reg.regularityPercent / 100).clamp(0.0, 1.0),
+              valueLabel: '${reg.regularityPercent.toStringAsFixed(0)}%',
+              subLabel: 'Semaines actives',
+              size: 120,
+              startColor: SportEnergyColors.info,
+              endColor: SportEnergyColors.lime,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _regularityRow(
+            Icons.local_fire_department_outlined,
+            'Série actuelle',
+            '${reg.currentStreakWeeks} semaine(s)',
+          ),
+          _regularityRow(
+            Icons.event_available_outlined,
+            'Semaines actives',
+            '${reg.activeWeeks} / ${reg.weeksTracked}',
+          ),
+          _regularityRow(
+            Icons.show_chart,
+            'Moyenne hebdomadaire',
+            '${reg.sessionsPerWeekAvg.toStringAsFixed(1)} séance(s)',
+          ),
+          _regularityRow(
+            Icons.calendar_month_outlined,
+            'Jours actifs',
+            '${_summary.totals.activeDays} jour(s)',
           ),
         ],
       ),
@@ -794,6 +789,8 @@ class _AthleteDashboard360PageState extends State<AthleteDashboard360Page> {
           Expanded(
             child: Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: SportEnergyTextStyles.bodyMuted.copyWith(fontSize: 12),
             ),
           ),

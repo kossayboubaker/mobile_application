@@ -14,7 +14,7 @@ class AthleteProfileService {
   // ---------- Profil sportif ----------
 
   Future<AthleteProfile> getProfile() async {
-    final data = await MongoApiService.getJson('/api/athlete/profile', auth: true);
+    final data = await MongoApiService.getJson('/athlete/profile', auth: true);
     return AthleteProfile.fromJson(
       Map<String, dynamic>.from(data['profile'] as Map? ?? const {}),
     );
@@ -22,7 +22,7 @@ class AthleteProfileService {
 
   Future<AthleteProfile> saveProfile(AthleteProfile profile) async {
     final data = await MongoApiService.putJson(
-      '/api/athlete/profile',
+      '/athlete/profile',
       profile.toApiPayload(),
       auth: true,
     );
@@ -32,7 +32,7 @@ class AthleteProfileService {
   }
 
   Future<AthleteProfile> patchProfile(Map<String, dynamic> updates) async {
-    final data = await MongoApiService.patchJson('/api/athlete/profile', updates);
+    final data = await MongoApiService.patchJson('/athlete/profile', updates);
     return AthleteProfile.fromJson(
       Map<String, dynamic>.from(data['profile'] as Map? ?? const {}),
     );
@@ -54,7 +54,7 @@ class AthleteProfileService {
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
     };
     return MongoApiService.postJson(
-      '/api/athlete/measurements/batch',
+      '/athlete/measurements/batch',
       body,
       auth: true,
     );
@@ -66,7 +66,7 @@ class AthleteProfileService {
     int offset = 0,
   }) async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/measurements',
+      '/athlete/measurements',
       query: {
         if (type != null && type.isNotEmpty) 'type': type,
         'limit': '$limit',
@@ -81,7 +81,7 @@ class AthleteProfileService {
   }
 
   Future<Map<String, dynamic>> latestMeasurements() async {
-    return MongoApiService.getJson('/api/athlete/measurements/latest', auth: true);
+    return MongoApiService.getJson('/athlete/measurements/latest', auth: true);
   }
 
   Future<List<AthleteMeasurement>> measurementSeries({
@@ -89,7 +89,7 @@ class AthleteProfileService {
     String range = '30d',
   }) async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/measurements/series',
+      '/athlete/measurements/series',
       query: {'type': type, 'range': range},
       auth: true,
     );
@@ -100,14 +100,14 @@ class AthleteProfileService {
   }
 
   Future<void> deleteMeasurement(String id) async {
-    await MongoApiService.deleteJson('/api/athlete/measurements/$id');
+    await MongoApiService.deleteJson('/athlete/measurements/$id');
   }
 
   // ---------- Objectifs ----------
 
   Future<List<FitnessGoal>> listGoals({String? status}) async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/goals',
+      '/athlete/goals',
       query: {
         if (status != null && status.isNotEmpty) 'status': status,
         'limit': '100',
@@ -131,7 +131,7 @@ class AthleteProfileService {
     String? unit,
   }) async {
     final data = await MongoApiService.postJson(
-      '/api/athlete/goals',
+      '/athlete/goals',
       {
         'type': type,
         'title': title.trim(),
@@ -151,7 +151,7 @@ class AthleteProfileService {
   }
 
   Future<FitnessGoal> updateGoal(String id, Map<String, dynamic> updates) async {
-    final data = await MongoApiService.patchJson('/api/athlete/goals/$id', updates);
+    final data = await MongoApiService.patchJson('/athlete/goals/$id', updates);
     return FitnessGoal.fromJson(
       Map<String, dynamic>.from(data['goal'] as Map? ?? const {}),
     );
@@ -164,7 +164,7 @@ class AthleteProfileService {
     String? note,
   }) async {
     final data = await MongoApiService.postJson(
-      '/api/athlete/goals/$id/progress',
+      '/athlete/goals/$id/progress',
       {
         if (value != null) 'value': value,
         if (percent != null) 'percent': percent,
@@ -179,7 +179,7 @@ class AthleteProfileService {
 
   Future<FitnessGoal> cancelGoal(String id) async {
     final data = await MongoApiService.postJson(
-      '/api/athlete/goals/$id/cancel',
+      '/athlete/goals/$id/cancel',
       const {},
       auth: true,
     );
@@ -192,7 +192,7 @@ class AthleteProfileService {
 
   Future<AthleteAssessment> getCurrentAssessment() async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/classification/current',
+      '/athlete/classification/current',
       auth: true,
     );
     return AthleteAssessment.fromJson(
@@ -202,7 +202,7 @@ class AthleteProfileService {
 
   Future<AthleteAssessment> evaluateClassification() async {
     final data = await MongoApiService.postJson(
-      '/api/athlete/classification/evaluate',
+      '/athlete/classification/evaluate',
       const {},
       auth: true,
     );
@@ -213,7 +213,7 @@ class AthleteProfileService {
 
   Future<List<AthleteAssessment>> classificationHistory({int limit = 20}) async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/classification/history',
+      '/athlete/classification/history',
       query: {'limit': '$limit'},
       auth: true,
     );
@@ -225,7 +225,7 @@ class AthleteProfileService {
 
   Future<ActivitySummary> getActivitySummary({String range = '30d'}) async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/activity/summary',
+      '/athlete/activity/summary',
       query: {'range': range},
       auth: true,
     );
@@ -237,7 +237,7 @@ class AthleteProfileService {
     int offset = 0,
   }) async {
     final data = await MongoApiService.getJson(
-      '/api/athlete/activity',
+      '/athlete/activity',
       query: {'limit': '$limit', 'offset': '$offset'},
       auth: true,
     );
@@ -257,7 +257,7 @@ class AthleteProfileService {
     String? notes,
   }) async {
     return MongoApiService.postJson(
-      '/api/athlete/activity',
+      '/athlete/activity',
       {
         'activityType': activityType,
         if (performedAt != null) 'performedAt': performedAt,
@@ -275,6 +275,6 @@ class AthleteProfileService {
   // ---------- Interfaces IA (Phase 3 — non intégrées) ----------
 
   Future<Map<String, dynamic>> aiCapabilities() async {
-    return MongoApiService.getJson('/api/athlete/ai/capabilities', auth: true);
+    return MongoApiService.getJson('/athlete/ai/capabilities', auth: true);
   }
 }

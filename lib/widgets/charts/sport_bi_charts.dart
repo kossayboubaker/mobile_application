@@ -58,6 +58,25 @@ class BiTrendDelta {
   }
 }
 
+/// Picks a readable axis step (1, 2 or 5 × 10^n) so tick labels stay distinct.
+double _niceAxisInterval(double range, {bool integerOnly = true}) {
+  if (range <= 0) return 1;
+  final raw = range / 4;
+  final magnitude =
+      math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+  final normalized = raw / magnitude;
+  final nice = normalized <= 1
+      ? 1.0
+      : normalized <= 2
+          ? 2.0
+          : normalized <= 5
+              ? 5.0
+              : 10.0;
+  var interval = nice * magnitude;
+  if (integerOnly && interval < 1) interval = 1;
+  return interval;
+}
+
 /// Interactive pill filter bar for Power BI cross-filtering.
 class BiPeriodFilterBar extends StatelessWidget {
   final BiPeriodFilter selected;
@@ -328,6 +347,7 @@ class BiAreaTrendChart extends StatelessWidget {
   final Color lineColor;
   final String unitSuffix;
   final String emptyMessage;
+  final bool integerAxis;
 
   const BiAreaTrendChart({
     super.key,
@@ -336,6 +356,7 @@ class BiAreaTrendChart extends StatelessWidget {
     this.lineColor = SportEnergyColors.lime,
     this.unitSuffix = '',
     this.emptyMessage = 'Aucune donnée disponible sur cette période.',
+    this.integerAxis = false,
   });
 
   @override
@@ -360,13 +381,21 @@ class BiAreaTrendChart extends StatelessWidget {
     final minVal = values.reduce((a, b) => a < b ? a : b);
     final maxVal = values.reduce((a, b) => a > b ? a : b);
     final padding = (maxVal - minVal).abs() < 0.01 ? 2.0 : (maxVal - minVal) * 0.18;
+    final rawMinY = minVal - padding;
+    final minY = minVal >= 0 && rawMinY < 0 ? 0.0 : rawMinY;
+    final maxY = maxVal + padding;
+    final axisInterval = _niceAxisInterval(
+      maxY - minY,
+      integerOnly: integerAxis,
+    );
+    final decimals = axisInterval < 1 ? 1 : 0;
 
     return LineChart(
       LineChartData(
         minX: 0,
         maxX: values.length == 1 ? 1.0 : (values.length - 1).toDouble(),
-        minY: minVal - padding,
-        maxY: maxVal + padding,
+        minY: minY,
+        maxY: maxY,
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
@@ -414,10 +443,17 @@ class BiAreaTrendChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 38,
-              getTitlesWidget: (val, _) => Text(
-                val.toStringAsFixed(0),
-                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
-              ),
+              interval: axisInterval,
+              getTitlesWidget: (val, _) {
+                final steps = val / axisInterval;
+                if ((steps - steps.round()).abs() > 0.001) {
+                  return const SizedBox.shrink();
+                }
+                return Text(
+                  val.toStringAsFixed(decimals),
+                  style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                );
+              },
             ),
           ),
           bottomTitles: AxisTitles(
@@ -524,10 +560,12 @@ class BiBarComparisonChart extends StatelessWidget {
         .map((e) => e.value)
         .reduce((a, b) => a > b ? a : b)
         .clamp(1.0, double.infinity);
+    final chartMaxY = maxY * 1.22;
+    final axisInterval = _niceAxisInterval(chartMaxY);
 
     return BarChart(
       BarChartData(
-        maxY: maxY * 1.22,
+        maxY: chartMaxY,
         alignment: BarChartAlignment.spaceAround,
         gridData: FlGridData(
           show: true,
@@ -571,10 +609,17 @@ class BiBarComparisonChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 32,
-              getTitlesWidget: (val, _) => Text(
-                val.toStringAsFixed(0),
-                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
-              ),
+              interval: axisInterval,
+              getTitlesWidget: (val, _) {
+                final steps = val / axisInterval;
+                if ((steps - steps.round()).abs() > 0.001) {
+                  return const SizedBox.shrink();
+                }
+                return Text(
+                  val.toStringAsFixed(0),
+                  style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+                );
+              },
             ),
           ),
           bottomTitles: AxisTitles(

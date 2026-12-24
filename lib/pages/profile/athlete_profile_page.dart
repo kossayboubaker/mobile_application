@@ -566,152 +566,157 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
             const SizedBox(height: 12),
             SportEnergyCard(
               padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.insights_outlined,
-                      color: SportEnergyColors.lime,
+              child: Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.insights_outlined,
+                        color: SportEnergyColors.lime,
+                      ),
+                      title: const Text('Dashboard Athlète 360°'),
+                      subtitle: const Text(
+                        'Niveau, objectifs, activité et graphiques',
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.athleteDashboard360,
+                      ),
                     ),
-                    title: const Text('Dashboard Athlète 360°'),
-                    subtitle: const Text(
-                      'Niveau, objectifs, activité et graphiques',
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.self_improvement_outlined,
+                        color: SportEnergyColors.lime,
+                      ),
+                      title: const Text('Profil Sportif Intelligent'),
+                      subtitle: const Text(
+                        'Niveau, disponibilité, équipement, blessures',
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.smartAthleteProfile,
+                      ),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.athleteDashboard360,
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.straighten_outlined,
+                        color: SportEnergyColors.emerald,
+                      ),
+                      title: const Text('Suivi des mesures corporelles'),
+                      subtitle: const Text(
+                        'Poids, tour de taille, masse grasse…',
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.addMeasurement,
+                      ),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.self_improvement_outlined,
-                      color: SportEnergyColors.lime,
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.flag_outlined,
+                        color: SportEnergyColors.violet,
+                      ),
+                      title: const Text('Mes Objectifs'),
+                      subtitle: const Text(
+                        'Objectifs réalistes et progression',
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.fitnessGoals),
                     ),
-                    title: const Text('Profil Sportif Intelligent'),
-                    subtitle: const Text(
-                      'Niveau, disponibilité, équipement, blessures',
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.fitness_center,
+                        color: SportEnergyColors.lime,
+                      ),
+                      title: const Text('Mes Entraînements'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.workouts),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.smartAthleteProfile,
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.bar_chart,
+                        color: SportEnergyColors.lime,
+                      ),
+                      title: const Text('Mes Statistiques'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.performanceStats,
+                      ),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.straighten_outlined,
-                      color: SportEnergyColors.emerald,
-                    ),
-                    title: const Text('Suivi des mesures corporelles'),
-                    subtitle: const Text('Poids, tour de taille, masse grasse…'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.addMeasurement,
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.flag_outlined,
-                      color: SportEnergyColors.violet,
-                    ),
-                    title: const Text('Mes Objectifs'),
-                    subtitle: const Text('Objectifs réalistes et progression'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.fitnessGoals,
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.fitness_center,
-                      color: SportEnergyColors.lime,
-                    ),
-                    title: const Text('Mes Entraînements'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.workouts),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.bar_chart,
-                      color: SportEnergyColors.lime,
-                    ),
-                    title: const Text('Mes Statistiques'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.performanceStats,
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.info_outline,
-                      color: SportEnergyColors.lime,
-                    ),
-                    title: const Text('À propos'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('À propos'),
-                          content: const Text(
-                            'Sport Energy v1.0.0\n\nApplication de gestion d\'entraînement',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('OK'),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.info_outline,
+                        color: SportEnergyColors.lime,
+                      ),
+                      title: const Text('À propos'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('À propos'),
+                            content: const Text(
+                              'Sport Energy v1.0.0\n\nApplication de gestion d\'entraînement',
                             ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.favorite_outline,
-                      color: SportEnergyColors.success,
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('OK'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                    title: const Text('Score de récupération'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.recoveryScore),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.rate_review_outlined,
-                      color: SportEnergyColors.info,
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.favorite_outline,
+                        color: SportEnergyColors.success,
+                      ),
+                      title: const Text('Score de récupération'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.recoveryScore),
                     ),
-                    title: const Text('Évaluer ma dernière séance'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.rpeFeedback),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.star_outline,
-                      color: SportEnergyColors.warning,
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.rate_review_outlined,
+                        color: SportEnergyColors.info,
+                      ),
+                      title: const Text('Évaluer ma dernière séance'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.rpeFeedback),
                     ),
-                    title: const Text('Sport Energy Premium'),
-                    subtitle: const Text('Passez au Premium'),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.subscription),
-                  ),
-                ],
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.star_outline,
+                        color: SportEnergyColors.warning,
+                      ),
+                      title: const Text('Sport Energy Premium'),
+                      subtitle: const Text('Passez au Premium'),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.subscription),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 22),
