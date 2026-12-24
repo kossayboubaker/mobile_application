@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../routes/app_routes.dart';
 import '../../services/database_helper.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../widgets/common/sport_energy_ui.dart';
@@ -209,6 +210,24 @@ class _BodyMetricsPageState extends State<BodyMetricsPage> {
                 context,
                 '/performance/statistiques',
               ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pushNamed(
+                context,
+                AppRoutes.addMeasurement,
+              ),
+              icon: const Icon(Icons.add_chart, size: 18),
+              label: const Text('Suivi des mesures corporelles'),
+            ),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: () => Navigator.pushNamed(
+                context,
+                AppRoutes.athleteDashboard360,
+              ),
+              icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+              label: const Text('Dashboard Athlète 360°'),
             ),
           ],
         ),

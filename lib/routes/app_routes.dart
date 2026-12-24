@@ -64,6 +64,12 @@ class AppRoutes {
   static const String activeSession = '/athlete/active_session';
   static const String workoutSummary = '/athlete/workout_summary';
 
+  // Phase 3 — Smart Athlete Profile
+  static const String smartAthleteProfile = '/athlete/smart-profile';
+  static const String addMeasurement = '/athlete/measurements/add';
+  static const String fitnessGoals = '/athlete/goals';
+  static const String athleteDashboard360 = '/athlete/dashboard-360';
+
   // AI Features - Athlete
   static const String caloriesCalculator = '/athlete/calories-calculator';
   static const String askMeGym = '/athlete/ask-me-gym';

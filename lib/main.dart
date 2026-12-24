@@ -82,6 +82,10 @@ import 'pages/ai/ask_me_gym_page.dart';
 // Athlete pages
 import 'pages/athlete/active_session_page.dart';
 import 'pages/athlete/workout_summary_page.dart';
+import 'pages/athlete/smart_athlete_profile_page.dart';
+import 'pages/athlete/add_measurement_page.dart';
+import 'pages/athlete/fitness_goals_page.dart';
+import 'pages/athlete/athlete_dashboard_360_page.dart';
 import 'pages/athlete/pain_report_page.dart';
 import 'pages/athlete/rpe_feedback_page.dart';
 import 'pages/athlete/recovery_score_page.dart';
@@ -270,6 +274,13 @@ class MyApp extends StatelessWidget {
           return ActiveSessionPage(workout: workout);
         },
         '/athlete/workout_summary': (context) => const WorkoutSummaryPage(),
+        // Phase 3 — Smart Athlete Profile
+        AppRoutes.smartAthleteProfile: (context) =>
+            const SmartAthleteProfilePage(),
+        AppRoutes.addMeasurement: (context) => const AddMeasurementPage(),
+        AppRoutes.fitnessGoals: (context) => const FitnessGoalsPage(),
+        AppRoutes.athleteDashboard360: (context) =>
+            const AthleteDashboard360Page(),
         // Ramadan Mode
         '/ramadan-mode': (context) => const RamadanModePage(),
         // Pain Report

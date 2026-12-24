@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../models/utilisateur.dart';
 import '../../services/workout_service.dart';
 import '../../services/database_helper.dart';
+import '../../services/athlete_profile_service.dart';
 import '../../widgets/imc_card.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/sport_energy_colors.dart';
@@ -171,6 +172,16 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
               weight: weight,
               imc: imc,
             );
+            if (AthleteProfileService.isAvailable) {
+              try {
+                await const AthleteProfileService().submitMeasurementBatch(
+                  values: {'weightKg': weight, 'heightCm': height},
+                  source: 'manual',
+                );
+              } catch (_) {
+                // Synchronisation serveur optionnelle : la copie locale reste la référence hors ligne.
+              }
+            }
           }
           // Refresh the provider (user fields), then reload the cached IMC
           // history future so the chart picks up the new measurement.
@@ -557,6 +568,66 @@ class _AthleteProfilePageState extends State<AthleteProfilePage> {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.insights_outlined,
+                      color: SportEnergyColors.lime,
+                    ),
+                    title: const Text('Dashboard Athlète 360°'),
+                    subtitle: const Text(
+                      'Niveau, objectifs, activité et graphiques',
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.athleteDashboard360,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.self_improvement_outlined,
+                      color: SportEnergyColors.lime,
+                    ),
+                    title: const Text('Profil Sportif Intelligent'),
+                    subtitle: const Text(
+                      'Niveau, disponibilité, équipement, blessures',
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.smartAthleteProfile,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.straighten_outlined,
+                      color: SportEnergyColors.emerald,
+                    ),
+                    title: const Text('Suivi des mesures corporelles'),
+                    subtitle: const Text('Poids, tour de taille, masse grasse…'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.addMeasurement,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.flag_outlined,
+                      color: SportEnergyColors.violet,
+                    ),
+                    title: const Text('Mes Objectifs'),
+                    subtitle: const Text('Objectifs réalistes et progression'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.fitnessGoals,
+                    ),
+                  ),
+                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(
                       Icons.fitness_center,

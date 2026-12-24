@@ -134,4 +134,80 @@ void main() {
     expect(find.text('Analyse Power BI'), findsOneWidget);
     expect(find.text('Tout'), findsOneWidget);
   });
+
+  testWidgets('Radar, jauge, calendrier et tableau de données rendent les données Phase 3', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SportEnergyTheme.darkTheme(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const BiChartCard(
+                  title: 'Radar capacités',
+                  child: BiRadarProfileChart(
+                    axes: [
+                      'Expérience',
+                      'Fréquence',
+                      'Régularité',
+                      'Volume',
+                      'Objectifs',
+                      'Capacités',
+                    ],
+                    values: [80, 60, 70, 55, 90, 75],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const BiChartCard(
+                  title: 'Régularité',
+                  child: BiRadialGauge(
+                    progress: 0.82,
+                    valueLabel: '82%',
+                    subLabel: 'Semaines actives',
+                    size: 130,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BiChartCard(
+                  title: 'Calendrier activité',
+                  child: BiCalendarHeatmap(
+                    eventDates: [
+                      DateTime.now().subtract(const Duration(days: 1)),
+                      DateTime.now().subtract(const Duration(days: 3)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const BiDataTableCard(
+                  title: 'Statistiques mensuelles',
+                  columns: ['Mois', 'Séances', 'Minutes'],
+                  rows: [
+                    ['2026-12', '6', '270'],
+                    ['2026-11', '4', '180'],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Radar capacités'), findsOneWidget);
+    expect(find.text('82%'), findsOneWidget);
+    expect(find.text('Calendrier activité'), findsOneWidget);
+    expect(find.text('Statistiques mensuelles'), findsOneWidget);
+    expect(find.text('2026-12'), findsOneWidget);
+    expect(find.text('270'), findsOneWidget);
+  });
 }

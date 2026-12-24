@@ -253,6 +253,13 @@ class MongoApiService {
   }) =>
       _send('PATCH', path, body: body, auth: auth);
 
+  static Future<Map<String, dynamic>> putJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool auth = true,
+  }) =>
+      _send('PUT', path, body: body, auth: auth);
+
   static Future<Map<String, dynamic>> deleteJson(
     String path, {
     bool auth = true,
