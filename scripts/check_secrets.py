@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Iterable
 
 PLACEHOLDER = re.compile(
-    r"(?i)^(?:your|votre|example|placeholder|replace|changeme|change-me|"
-    r"redacted|dummy|fake)(?:[_./:-].*)?$"
+    r"(?i)(?:^|[_./:=-])(?:your|votre|example|placeholder|replace|"
+    r"changeme|change|redacted|dummy|fake)(?:[_./:=-]|$)"
 )
 PATTERNS = (
     (re.compile(r"\bgsk_[A-Za-z0-9_-]{20,}\b"), "provider API key"),
@@ -38,7 +38,7 @@ def scan_text(text: str) -> list[tuple[int, str]]:
         for pattern, kind in PATTERNS:
             for match in pattern.finditer(line):
                 candidate = match.group(1) if pattern.groups else match.group(0)
-                if not PLACEHOLDER.fullmatch(candidate):
+                if not PLACEHOLDER.search(candidate):
                     findings.append((line_number, kind))
                     break
             else:

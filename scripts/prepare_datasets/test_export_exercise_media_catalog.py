@@ -133,7 +133,7 @@ class ExerciseMediaCatalogExportTests(unittest.TestCase):
         self.assertEqual(record["video"]["durationSeconds"], 12.5)
         self.assertEqual(
             record["image"]["licenseUrl"],
-            self.licenses[0]["url"],
+            self.licenses[1]["url"],
         )
         self.assertEqual(record["video"]["sourceUrl"], record["video"]["url"])
         self.assertNotIn("primary_muscles", record)
