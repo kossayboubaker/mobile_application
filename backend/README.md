@@ -50,6 +50,20 @@ attendu par les tests et alimente le catalogue (`exercises`, `foods`, `videos`,
 `feature_content`) depuis `data/processed/*`. Il valide la logique des API sans accès
 réseau ; les tests de parité Express/FastAPI restent ignorés (serveurs requis).
 
+## Consolidation des index MongoDB (P3)
+
+Les index des collections les plus sollicitées (auth, sessions, nutrition, hydratation,
+mesures, objectifs, CV, catalogue) sont déclarés dans `app/indexes.py`. La création est
+**additive et idempotente** : aucun document n'est supprimé ni modifié.
+
+```bash
+python scripts/ensure_indexes_cli.py --dry-run   # liste les index manquants (aucune écriture)
+python scripts/ensure_indexes_cli.py --apply     # crée les index manquants
+```
+
+Le CLI ne s'exécute **jamais** automatiquement au démarrage. Une erreur sur un index
+(par ex. clé dupliquée bloquant un index unique) est consignée sans interrompre le reste.
+Ne pas lancer `--apply` en production sans accord du propriétaire.
 
 ## Périmètre migré (Lot 4) — mêmes chemins, mêmes réponses que Express
 

@@ -1,69 +1,122 @@
-# AI Automation Report — Sport Energy
+# AI Automation — Rapport d'exécution (Sport Energy)
 
-Rapport de la dernière exécution autonome. Remplacé à chaque session ; l'historique détaillé
-reste dans `AI_AUTOMATION_LOG.md`.
+Rapport de la dernière session autonome, au format demandé.
 
 ---
 
-## Session 001 — 2026-12-26
+## Session 02 — 2026-12-26
 
-**Phase courante :** Phase 8 (Tests automatisés & corrections) — préparation de la Phase 9/10.
+### Phase courante
+Phase 3 (MongoDB Atlas & base) / Phase 9 (performance, sécurité, qualité).
+Vérification également passée sur la Phase 4 (auth client) et la Phase 5 (UI).
 
 ### Tâche réalisée
+**Consolidation des index MongoDB** des chemins de requêtes chauds (additif,
+idempotent, non destructif) : module `app/indexes.py`, CLI `ensure_indexes_cli.py`
+et tests. En préalable, trois items réputés ouverts ont été **vérifiés** et
+classés « déjà faits » : `create_program_page` (B2), stockage sécurisé du refresh
+token (B3), mitigation IDOR santé (R1).
 
-Rendre la suite de tests backend FastAPI exécutable **sans MongoDB Atlas** via un harness
-`mongomock` (mode opt-in `SPORT_ENERGY_TEST_MODE=mock`). Objectif : débloquer la validation
-automatisée malgré l'indisponibilité réseau d'Atlas, sans modifier le comportement par défaut
-ni l'architecture.
-
-### Fichiers créés / modifiés
-
-| Fichier | Nature |
+### Fichiers créés ou modifiés
+| Fichier | Type |
 | --- | --- |
-| `backend/tests/conftest.py` | Modifié — mode mock (client en mémoire, seed admin + catalogue). |
-| `backend/requirements-dev.txt` | Modifié — ajout `mongomock==4.1.2`. |
-| `backend/README.md` | Modifié — section « Mode hors-ligne ». |
-| `docs/AI_AUTOMATION_ROADMAP.md` | Créé. |
-| `docs/AI_AUTOMATION_LOG.md` | Créé. |
-| `docs/AI_AUTOMATION_REPORT.md` | Créé (ce fichier). |
-| `docs/AI_AUTOMATION_BACKLOG.md` | Créé. |
+| `backend/app/indexes.py` | créé |
+| `backend/scripts/ensure_indexes_cli.py` | créé |
+| `backend/tests/test_indexes.py` | créé |
+| `backend/README.md` | modifié (section index P3) |
+| `docs/AI_AUTOMATION_ROADMAP.md` | modifié |
+| `docs/AI_AUTOMATION_LOG.md` | modifié |
+| `docs/AI_AUTOMATION_BACKLOG.md` | modifié |
+| `docs/AI_AUTOMATION_REPORT.md` | modifié (ce fichier) |
 
 ### Tests exécutés et résultats réels
-
-| Commande | Résultat |
+| Commande | Résultat mesuré |
 | --- | --- |
-| `flutter analyze` | **No issues found!** |
-| `flutter test` | **191 passés** |
-| `python -m pytest -q` (Atlas, avant) | 40 échoués / 14 passés / 21 ignorés (échecs TLS Atlas) |
-| `$env:SPORT_ENERGY_TEST_MODE="mock"; python -m pytest -q` (après) | **54 passés / 21 ignorés / 0 échec** |
-| `python -m pytest -q tests/test_media_api.py tests/test_ai_interfaces.py` (sans mode mock) | 12 passés / 1 échec (inchangé : Atlas) |
-
-Les 21 tests ignorés sont exclusivement les tests de parité Express↔FastAPI
-(`test_cross_server_parity.py`, `test_health_parity.py`) qui nécessitent les deux serveurs lancés.
+| `python -m pytest tests/test_indexes.py -q` | **4 passed** |
+| `python -m pytest -q` (`SPORT_ENERGY_TEST_MODE=mock`, `backend/`) | **58 passed, 21 skipped, 0 failed** |
+| `python scripts/ensure_indexes_cli.py --dry-run` | `database_unreachable` propre (Atlas injoignable), aucun crash |
+| `flutter analyze` | **0 issue** |
+| `flutter test` | **193 passed** |
 
 ### Problèmes restants
-
-- Les tests de parité live restent `skip` (serveurs non démarrés) — comportement attendu.
-- Le mode mock valide la **logique** des API sur un jeu de données représentatif ; il ne
-  remplace pas une validation contre la base Atlas de production.
-- Aucun accès réseau à Atlas depuis cet environnement (bloqueur externe, cf. ci-dessous).
+- Les 21 tests `skipped` sont des tests de parité live Express/FastAPI (serveurs non lancés).
+- L'application réelle des index (`--apply`) n'a **pas** été exécutée : MongoDB Atlas
+  est injoignable depuis cet environnement (handshake TLS). Seul `--dry-run` a été lancé.
+- Résidu : `create_program_page`, `token_storage`, code CV/média restent non commités
+  dans l'arbre de travail (hors périmètre de ce commit).
 
 ### Dépendances externes / blocages
+- **MongoDB Atlas injoignable** depuis l'environnement (IP à autoriser ou CI hors-ligne).
+- **Serveurs Express/FastAPI non lancés** → parité live ignorée.
+- **OpenRouter** : crédits épuisés → aucun service IA réel activé.
 
-- **MongoDB Atlas injoignable** (TLS `TLSV1_ALERT_INTERNAL_ERROR`). Le mode mock contourne
-  ce blocage pour les tests ; la vérification « base réelle » reste à faire côté propriétaire
-  (autoriser l'IP ou lancer une CI avec accès).
-- **OpenRouter** : crédits épuisés (fonctionnalités IA en repli local).
+### Recommandation pour la prochaine tâche
+1. **Priorité owner** : appliquer les index en environnement autorisé
+   (`python scripts/ensure_indexes_cli.py --apply`) puis vérifier via `index_information`.
+2. Sinon, poursuivre une tâche vérifiable hors-ligne : **moteur de programme
+   adaptatif déterministe** (P7, testable) ou **états vides des graphiques** (R3, P5).
 
-### Prochaine tâche recommandée
+### Conformité aux règles de sécurité
+- Aucune donnée supprimée ; aucun index créé sur la production (dry-run uniquement ici).
+- Aucun secret exposé/committé ; aucune ressource de production modifiée.
+- Travail sur branche dédiée `feature/cloud-video-library`, pas de merge dans `main`.
+- Résultats de tests rapportés tels qu'exécutés (aucune affirmation non vérifiée).
 
-Compléter `lib/pages/coach/create_program_page.dart` (sélection d'exercices depuis la
-bibliothèque + planification hebdomadaire) **ou**, sur décision propriétaire, le retirer du
-routage au profit du flux déjà fonctionnel (`add_edit_workout_dialog.dart`). Alternative
-prioritaire côté sécurité : persistance sécurisée du jeton de rafraîchissement Flutter
-(`flutter_secure_storage`).
+---
 
-### État Git / livraison
+## Session 01 — 2026-12-26
 
-- Travail réalisé sur une branche dédiée (jamais `main`), commité avec les documents de
-  progression. Le reste des travaux non commités (CV/média) n'est pas inclus dans ce commit.
+### Phase courante
+Phase 5 (Flutter architecture & UI/UX) / Phase 7 (fonctionnalités fitness &
+logique métier) — consolidation. Démarrage du système de suivi autonome.
+
+### Tâche réalisée
+Compléter la page coach « Créer un programme »
+(`lib/pages/coach/create_program_page.dart`) :
+1. sélection multi-exercices depuis la bibliothèque (recherche + chips) ;
+2. planification hebdomadaire (association exercice → jour) ;
+3. correction d'un **bug latent** (`ProviderNotFoundException` au moment
+   d'enregistrer, car le provider était lu depuis un `context` situé au-dessus de
+   sa création).
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `docs/AI_AUTOMATION_ROADMAP.md` | créé |
+| `docs/AI_AUTOMATION_LOG.md` | créé |
+| `docs/AI_AUTOMATION_BACKLOG.md` | créé |
+| `docs/AI_AUTOMATION_REPORT.md` | créé (ce fichier) |
+| `lib/pages/coach/create_program_page.dart` | modifié |
+| `test/widgets/create_program_page_test.dart` | créé |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/widgets/create_program_page_test.dart` | **2 passed** |
+| `flutter test` (suite complète) | **193 passed** |
+| `python -m pytest tests -q` (backend, `backend/`) | **14 passed, 21 skipped, 40 failed** |
+
+### Problèmes restants
+- **BUG-001 (bloqué, externe)** : les tests d'intégration backend dépendant de
+  MongoDB Atlas échouent à la connexion (`SSL: TLSV1_ALERT_INTERNAL_ERROR`,
+  `ServerSelectionTimeoutError`). Cause probable : liste d'accès IP Atlas / réseau.
+  Non imputable au code ; aucune écriture base n'a été tentée.
+- Aucun test backend dépendant de la base n'a donc pu être validé cette session.
+
+### Dépendances externes / blocages
+- **MongoDB Atlas injoignable** depuis l'environnement d'exécution (voir BUG-001).
+  Tant que ce point n'est pas résolu, privilégier les tâches vérifiables
+  hors-ligne (Flutter, logique pure, modèles, UI).
+
+### Recommandation pour la prochaine tâche
+Traiter `IMP-003` (sécurisation CORS/`helmet` + vérification des rate-limits
+côté FastAPI, vérifiable sans base) **ou** poursuivre l'enrichissement des tests
+widgets/UI. Confirmer au préalable l'accès réseau à MongoDB Atlas pour débloquer
+la validation backend.
+
+### Conformité aux règles de sécurité
+- Aucune donnée supprimée ; aucune écriture sur MongoDB.
+- Aucun secret exposé/committé.
+- Travail sur branche dédiée, pas de merge dans `main`.
+- Résultats de tests rapportés tels quels (aucune affirmation non vérifiée).

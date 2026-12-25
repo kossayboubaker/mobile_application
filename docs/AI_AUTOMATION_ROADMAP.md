@@ -27,9 +27,9 @@
 | --- | --- | --- | --- |
 | P1 | Audit complet du projet | ✅ Terminé | `AUDIT_CURRENT_STATE.md`, `FEATURE_STATUS_MATRIX.md`, `MIGRATION_GAP_ANALYSIS.md`, `docs/audit/*`. |
 | P2 | Architecture backend & API | ✅ Largement fait | FastAPI en parité Express (modules 1–9). Proxy de secours optionnel. |
-| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; plan de migration SQLite→Mongo documenté, non exécuté ; index/validation à consolider. |
+| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; plan de migration SQLite→Mongo documenté, non exécuté ; validation de schéma à consolider. |
 | P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId`. Reste : stockage sécurisé du jeton côté client, vérif e-mail. |
-| P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` incomplet (2 TODO). |
+| P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02). Reste : accessibilité, états vides des graphiques. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
 | P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif absent. |
 | P8 | Tests automatisés & corrections | 🟡 En cours | 191 tests Flutter verts ; backend exécutable hors-ligne (mongomock) depuis cette session. |
@@ -39,10 +39,10 @@
 ## File de tâches (ordre de priorité)
 
 1. **P8 — Mode test hors-ligne backend** ✅ (fait : harness `mongomock`).
-2. **P7/P5 — Compléter `lib/pages/coach/create_program_page.dart`** (sélection exercices + planification) OU retirer du routage (décision propriétaire).
-3. **P4 — Persistance de session Flutter** (`flutter_secure_storage` pour le refresh token).
-4. **P3 — Consolidation base** : indexes + validation de schéma (hors production), script de migration SQLite→Mongo idempotent.
-5. **P9 — Quotas IA par utilisateur** + cache + feedback.
+2. **P7/P5 — Compléter `lib/pages/coach/create_program_page.dart`** ✅ (vérifié Session 02 : implémenté + test).
+3. **P4 — Persistance de session Flutter** (`flutter_secure_storage`) ✅ (vérifié Session 02 : déjà câblé).
+4. **P3 — Index MongoDB chemins chauds** ✅ (fait Session 02 : `app/indexes.py` + CLI). Reste : validation de schéma (hors production) et script de migration SQLite→Mongo idempotent.
+5. **P9 — Quotas IA par utilisateur** (en attente : aucun endpoint `/ai/*` migré depuis Express).
 6. **P7 — Moteur de programme adaptatif par règles** (déterministe, testable).
 7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).
 

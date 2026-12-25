@@ -17,20 +17,21 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | # | Exigence | Phase | Statut | Notes |
 | --- | --- | --- | --- | --- |
 | B1 | Mode de test backend hors-ligne (mongomock) | P8 | fait | Session 001. 54 passés / 0 échec. |
-| B2 | Compléter `create_program_page.dart` (2 TODO) ou le retirer du routage | P5/P7 | à décider (propriétaire) | Doublon avec `add_edit_workout_dialog.dart`. |
-| B3 | Persistance sécurisée du refresh token Flutter (`flutter_secure_storage`) | P4 | à faire | `token_storage.dart` existe ; à vérifier/câbler. |
-| B4 | Quotas IA par utilisateur + cache + feedback | P9 | à faire | Actuellement rate-limit par IP uniquement. |
-| B5 | Flutter : blocage/alerte seuils IMC pour < 18 ans | P7 | à faire | À valider côté produit. |
+| B2 | Compléter `create_program_page.dart` (2 TODO) | P5/P7 | fait | Implémenté (sélection exercices + planning). Vérifié Session 02 : aucun `TODO` restant, `test/widgets/create_program_page_test.dart` présent. |
+| B3 | Persistance sécurisée du refresh token Flutter (`flutter_secure_storage`) | P4 | fait | Vérifié Session 02 : `token_storage.dart` câblé via `MongoApiService`/`AuthService`, `flutter_secure_storage ^11.2.0`. |
+| B4 | Quotas IA par utilisateur + cache + feedback | P9 | à faire | Sans objet côté FastAPI pour l'instant (aucun endpoint IA migré ; `/ai/*` reste sur Express). |
+| B5 | Flutter : blocage/alerte seuils IMC pour < 18 ans | P7 | à faire | Backend neutralisé (IMC non interprété < 18 ans) ; à valider côté produit. |
 | B6 | Migration SQLite→Mongo idempotente (mesures, séances, eau) | P3 | à faire | Plan documenté (`MIGRATION_GAP_ANALYSIS.md`), non exécuté. |
 | B7 | Tests de parité live en CI (serveurs Express+FastAPI) | P8/P10 | bloqué | Nécessite services lancés + Atlas. |
 | B8 | Dictionnaire KPI (formule/source/limites) | P9/P10 | à faire | Audit BI. |
 | B9 | Moteur de programme adaptatif par règles (déterministe) | P7 | à faire | Absent du cahier des charges actuel. |
+| B10 | Consolidation des index MongoDB (chemins chauds) | P3/P9 | fait | Session 02 : `app/indexes.py` + `scripts/ensure_indexes_cli.py` (additif, idempotent, non destructif) + 4 tests. |
 
 ## 3. Bugs / risques connus
 
 | # | Description | Gravité | Statut |
 | --- | --- | --- | --- |
-| R1 | Propriété serveur sur écritures santé (IDOR) | haute | à vérifier | FastAPI applique `athlete_id`/`userId` ; à re-tester sur les routes restantes. |
+| R1 | Propriété serveur sur écritures santé (IDOR) | haute | vérifié (mitigé) | Session 02 : ownership `athlete_id`/`userId` appliqué dans tous les services athlète (`profile`, `measurements`, `goals`, `activity`, `cv/history`, `health_data`) + tests d'isolation existants (`test_athlete_*_api.py`, `test_cv_api.py`, `test_health_data_api.py`). |
 | R2 | Performance mot de passe oublié : aucun envoi e-mail (jeton non journalisé) | moyenne | à faire | Intégrer SMTP ou flow sécurisé. |
 | R3 | Rebond graphiques si données insuffisantes | faible | à faire | Ajouter état « pas assez de données ». |
 
@@ -44,3 +45,4 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 ## 5. Journal des changements de priorité
 
 - 2026-12-26 : priorisation de B1 (débloquer les tests) — réalisée.
+- 2026-12-26 (Session 02) : B2/B3/R1 vérifiés (déjà implémentés et couverts) ; B10 (index MongoDB) réalisé.

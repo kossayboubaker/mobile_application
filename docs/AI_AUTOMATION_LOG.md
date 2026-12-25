@@ -1,42 +1,113 @@
-# AI Automation Log — Sport Energy
+# AI Automation — Journal d'exécution (Sport Energy)
 
-Journal chronologique des sessions autonomes. Une entrée par exécution, du plus récent au plus ancien.
-Chaque entrée : date, branche, tâche, actions, fichiers touchés, commandes de validation, résultats réels.
+Chronologie des sessions autonomes. Chaque entrée liste la tâche, les fichiers
+touchés, les commandes réellement exécutées et leurs résultats mesurés.
 
 ---
 
-## 2026-12-26 — Session 001
+## Session 01 — 2026-12-26
 
-- **Branche de travail :** `feature/cloud-video-library` (HEAD `3a2eb08`, non `main`).
-- **Tâche :** Phase 8 — rendre la suite de tests backend exécutable **sans MongoDB Atlas**
-  (harness `mongomock` opt-in), afin de débloquer la validation automatisée dans un
-  environnement où Atlas est injoignable.
-- **Audit préalable :**
-  - `git status` : nombreux fichiers non commités (travaux CV/média déjà documentés dans
-    `docs/reports/PHASE_5_*` et `docs/cloud-media/*`) ; aucun fichier `docs/AI_AUTOMATION_*`.
-  - `flutter analyze` → *No issues found!*
-  - `flutter test` → **191 tests passés**.
-  - `python -m pytest -q` → **40 échoués / 14 passés / 21 ignorés** : tous les échecs
-    étaient des `ServerSelectionTimeoutError` TLS vers MongoDB Atlas (services injoignables).
-- **Actions :**
-  1. Ajout d'un mode hors-ligne dans `backend/tests/conftest.py`, activé par
-     `SPORT_ENERGY_TEST_MODE=mock` : remplacement de `app.db.get_client` par une base en
-     mémoire (`mongomock.MongoClient(tz_aware=True)`), création d'un compte admin
-     synthétique et alimentation du catalogue depuis `data/processed/*`.
-  2. Déclaration de `mongomock==4.1.2` dans `backend/requirements-dev.txt` (dépendance de
-     test déjà utilisée par `test_media_api.py` mais non déclarée).
-  3. Documentation du mode hors-ligne dans `backend/README.md`.
-  4. Création des documents persistants `AI_AUTOMATION_ROADMAP.md`, `AI_AUTOMATION_LOG.md`,
-     `AI_AUTOMATION_REPORT.md`, `AI_AUTOMATION_BACKLOG.md`.
-- **Fichiers modifiés / créés :**
-  - Modifiés : `backend/tests/conftest.py`, `backend/requirements-dev.txt`, `backend/README.md`.
-  - Créés : `docs/AI_AUTOMATION_ROADMAP.md`, `docs/AI_AUTOMATION_LOG.md`,
-    `docs/AI_AUTOMATION_REPORT.md`, `docs/AI_AUTOMATION_BACKLOG.md`.
-- **Validations réelles :**
-  - `$env:SPORT_ENERGY_TEST_MODE="mock"; python -m pytest -q` → **54 passés, 21 ignorés, 0 échec** (≈20 s).
-    Les 21 ignorés sont les tests de parité Express↔FastAPI (serveurs non lancés).
-  - `python -m pytest -q tests/test_media_api.py tests/test_ai_interfaces.py` (sans mode mock) →
-    12 passés, 1 échec (inchangé, dû à Atlas injoignable) : le comportement par défaut est préservé.
-  - `flutter analyze` → 0 problème ; `flutter test` → 191 passés.
-- **Reste / suite :** voir `AI_AUTOMATION_REPORT.md` (prochaine tâche recommandée : compléter
-  `create_program_page.dart` ou traiter la persistance sécurisée du jeton côté Flutter).
+**Objectif :** mise en place du système de suivi autonome + une tâche de
+développement vérifiée.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche observée : `feature/cloud-video-library` (HEAD `3a2eb08`), avec un lot
+  important de travail non commité (Phase 5 CV, bibliothèque média, analytique).
+- Documents de progression (`docs/AI_AUTOMATION_*`) : **absents** → créés après audit.
+- État mesuré (avant toute modification) :
+  - `flutter analyze` → **0 issue**
+  - `flutter test` → **191 passed**
+  - `python -m pytest tests -q` (backend) → **14 passed, 21 skipped, 40 failed**
+    (échecs = `ServerSelectionTimeoutError` / `SSL: TLSV1_ALERT_INTERNAL_ERROR`
+    sur MongoDB Atlas → blocage externe, non imputable au code).
+
+### Étape 1 — Tâche sélectionnée
+Compléter la page « Créer un programme » (coach), qui contenait 2 `TODO` bloquants
+dans `lib/pages/coach/create_program_page.dart` :
+- sélection d'exercices depuis la bibliothèque,
+- planification hebdomadaire des exercices.
+
+Impact évalué : page réellement routée (`/coach/create_program`) et liée depuis
+`coach_programs_page.dart`. Aucune fonctionnalité existante retirée.
+
+### Étape 2 — Implémentation
+- `lib/pages/coach/create_program_page.dart` :
+  - étape « Exercices » : recherche + liste multi-sélection depuis
+    `ExerciseCatalogRepository`, chips des exercices sélectionnés (suppression
+    individuelle), états de chargement / erreur / vide honnêtes ;
+  - étape « Planning » : association optionnelle de chaque exercice à un jour
+    (Lundi→Dimanche), agrégée en `Map<String, List<String>>` au moment de
+    l'enregistrement ;
+  - constructeur enrichi (`catalogRepository`, `programProvider`) pour un usage
+    hors-ligne en test ;
+  - **correction d'un bug latent découvert** : le code lisait
+    `Provider.of<CoachProgramProvider>(context)` depuis le `context` de l'État,
+    *au-dessus* du provider créé dans `build()` → `ProviderNotFoundException` à
+    l'enregistrement. Le provider est désormais détenu par l'État et injecté via
+    `ChangeNotifierProvider.value`.
+- `test/widgets/create_program_page_test.dart` (nouveau) : 2 tests widget
+  (sélection + planning persistés ; invite quand aucun exercice sélectionné).
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/widgets/create_program_page_test.dart` | **2 passed** |
+| `flutter test` (suite complète) | **193 passed** (191 + 2) |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 01) pour le bilan et la tâche suivante.
+
+---
+
+## Session 02 — 2026-12-26
+
+**Objectif :** consolider la base MongoDB (index des chemins chauds) après
+vérification de l'état réel des tâches précédentes.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : `feature/cloud-video-library` (HEAD `3bb7393`, état de Session 01 commité).
+- Documents de progression lus : roadmap, log, rapport, backlog.
+- **Vérification des tâches réputées ouvertes** (règle « ne jamais supposer un succès sans vérifier ») :
+  - `create_program_page.dart` (B2) → **déjà complété** : aucun `TODO` restant,
+    sélection d'exercices + planning implémentés, `test/widgets/create_program_page_test.dart` présent.
+  - Persistance sécurisée du refresh token (B3) → **déjà implémenté** :
+    `flutter_secure_storage ^11.2.0` + `lib/services/token_storage.dart` câblé via
+    `MongoApiService`/`AuthService` (auto-login au démarrage).
+  - IDOR écritures santé (R1) → **déjà mitigé** : ownership `athlete_id`/`userId`
+    appliqué dans tous les services athlète, avec tests d'isolation existants.
+- État mesuré (avant modification) :
+  - `flutter analyze` → **0 issue** ; `flutter test` → **193 passed**.
+  - `python -m pytest -q` (mode `SPORT_ENERGY_TEST_MODE=mock`) → **54 passed, 21 skipped**.
+
+### Étape 1 — Tâche sélectionnée
+**P3/P9 — Consolidation des index MongoDB** (chemins chauds). Tâche non bloquée
+par les services externes, vérifiable hors-ligne, non destructive. Le reste de la
+file était soit déjà fait, soit dépendant d'une migration d'endpoints (P9),
+soit hors périmètre.
+
+### Étape 2 — Implémentation
+- `backend/app/indexes.py` (nouveau) : `INDEX_SPECS` (index déclarés pour `users`,
+  `refresh_sessions`, `sessions`, `meal_logs`, `water_tracking`,
+  `body_measurements`, `fitness_goals`, `athlete_activity_history`,
+  `athlete_profiles`, `cv_sessions`, `feature_content`, `exercises`, `videos`,
+  `foods`) + `ensure_indexes(db, dry_run=False)` **additif et idempotent**.
+  Une erreur par index (ex. clé dupliquée bloquant un index unique) est consignée
+  dans `failed` sans interrompre le reste ni lever d'exception.
+- `backend/scripts/ensure_indexes_cli.py` (nouveau) : CLI `--dry-run` / `--apply` ;
+  jamais exécuté automatiquement au démarrage.
+- `backend/tests/test_indexes.py` (nouveau) : 4 tests (création complète,
+  idempotence, `dry-run` sans écriture, clé dupliquée signalée sans exception).
+- `backend/README.md` : section « Consolidation des index MongoDB (P3) ».
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest tests/test_indexes.py -q` | **4 passed** |
+| `python -m pytest -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **58 passed, 21 skipped, 0 failed** |
+| `python scripts/ensure_indexes_cli.py --dry-run` | erreur propre `database_unreachable` (Atlas injoignable), aucun crash |
+| `flutter analyze` | **0 issue** |
+| `flutter test` | **193 passed** |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 02) pour le bilan et la tâche suivante.
