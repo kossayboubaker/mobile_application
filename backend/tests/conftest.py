@@ -1,4 +1,8 @@
+import json
+import os
 import sys
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -11,9 +15,127 @@ TESTS_DIR = Path(__file__).resolve().parent
 if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 
+DATA_PROCESSED_DIR = BACKEND_DIR.parent / "data" / "processed"
+
 from app.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.ratelimit import reset_rate_limits  # noqa: E402
+
+# --- Mode test hors-ligne ---------------------------------------------------
+# Activé uniquement avec SPORT_ENERGY_TEST_MODE=mock. La couche d'accès aux
+# données est alors remplacée par une base en mémoire (mongomock) : aucun
+# accès réseau, aucune donnée de production. Utile quand MongoDB Atlas est
+# injoignable (pare-feu, IP non autorisée, CI hors-ligne).
+MOCK_DB = os.environ.get("SPORT_ENERGY_TEST_MODE", "").strip().lower() == "mock"
+
+if MOCK_DB:
+    import mongomock
+
+    import app.db as _app_db
+
+    _mock_client = mongomock.MongoClient(tz_aware=True)
+
+    _app_db.get_client = lambda: _mock_client  # type: ignore[assignment]
+    _app_db.close_client = lambda: None  # type: ignore[assignment]
+
+# Mot de passe du compte admin synthétique utilisé en mode mock si server/.env
+# ne fournit pas ADMIN_PASSWORD.
+DEFAULT_ADMIN_PASSWORD = "AdminTest12345"
+
+
+def _seed_admin(email: str, password: str) -> None:
+    """Crée le compte admin attendu par les tests admin (mode mock uniquement)."""
+    from app.db import get_db
+    from app.security import hash_password
+
+    clean_email = email.strip().lower()
+    db = get_db()
+    if db.users.find_one({"email": clean_email}):
+        return
+    db.users.insert_one(
+        {
+            "idUtilisateur": str(uuid.uuid4()),
+            "nom": "Admin",
+            "prenom": "Seed",
+            "email": clean_email,
+            "passwordHash": hash_password(password),
+            "role": "Administrator",
+            "createdAt": datetime.now(timezone.utc),
+            "isActive": True,
+            "preferences": {},
+        }
+    )
+
+
+def _load_json(path: Path):
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        return None
+
+
+def _seed_catalog() -> None:
+    """Alimente la base mock avec les jeux de données déjà présents dans le dépôt.
+
+    Reproduit le seed de production (server/src/seed.js) à partir des artefacts
+    `data/processed/*`. Permet aux tests catalogue de valider la logique de
+    filtrage/pagination de l'API sans dépendre de MongoDB Atlas.
+    """
+    from app.db import get_db
+
+    db = get_db()
+    if db.exercises.count_documents({}) == 0:
+        exercises = _load_json(DATA_PROCESSED_DIR / "exercise_catalog.json") or []
+        if exercises:
+            db.exercises.insert_many(exercises)
+
+    if db.foods.count_documents({}) == 0:
+        nutrition = _load_json(DATA_PROCESSED_DIR / "nutrition_catalog.json") or {}
+        foods = []
+        for item in nutrition.get("ciqual_2025", []):
+            foods.append({**item, "food_id": item.get("id"), "type": "ciqual"})
+        for dish in nutrition.get("curated_dishes", []):
+            foods.append({**dish, "food_id": dish.get("id"), "type": "curated_dish"})
+        if foods:
+            db.foods.insert_many(foods)
+
+    if db.videos.count_documents({}) == 0:
+        catalog = _load_json(DATA_PROCESSED_DIR / "video_catalog.json") or {}
+        items = catalog.get("items", [])
+        if items:
+            db.videos.insert_many(items)
+
+    if db.feature_content.count_documents({}) == 0:
+        db.feature_content.insert_many(
+            [
+                {
+                    "feature": "home",
+                    "content_key": "welcome",
+                    "locale": "fr",
+                    "target_role": "all",
+                    "sort_order": 0,
+                    "payload": {},
+                    "is_published": True,
+                },
+                {
+                    "feature": "home",
+                    "content_key": "tip",
+                    "locale": "fr",
+                    "target_role": "all",
+                    "sort_order": 1,
+                    "payload": {},
+                    "is_published": True,
+                },
+            ]
+        )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _mock_catalog_seed():
+    if MOCK_DB:
+        _seed_catalog()
+    yield
 
 
 @pytest.fixture()
@@ -31,6 +153,11 @@ def settings():
 
 @pytest.fixture(scope="session")
 def admin_credentials(settings):
+    if MOCK_DB:
+        email = settings.admin_email or "admin@sportenergy.tn"
+        password = settings.admin_password or DEFAULT_ADMIN_PASSWORD
+        _seed_admin(email, password)
+        return email, password
     if not settings.admin_password:
         pytest.skip("ADMIN_PASSWORD absent de server/.env")
     return settings.admin_email, settings.admin_password

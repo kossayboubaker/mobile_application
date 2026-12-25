@@ -34,6 +34,23 @@ python -m pytest backend/tests -q           # tests unitaires/intégration + par
 Les tests d'intégration écrivent dans MongoDB Atlas avec des comptes de test uniques puis
 nettoyent leurs documents (`cleanup_emails`).
 
+### Mode hors-ligne (sans MongoDB Atlas)
+
+Quand Atlas est injoignable (pare-feu, IP non autorisée, CI hors-ligne), la suite peut
+s'exécuter sur une base en mémoire via `mongomock` :
+
+```bash
+# Depuis backend/
+SPORT_ENERGY_TEST_MODE=mock python -m pytest -q       # bash
+$env:SPORT_ENERGY_TEST_MODE="mock"; python -m pytest -q   # PowerShell
+```
+
+Ce mode remplace la couche d'accès aux données par `mongomock`, crée le compte admin
+attendu par les tests et alimente le catalogue (`exercises`, `foods`, `videos`,
+`feature_content`) depuis `data/processed/*`. Il valide la logique des API sans accès
+réseau ; les tests de parité Express/FastAPI restent ignorés (serveurs requis).
+
+
 ## Périmètre migré (Lot 4) — mêmes chemins, mêmes réponses que Express
 
 | Module | Endpoints FastAPI | Notes |

@@ -1,0 +1,55 @@
+# AI Automation Roadmap — Sport Energy
+
+> Source de vérité de la progression. Toute reprise doit lire ce fichier + `AI_AUTOMATION_LOG.md`
+> + `AI_AUTOMATION_REPORT.md` + `AI_AUTOMATION_BACKLOG.md`, puis vérifier l'état réel du dépôt
+> (branche, `git status`, code, tests) avant de choisir une tâche.
+
+## Contexte projet (figé)
+
+- Mobile : Flutter / Dart (SDK `^3.9.2`), Provider, SQLite local, thème « Sport Energy ».
+- Backend : Python / FastAPI (`backend/app`), Pydantic, JWT HS256 + refresh opaque en `refresh_sessions`.
+- Base : MongoDB Atlas `sport_energy` (mêmes collections qu'Express pendant la transition).
+- Accès données : PyMongo (`backend/app/db.py`). Express (`server/`) reste actif sur `:3000`
+  comme API de secours jusqu'à validation propriétaire.
+- Architecture : Flutter → FastAPI REST (`/api/...`) → MongoDB Atlas.
+
+## Règles d'exécution
+
+1. Une seule tâche logique par session. Vérifier avant d'implémenter, tester après.
+2. Ne jamais écraser une fonctionnalité qui marche sans justification.
+3. Aucun secret en clair, aucun commit de secret, aucune donnée de production modifiée.
+4. Ne jamais fusionner directement dans `main`. Travailler sur branche dédiée + PR.
+5. Les preuves (« tel. », « test », « smoke ») doivent correspondre à des exécutions réelles.
+
+## État des phases
+
+| Phase | Intitulé | État | Commentaire |
+| --- | --- | --- | --- |
+| P1 | Audit complet du projet | ✅ Terminé | `AUDIT_CURRENT_STATE.md`, `FEATURE_STATUS_MATRIX.md`, `MIGRATION_GAP_ANALYSIS.md`, `docs/audit/*`. |
+| P2 | Architecture backend & API | ✅ Largement fait | FastAPI en parité Express (modules 1–9). Proxy de secours optionnel. |
+| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; plan de migration SQLite→Mongo documenté, non exécuté ; index/validation à consolider. |
+| P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId`. Reste : stockage sécurisé du jeton côté client, vérif e-mail. |
+| P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` incomplet (2 TODO). |
+| P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
+| P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif absent. |
+| P8 | Tests automatisés & corrections | 🟡 En cours | 191 tests Flutter verts ; backend exécutable hors-ligne (mongomock) depuis cette session. |
+| P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. Reste : quotas IA par utilisateur, dict. KPI, accessibilité. |
+| P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
+
+## File de tâches (ordre de priorité)
+
+1. **P8 — Mode test hors-ligne backend** ✅ (fait : harness `mongomock`).
+2. **P7/P5 — Compléter `lib/pages/coach/create_program_page.dart`** (sélection exercices + planification) OU retirer du routage (décision propriétaire).
+3. **P4 — Persistance de session Flutter** (`flutter_secure_storage` pour le refresh token).
+4. **P3 — Consolidation base** : indexes + validation de schéma (hors production), script de migration SQLite→Mongo idempotent.
+5. **P9 — Quotas IA par utilisateur** + cache + feedback.
+6. **P7 — Moteur de programme adaptatif par règles** (déterministe, testable).
+7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).
+
+## Blocages connus (environnement)
+
+- **MongoDB Atlas injoignable depuis la machine de dev actuelle** (échec handshake TLS
+  `TLSV1_ALERT_INTERNAL_ERROR` sur `ac-ju43bfd-shard-*.mongodb.net:27017`). → Les tests
+  d'intégration backend nécessitent soit une IP autorisée, soit le mode `SPORT_ENERGY_TEST_MODE=mock`.
+- **Serveurs Express/FastAPI non lancés** → tests de parité ignorés (`skip`).
+- **OpenRouter** : crédits épuisés → fonctionnalités IA en repli local déterministe.
