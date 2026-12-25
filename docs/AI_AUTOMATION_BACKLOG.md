@@ -24,7 +24,7 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | B6 | Migration SQLite→Mongo idempotente (mesures, séances, eau) | P3 | à faire | Plan documenté (`MIGRATION_GAP_ANALYSIS.md`), non exécuté. |
 | B7 | Tests de parité live en CI (serveurs Express+FastAPI) | P8/P10 | bloqué | Nécessite services lancés + Atlas. |
 | B8 | Dictionnaire KPI (formule/source/limites) | P9/P10 | à faire | Audit BI. |
-| B9 | Moteur de programme adaptatif par règles (déterministe) | P7 | fait | Session 04 : `backend/app/athlete/program_service.py` (génération déterministe + explication + validation humaine + versionning) + routeur `backend/app/routers/athlete_programs.py` + index `training_programs` + 4 tests. Reste : branchement UI Flutter. |
+| B9 | Moteur de programme adaptatif par règles (déterministe) | P7 | fait | Session 04 : `backend/app/athlete/program_service.py` (génération déterministe + explication + validation humaine + versionning) + routeur `backend/app/routers/athlete_programs.py` + index `training_programs` + 4 tests. Session 05 : **branchement UI Flutter** (`athlete_program_page.dart` 4 onglets, `athlete_program_service.dart`, `athlete_program.dart`, route + point d'entrée dashboard, 17 tests). |
 | B10 | Consolidation des index MongoDB (chemins chauds) | P3/P9 | fait | Session 02 : `app/indexes.py` + `scripts/ensure_indexes_cli.py` (additif, idempotent, non destructif) + 4 tests. |
 
 ## 3. Bugs / risques connus
@@ -49,3 +49,4 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 - 2026-12-26 (Session 02) : B2/B3/R1 vérifiés (déjà implémentés et couverts) ; B10 (index MongoDB) réalisé.
 - 2026-12-26 (Session 03) : stabilité de la suite Flutter — dé-flake du test média « resume positions » (R4) ; `flutter test` 193/193.
 - 2026-12-26 (Session 04) : B9 (moteur de programme adaptatif par règles) réalisé — backend déterministe, versionné, testé ; baseline backend 61 passés / 22 ignorés.
+- 2026-12-26 (Session 05) : B9 complété côté **Flutter** — écrans `/api/athlete/program/*` (aperçu non persisté, activation versionnée, historique, adaptation indicative `autoApplied=False`) ; `flutter test` 210/210. Priorité suivante confirmée : R3 (états vides graphiques) puis B4 (migration `/ai/*` → FastAPI).

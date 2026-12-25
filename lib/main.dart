@@ -87,6 +87,7 @@ import 'pages/athlete/smart_athlete_profile_page.dart';
 import 'pages/athlete/add_measurement_page.dart';
 import 'pages/athlete/fitness_goals_page.dart';
 import 'pages/athlete/athlete_dashboard_360_page.dart';
+import 'pages/athlete/athlete_program_page.dart';
 import 'pages/athlete/pain_report_page.dart';
 import 'pages/athlete/rpe_feedback_page.dart';
 import 'pages/athlete/recovery_score_page.dart';
@@ -284,6 +285,8 @@ class MyApp extends StatelessWidget {
         AppRoutes.fitnessGoals: (context) => const FitnessGoalsPage(),
         AppRoutes.athleteDashboard360: (context) =>
             const AthleteDashboard360Page(),
+        // Phase 3 (§2) — Moteur de programme adaptatif par règles
+        AppRoutes.athleteProgram: (context) => const AthleteProgramPage(),
         // Ramadan Mode
         '/ramadan-mode': (context) => const RamadanModePage(),
         // Pain Report

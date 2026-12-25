@@ -4,6 +4,86 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 05 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 7 (features & logique métier) / Phase 6 (intégration Flutter ↔ FastAPI) —
+branchement UI du moteur de programme adaptatif. Vérification transverse Phase 8
+(tests) et Phase 9 (qualité).
+
+### Tâche réalisée
+**Wiring Flutter du moteur de programme adaptatif** (item P7/B9). Les écrans
+consomment désormais les endpoints réels `/api/athlete/program/*` en respectant
+strictement les schémas FastAPI : aperçu **non persisté**, activation
+**versionnée** (anciennes versions conservées), historique et adaptation
+**indicative** (`autoApplied=False`). Aucune donnée inventée, aucune logique
+métier dupliquée (la génération/version/adaptation proviennent exclusivement du
+serveur).
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `lib/models/athlete_program.dart` | créé (modèles + parsing défensif) |
+| `lib/services/athlete_program_service.dart` | créé (client API + labels) |
+| `lib/pages/athlete/athlete_program_page.dart` | créé (4 onglets du parcours) |
+| `lib/routes/app_routes.dart` | modifié (`athleteProgram`) |
+| `lib/main.dart` | modifié (import + route) |
+| `lib/pages/athlete/athlete_dashboard_360_page.dart` | modifié (point d'entrée) |
+| `test/models/athlete_program_models_test.dart` | créé |
+| `test/services/athlete_program_service_test.dart` | créé |
+| `test/widgets/athlete_program_page_test.dart` | créé |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (3 fichiers ciblés) | **17 passed** |
+| `flutter test` (suite complète) | **210 passed, 0 failed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **61 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### Problèmes restants
+- Les tests Flutter HTTP d'erreur ne peuvent pas être automatisés sans refactor
+  de `MongoApiService` (client `http` interne non injectable). Les **réponses
+  invalides sont couvertes au niveau des modèles** (parsing défensif testé) ;
+  les erreurs HTTP sont gérées par `MongoApiException` et affichées via
+  `ErrorState` (vérifié manuellement, non testé automatiquement).
+- Les 22 tests backend `skipped` restent des tests de parité live Express/FastAPI.
+- Validation live des endpoints (Atlas) toujours impossible dans cet environnement.
+
+### Dépendances externes / blocages
+- **MongoDB Atlas injoignable** (handshake TLS) → validation d'intégration live hors mock impossible.
+- **Backblaze B2 / Pinterest / fournisseur IA** : accès non fournis → voir la liste des accès ci-dessous (aucun secret).
+- **OpenRouter** : crédits épuisés → IA générative en repli local déterministe.
+
+### Liste des accès nécessaires (aucun secret dans ce dépôt)
+À fournir par le propriétaire de manière sécurisée (gestionnaire de secrets /
+variables d'environnement serveur, jamais committés) :
+1. **MongoDB Atlas** : chaîne de connexion SRV d'un utilisateur *least-privilege*
+   (base `sport_energy`) + IP autorisée de l'environnement d'exécution.
+2. **Backblaze B2** : `keyID` + `applicationKey` d'une *application key* limitée
+   au bucket média (lecture/écriture), `bucketId`/`bucketName`, endpoint S3.
+3. **Pinterest** : `appId` / `appSecret` (OAuth) + jeton d'accès app, avec le mode
+   d'intégration autorisé confirmé (métadonnées/`v5` API uniquement).
+4. **Fournisseur IA** : clé API + `baseUrl` + modèle, avec quota/budget défini.
+
+### Recommandation pour la prochaine tâche
+Poursuivre, dans l'ordre du propriétaire (tâches non destructives) :
+1. **États vides / erreurs des graphiques** (R3, P5).
+2. **Migration du premier endpoint Express `/ai/*` vers FastAPI** (B4/P9) après audit des contrats.
+3. Quotas IA et gestion des erreurs de fournisseur ; finalisation Media Library Pinterest ;
+   vérification MongoDB/B2 ; préparation tests ADB sur téléphone Android.
+
+### Conformité aux règles de sécurité
+- Aucune donnée supprimée ; l'activation crée une version, ne supprime jamais les précédentes.
+- Aperçu non persisté (`persisted: false`) ; adaptation jamais appliquée (`autoApplied=False`).
+- Aucun secret exposé/committé (`check_secrets.py` vert).
+- Travail exclusif sur la branche **`version_cloud`**, aucun merge dans `main`.
+- Résultats de tests rapportés tels qu'exécutés (aucune affirmation non vérifiée).
+
+---
+
 ## Session 04 — 2026-12-26
 
 ### Phase courante

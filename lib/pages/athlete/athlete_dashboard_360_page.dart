@@ -280,6 +280,11 @@ class _AthleteDashboard360PageState extends State<AthleteDashboard360Page> {
         backgroundColor: SportEnergyColors.background,
         actions: [
           IconButton(
+            tooltip: 'Programme d\'entraînement',
+            onPressed: () => _open(AppRoutes.athleteProgram),
+            icon: const Icon(Icons.assignment_outlined),
+          ),
+          IconButton(
             tooltip: 'Exporter en CSV',
             onPressed: _loading || _exporting ? null : _exportCsv,
             icon: _exporting

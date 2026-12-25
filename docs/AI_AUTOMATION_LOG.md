@@ -227,3 +227,63 @@ Tâche vérifiable **hors-ligne** et **non destructive**.
 
 ### Étape 4 — Suite
 Voir `docs/AI_AUTOMATION_REPORT.md` (session 04) pour le bilan et la tâche suivante.
+
+---
+
+## Session 05 — 2026-12-26
+
+**Objectif :** brancher côté Flutter le **moteur de programme adaptatif** (item
+P7/B9) sur les endpoints `/api/athlete/program/*` livrés en Session 04.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : **`version_cloud`** (HEAD `3955ca1`). Aucun merge dans `main`.
+- Documents lus : roadmap, log, rapport, backlog.
+- **Vérification des contrats FastAPI réels** avant tout code Flutter :
+  `serialization.ok()` renvoie la charge **sans enveloppe** ; `/history` renvoie
+  `{items,total,limit,offset}` directement ; `/current` et `/{id}` renvoient
+  `{"program": …}` ; `/adaptation` renvoie `{"adaptation": …}`.
+
+### Étape 1 — Tâche sélectionnée
+**Wiring Flutter du moteur de programme adaptatif** (P7/B9). Objectif : parcours
+complet (aperçu → activation versionnée → historique → adaptation indicative),
+en respectant strictement les schémas FastAPI, `autoApplied=False`, et en
+distinguant aperçu / activation / adaptation.
+
+### Étape 2 — Implémentation
+- `lib/models/athlete_program.dart` (nouveau) : `AthleteProgram`, `ProgramDay`,
+  `ProgramExerciseEntry`, `ProgramBasedOn`, `ProgramVersionSummary`,
+  `ProgramHistory`, `ProgramAdaptation`. Parsing **défensif** (aucune exception
+  sur réponse invalide/partielle).
+- `lib/services/athlete_program_service.dart` (nouveau) : `AthleteProgramService`
+  (`isAvailable`, `generatePreview`, `activate`, `getCurrent`, `history`,
+  `getVersion`, `getAdaptation`) via `MongoApiService` (base `/api`) ;
+  `ProgramLabels` (matériel/difficulté). **Aucune logique métier dupliquée.**
+- `lib/pages/athlete/athlete_program_page.dart` (nouveau) : 4 onglets — Aperçu
+  (génération + activation), Programme actif, Historique (versions jamais
+  supprimées), Adaptation (indicative, `Non appliquée`). États chargement / vide /
+  erreur / non-connecté ; dialogue d'activation (label, note).
+- `lib/routes/app_routes.dart` : `AppRoutes.athleteProgram = '/athlete/program'`.
+- `lib/main.dart` : import + enregistrement de la route.
+- `lib/pages/athlete/athlete_dashboard_360_page.dart` : point d'entrée (action
+  AppBar « Programme d'entraînement »).
+- Tests : `test/models/athlete_program_models_test.dart`,
+  `test/services/athlete_program_service_test.dart`,
+  `test/widgets/athlete_program_page_test.dart` (17 tests).
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/models/athlete_program_models_test.dart test/services/athlete_program_service_test.dart test/widgets/athlete_program_page_test.dart` | **17 passed** |
+| `flutter test` (suite complète) | **210 passed, 0 failed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **61 passed, 22 skipped, 0 failed** (non-régression) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+- **Robustesse** : les tests de réponse invalide ont révélé des casts non sûrs
+  (`as num?` / `as List?`) dans les modèles → remplacés par des helpers
+  (`_asInt`/`_asDouble`/`_asNum`/`_asList`) ; une réponse malformée ne lève plus
+  d'exception.
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 05) pour le bilan, la liste des
+accès externes nécessaires (hors secrets) et la tâche suivante.

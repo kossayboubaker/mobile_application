@@ -71,6 +71,9 @@ class AppRoutes {
   static const String fitnessGoals = '/athlete/goals';
   static const String athleteDashboard360 = '/athlete/dashboard-360';
 
+  // Phase 3 (§2) — Moteur de programme adaptatif par règles
+  static const String athleteProgram = '/athlete/program';
+
   // AI Features - Athlete
   static const String caloriesCalculator = '/athlete/calories-calculator';
   static const String askMeGym = '/athlete/ask-me-gym';

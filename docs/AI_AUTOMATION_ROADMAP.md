@@ -31,8 +31,8 @@
 | P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId` ; stockage sécurisé du jeton client vérifié (`flutter_secure_storage` + `TokenStorage`). Reste : vérification d'e-mail. |
 | P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02). Reste : accessibilité, états vides des graphiques. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
-| P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`). Reste : branchement UI Flutter. |
-| P8 | Tests automatisés & corrections | 🟡 En cours | 193 tests Flutter verts (suite stabilisée — dé-flake test média, Session 03) ; backend hors-ligne (mongomock) : 61 passés, 22 ignorés (Session 04). |
+| P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`) ; **branchement UI Flutter fait** (Session 05 : `athlete_program_page` + service + modèles + tests). |
+| P8 | Tests automatisés & corrections | 🟡 En cours | **210 tests Flutter verts** (Session 05 ; suite stabilisée Session 03) ; backend hors-ligne (mongomock) : **61 passés, 22 ignorés** (Session 04). |
 | P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. Reste : quotas IA par utilisateur, dict. KPI, accessibilité. |
 | P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
 
@@ -43,9 +43,11 @@
 3. **P4 — Persistance de session Flutter** (`flutter_secure_storage`) ✅ (vérifié Session 02 : déjà câblé).
 4. **P3 — Index MongoDB chemins chauds** ✅ (fait Session 02 : `app/indexes.py` + CLI). Reste : validation de schéma (hors production) et script de migration SQLite→Mongo idempotent.
 5. **P9 — Quotas IA par utilisateur** (en attente : aucun endpoint `/ai/*` migré depuis Express).
-6. **P7 — Moteur de programme adaptatif par règles** ✅ (fait Session 04 : `program_service` déterministe + routeur `/api/athlete/program/*`, 4 tests). Reste : branchement UI Flutter.
+6. **P7 — Moteur de programme adaptatif par règles** ✅ (fait Session 04 : `program_service` déterministe + routeur `/api/athlete/program/*`, 4 tests). **Branchement UI Flutter fait** (Session 05 : page à 4 onglets + service + modèles + 17 tests).
 7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).
 8. **P8 — Stabilité de la suite de tests** ✅ (fait Session 03 : dé-flake du test média « resume positions »).
+9. **P5/R3 — États vides & erreurs des graphiques** (à faire ; prochaine tâche non destructive).
+10. **P9/B4 — Migration du premier endpoint `/ai/*` Express → FastAPI** puis quotas IA par utilisateur (à faire).
 
 ## Blocages connus (environnement)
 
