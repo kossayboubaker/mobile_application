@@ -1,27 +1,48 @@
 """Routeur IA/nutrition — migration additive depuis Express (`server/src/routes.js`).
 
-Premier endpoint migré : `POST /api/ai/calories` (calcul déterministe CIQUAL 2025).
+Endpoints migrés :
+- `POST /api/ai/calories` (calcul déterministe CIQUAL 2025) ;
+- `POST /api/ai/ask` (RAG catalogue + CIQUAL, fournisseur OpenRouter optionnel
+  avec repli déterministe).
+
 Contrat HTTP identique à Express : limitation de débit par IP (`ai_rate_limit`,
 30 req/min), aucune authentification requise, réponse `{...}` sans enveloppe et
-`{"error": ...}` en cas d'entrée invalide. Express reste actif en parallèle.
+`{"error": ...}` en cas d'entrée invalide. **Quota IA journalier** (P9) appliqué
+par utilisateur authentifié, avec repli par IP pour les appels anonymes.
+Express reste actif en parallèle.
 """
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
 from ..db import get_db
 from ..errors import ApiError
 from ..ratelimit import ai_rate_limit
+from ..security import get_optional_user
 from ..serialization import ok, read_json_body
+from ..services.ai_quota import enforce_ai_quota
+from ..services.ai_service import ask_gym
 from ..services.nutrition_service import calculate_calories
 
 router = APIRouter(tags=["ai"])
 
 
 @router.post("/ai/calories")
-async def ai_calories(request: Request):
+async def ai_calories(request: Request, user: dict | None = Depends(get_optional_user)):
     ai_rate_limit.check(request)
+    enforce_ai_quota(request, user)
     body = await read_json_body(request)
     result = calculate_calories(get_db(), body.get("dishes"))
+    if result.get("error"):
+        raise ApiError(result.get("status", 400), result["error"])
+    return ok(result)
+
+
+@router.post("/ai/ask")
+async def ai_ask(request: Request, user: dict | None = Depends(get_optional_user)):
+    ai_rate_limit.check(request)
+    enforce_ai_quota(request, user)
+    body = await read_json_body(request)
+    result = await ask_gym(get_db(), body.get("question"))
     if result.get("error"):
         raise ApiError(result.get("status", 400), result["error"])
     return ok(result)

@@ -27,9 +27,16 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 30
     openrouter_api_key: str = ""
     openrouter_model: str = "openai/gpt-4o-mini"
+    openrouter_vision_model: str = "openai/gpt-4o-mini"
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     express_fallback_url: str = ""
     admin_email: str = "admin@sportenergy.tn"
     admin_password: str = ""
+
+    # Quotas IA (P9) — plafond journalier (UTC) appliqué au fournisseur IA.
+    # Par utilisateur authentifié, avec repli par IP pour les appels anonymes.
+    ai_daily_quota_user: int = 300
+    ai_daily_quota_ip: int = 120
 
     # Cloud media library (Backblaze B2 via S3-compatible API).
     # Safe defaults: disabled, no credentials, no upload.

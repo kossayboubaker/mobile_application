@@ -102,6 +102,9 @@ INDEX_SPECS: dict[str, tuple[IndexSpec, ...]] = {
     "foods": (
         IndexSpec((("type", 1),), "food_type"),
     ),
+    "ai_usage": (
+        IndexSpec((("scope", 1), ("key", 1), ("day", 1)), "uniq_ai_usage_day", unique=True),
+    ),
 }
 
 

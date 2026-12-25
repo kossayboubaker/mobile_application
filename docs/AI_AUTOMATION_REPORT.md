@@ -4,6 +4,74 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 08 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 9 (performance, sécurité, qualité) / Phase 6 (intégration Flutter ↔ FastAPI) —
+quotas IA et robustesse de la couche fournisseur.
+
+### Tâche réalisée
+**Quotas IA journaliers par utilisateur + gestion normalisée des erreurs de
+fournisseur** (backlog B4/P9), avec migration additive de `POST /api/ai/ask` vers
+FastAPI. Le quota est comptabilisé en base (`ai_usage`, `$inc` atomique) par
+utilisateur authentifié (`ai_daily_quota_user`, défaut 300) avec **repli par IP**
+pour les appels anonymes (`ai_daily_quota_ip`, défaut 120) ; dépassement →
+`429` + `Retry-After: 3600`. La couche fournisseur (`ai_provider.call_openrouter`)
+normalise toute défaillance (clé absente, réseau, HTTP ≥ 400, réponse vide) en
+`AiProviderError` sans jamais exposer de secret ; `/api/ai/ask` **retombe alors sur
+une réponse locale déterministe** (sourcée catalogue exercices + CIQUAL) et signale
+`warning`. Aucune donnée inventée, aucune activation simulée.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/services/text_utils.py` | créé (utilitaires partagés tokenisation) |
+| `backend/app/services/nutrition_service.py` | modifié (réutilise `text_utils`) |
+| `backend/app/services/ai_quota.py` | créé (quotas journaliers) |
+| `backend/app/services/ai_provider.py` | créé (appel OpenRouter + erreurs) |
+| `backend/app/services/ai_service.py` | créé (`ask_gym` + garde-fou + repli) |
+| `backend/app/routers/ai.py` | modifié (`POST /ai/ask` + quotas) |
+| `backend/app/config.py` | modifié (modèle vision, base URL, quotas) |
+| `backend/app/indexes.py` | modifié (index unique `ai_usage`) |
+| `backend/tests/conftest.py` | modifié (reset `ai_usage` par test) |
+| `backend/tests/test_ai_quota_api.py` | créé (11 tests) |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_ai_quota_api.py backend/tests/test_ai_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **16 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **77 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (suite complète) | **211 passed, 0 failed** |
+
+Couverture des 11 nouveaux tests : quota par utilisateur authentifié (`429` après
+`ai_daily_quota_user`, scope `user`, `Retry-After`), quota par IP anonyme (scope
+`ip`), repli déterministe sans clé, garde-fou médical, entrée invalide (`400`),
+repli explicite `warning` quand le fournisseur échoue, et `call_openrouter`
+(clé absente / succès / HTTP 502 / erreur réseau / réponse vide) via mock `httpx`.
+
+### Blocages
+- Validation **live** Atlas / Backblaze B2 / Pinterest / OpenRouter toujours
+  impossible dans cet environnement (accès non fournis) — développement mené
+  hors-ligne (mock) sans blocage.
+- Les 22 tests backend `skipped` restent des tests de parité live Express/FastAPI.
+
+### Conformité
+- Aucune donnée inventée : repli = réponse locale sourcée, jamais de valeur
+  fabriquée ; `AiProviderError` ne contient aucun secret.
+- Aucune donnée supprimée ; aucun index appliqué en production ; aucun commit sur
+  `main` ; aucun force push ; `check_secrets.py` vert.
+- Résultats de tests rapportés tels qu'exécutés.
+
+### Tâche suivante recommandée
+Finalisation de la **Media Library Pinterest** (modes d'intégration autorisés,
+métadonnées uniquement), puis vérification **MongoDB / Backblaze B2** et
+préparation des **tests ADB sur téléphone Android**.
+
+---
+
 ## Session 07 — 2026-12-26 (Phase 13)
 
 ### Phase courante

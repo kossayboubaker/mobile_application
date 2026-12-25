@@ -386,4 +386,61 @@ Voir `docs/AI_AUTOMATION_REPORT.md` (session 07). Tâche suivante : quotas IA pa
 utilisateur + gestion des erreurs fournisseur (préalable : migration de
 `/ai/ask`).
 
+---
+
+## Session 08 — 2026-12-26
+
+**Objectif :** item 3 de la file — **P9 — quotas IA par utilisateur + gestion des
+erreurs de fournisseur**, avec migration additive de `POST /api/ai/ask`.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : **`version_cloud`** (HEAD `5e11b22`, migration `/ai/calories` déjà
+  committée/poussée). Aucun merge dans `main`, aucun force push.
+- Documents lus : roadmap, log, rapport, backlog.
+- Vérification de l'état réel : `git status` → code P9 (quotas + fournisseur)
+  présent mais **non committé** ; tests P9 **non exécutés**.
+- **Contrats FastAPI confirmés** avant tests : `serialization.ok()` sans
+  enveloppe ; `ApiError` → `{"error": …}` + en-têtes ; `get_optional_user`
+  renvoie l'utilisateur Mongo authentifié (`idUtilisateur`).
+
+### Étape 1 — Tâche sélectionnée
+**P9 — quotas IA journaliers + erreurs fournisseur** (backlog B4). Préalable
+nécessaire : porter `POST /ai/ask` côté FastAPI avec repli déterministe honnête.
+
+### Étape 2 — Implémentation (additive, non destructive)
+- `backend/app/services/text_utils.py` (nouveau) : `STOPWORDS`, `strip_accents`,
+  `tokenize` partagés entre nutrition et RAG.
+- `backend/app/services/nutrition_service.py` (refactoré) : réutilise
+  `text_utils` (comportement identique, 5 tests `/ai/calories` toujours verts).
+- `backend/app/config.py` : `openrouter_vision_model`, `openrouter_base_url`,
+  `ai_daily_quota_user=300`, `ai_daily_quota_ip=120`.
+- `backend/app/indexes.py` : index unique `ai_usage` (scope+key+day).
+- `backend/app/services/ai_quota.py` (nouveau) : `enforce_ai_quota(request, user)`
+  — compteur journalier UTC par utilisateur authentifié, repli par IP ; `429` +
+  `Retry-After: 3600` au dépassement ; `reset_ai_usage()` pour les tests.
+- `backend/app/services/ai_provider.py` (nouveau) : `call_openrouter` +
+  `AiProviderError` normalisé (clé absente, réseau, HTTP ≥ 400, réponse vide),
+  **sans jamais exposer de secret**.
+- `backend/app/services/ai_service.py` (nouveau) : `ask_gym` — RAG catalogue
+  exercices + CIQUAL, garde-fou médical, réponse **déterministe locale** sans clé
+  ou en repli explicite (`warning`) si le fournisseur échoue.
+- `backend/app/routers/ai.py` (étendu) : ajout `POST /ai/ask` + application de
+  `enforce_ai_quota` sur `/ai/calories` et `/ai/ask`.
+- `backend/tests/conftest.py` : réinitialisation `ai_usage` par test.
+- `backend/tests/test_ai_quota_api.py` (nouveau) : 11 tests.
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_ai_quota_api.py backend/tests/test_ai_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **16 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **77 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (suite complète) | **211 passed, 0 failed** (non-régression) |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 08). Tâche suivante de la file :
+finalisation de la Media Library Pinterest (modes d'intégration autorisés),
+puis vérification MongoDB/Backblaze B2 et préparation des tests ADB Android.
+
 

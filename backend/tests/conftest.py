@@ -36,6 +36,7 @@ if MOCK_DB:
 from app.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.ratelimit import reset_rate_limits  # noqa: E402
+from app.services.ai_quota import reset_ai_usage  # noqa: E402
 
 if MOCK_DB:
     import mongomock
@@ -150,9 +151,11 @@ def _mock_catalog_seed():
 @pytest.fixture()
 def client():
     reset_rate_limits()
+    reset_ai_usage()
     with TestClient(app) as test_client:
         yield test_client
     reset_rate_limits()
+    reset_ai_usage()
 
 
 @pytest.fixture(scope="session")
