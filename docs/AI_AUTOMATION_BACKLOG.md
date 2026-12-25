@@ -33,7 +33,7 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | --- | --- | --- | --- |
 | R1 | Propriété serveur sur écritures santé (IDOR) | haute | vérifié (mitigé) | Session 02 : ownership `athlete_id`/`userId` appliqué dans tous les services athlète (`profile`, `measurements`, `goals`, `activity`, `cv/history`, `health_data`) + tests d'isolation existants (`test_athlete_*_api.py`, `test_cv_api.py`, `test_health_data_api.py`). |
 | R2 | Performance mot de passe oublié : aucun envoi e-mail (jeton non journalisé) | moyenne | à faire | Intégrer SMTP ou flow sécurisé. |
-| R3 | Rebond graphiques si données insuffisantes | faible | à faire | Ajouter état « pas assez de données ». |
+| R3 | Rebond graphiques si données insuffisantes | faible | corrigé | Session 06 : audit de `lib/widgets/charts` — `BiRadarProfileChart` renvoyait un `SizedBox.shrink()` invisible quand les données étaient insuffisantes → remplacé par un état vide explicite (`emptyMessage` configurable, cohérent avec les autres graphiques). 4 tests `bi_charts_test.dart`. |
 | R4 | Test Flutter instable : `media_cache_service_test` (« persiste et recharge la position de reprise ») | faible | corrigé | Session 03 : persistance « fire-and-forget » (`unawaited`) contre délai fixe 80 ms → remplacé par une attente bornée déterministe (sondage `resume.json`). `flutter test` complet : 193/193. |
 
 ## 4. Améliorations non bloquantes

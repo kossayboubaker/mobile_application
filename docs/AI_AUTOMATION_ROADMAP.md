@@ -29,10 +29,10 @@
 | P2 | Architecture backend & API | ✅ Largement fait | FastAPI en parité Express (modules 1–9). Proxy de secours optionnel. |
 | P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; plan de migration SQLite→Mongo documenté, non exécuté ; validation de schéma à consolider. |
 | P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId` ; stockage sécurisé du jeton client vérifié (`flutter_secure_storage` + `TokenStorage`). Reste : vérification d'e-mail. |
-| P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02). Reste : accessibilité, états vides des graphiques. |
+| P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02) ; états vides des graphiques (R3) complétés Session 06. Reste : accessibilité. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
 | P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`) ; **branchement UI Flutter fait** (Session 05 : `athlete_program_page` + service + modèles + tests). |
-| P8 | Tests automatisés & corrections | 🟡 En cours | **210 tests Flutter verts** (Session 05 ; suite stabilisée Session 03) ; backend hors-ligne (mongomock) : **61 passés, 22 ignorés** (Session 04). |
+| P8 | Tests automatisés & corrections | 🟡 En cours | **211 tests Flutter verts** (Session 06 ; suite stabilisée Session 03) ; backend hors-ligne (mongomock) : **61 passés, 22 ignorés** (Session 04, revérifié Session 06). |
 | P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. Reste : quotas IA par utilisateur, dict. KPI, accessibilité. |
 | P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
 
@@ -46,7 +46,7 @@
 6. **P7 — Moteur de programme adaptatif par règles** ✅ (fait Session 04 : `program_service` déterministe + routeur `/api/athlete/program/*`, 4 tests). **Branchement UI Flutter fait** (Session 05 : page à 4 onglets + service + modèles + 17 tests).
 7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).
 8. **P8 — Stabilité de la suite de tests** ✅ (fait Session 03 : dé-flake du test média « resume positions »).
-9. **P5/R3 — États vides & erreurs des graphiques** (à faire ; prochaine tâche non destructive).
+9. **P5/R3 — États vides & erreurs des graphiques** ✅ (fait Session 06 : audit `lib/widgets/charts` + état vide explicite sur `BiRadarProfileChart`, 4 tests `bi_charts_test.dart`).
 10. **P9/B4 — Migration du premier endpoint `/ai/*` Express → FastAPI** puis quotas IA par utilisateur (à faire).
 
 ## Blocages connus (environnement)

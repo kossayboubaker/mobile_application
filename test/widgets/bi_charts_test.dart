@@ -210,4 +210,43 @@ void main() {
     expect(find.text('2026-12'), findsOneWidget);
     expect(find.text('270'), findsOneWidget);
   });
+
+  testWidgets('BiRadarProfileChart affiche un état vide explicite quand les données sont insuffisantes', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SportEnergyTheme.darkTheme(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              BiChartCard(
+                title: 'Radar axes insuffisants',
+                child: BiRadarProfileChart(
+                  axes: ['Expérience', 'Fréquence'],
+                  values: [80, 60],
+                ),
+              ),
+              BiChartCard(
+                title: 'Radar longueurs incohérentes',
+                child: BiRadarProfileChart(
+                  axes: ['A', 'B', 'C'],
+                  values: [1, 2],
+                  emptyMessage: 'Radar indisponible.',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('Pas assez de données pour afficher le profil.'),
+      findsOneWidget,
+    );
+    expect(find.text('Radar indisponible.'), findsOneWidget);
+  });
 }

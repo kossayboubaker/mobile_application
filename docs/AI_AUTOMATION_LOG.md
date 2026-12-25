@@ -287,3 +287,50 @@ distinguant aperçu / activation / adaptation.
 ### Étape 4 — Suite
 Voir `docs/AI_AUTOMATION_REPORT.md` (session 05) pour le bilan, la liste des
 accès externes nécessaires (hors secrets) et la tâche suivante.
+
+---
+
+## Session 06 — 2026-12-26
+
+**Objectif :** item suivant de la file — **P5/R3 — états vides & erreurs des
+graphiques** (première tâche non destructive après le wiring Flutter).
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : **`version_cloud`** (HEAD `6b3662f`, wiring Flutter Session 05 déjà
+  committé/poussé). Aucun merge dans `main`, aucun force push.
+- Audit de `lib/widgets/charts/` (`sport_bi_charts.dart`,
+  `sport_analytics_charts.dart`) : la quasi-totalité des composants gèrent déjà
+  un état vide explicite (`BiAreaTrendChart`, `BiBarComparisonChart`,
+  `BiDonutBreakdownChart`, `BiCalendarHeatmap`, `BiStackedBarChart`,
+  `BiScatterPlotChart`, `BiDataTableCard`, `BiGroupedBarChart`, `BiFunnelChart`,
+  `BiWaterfallChart`).
+- **Seul manque identifié** : `BiRadarProfileChart` renvoyait un
+  `SizedBox.shrink()` **invisible** quand `axes.length < 3` ou que les longueurs
+  `axes`/`values` divergeaient → l'utilisateur voyait un blanc sans explication.
+
+### Étape 1 — Tâche sélectionnée
+**P5/R3 — État vide explicite pour `BiRadarProfileChart`** (backlog R3). Tâche
+non destructive, vérifiable hors-ligne, sans impact fonctionnel.
+
+### Étape 2 — Implémentation
+- `lib/widgets/charts/sport_bi_charts.dart` : `BiRadarProfileChart` expose
+  désormais un paramètre `emptyMessage` (défaut
+  « Pas assez de données pour afficher le profil. ») et affiche un état vide
+  centré (`SportEnergyTextStyles.bodyMuted`) au lieu du `SizedBox.shrink()`,
+  cohérent avec les autres graphiques.
+- `test/widgets/bi_charts_test.dart` : nouveau test widget couvrant l'axes
+  insuffisant (`axes.length < 3`) et le message personnalisé (`emptyMessage`).
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/widgets/bi_charts_test.dart` | **4 passed** |
+| `flutter test` (suite complète) | **211 passed, 0 failed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **61 passed, 22 skipped, 0 failed** (non-régression) |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 06). Tâche suivante de la file :
+P9/B4 — audit des contrats/dépendances des endpoints Express `/ai/*` puis
+migration du premier vers FastAPI.
+

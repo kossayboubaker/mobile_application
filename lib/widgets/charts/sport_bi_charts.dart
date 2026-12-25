@@ -952,18 +952,29 @@ class BiRadarProfileChart extends StatelessWidget {
   final List<String> axes;
   final List<double> values;
   final Color color;
+  final String emptyMessage;
 
   const BiRadarProfileChart({
     super.key,
     required this.axes,
     required this.values,
     this.color = SportEnergyColors.lime,
+    this.emptyMessage = 'Pas assez de données pour afficher le profil.',
   });
 
   @override
   Widget build(BuildContext context) {
     if (axes.length < 3 || values.length != axes.length) {
-      return const SizedBox.shrink();
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+          child: Text(
+            emptyMessage,
+            style: SportEnergyTextStyles.bodyMuted,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
     }
 
     return SizedBox(

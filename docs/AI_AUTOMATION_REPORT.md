@@ -4,6 +4,46 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 06 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 5 (UI/UX Flutter) — qualité d'affichage des graphiques (item R3 du backlog).
+
+### Tâche réalisée
+**États vides des graphiques (R3/P5).** Audit complet de `lib/widgets/charts/`
+puis correction du seul composant qui masquait encore l'absence de données :
+`BiRadarProfileChart` renvoyait un `SizedBox.shrink()` invisible quand les axes
+étaient insuffisants ou incohérents. Il affiche désormais un état vide explicite
+et configurable, cohérent avec les autres graphiques Power BI.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `lib/widgets/charts/sport_bi_charts.dart` | modifié (`BiRadarProfileChart` : `emptyMessage` + état vide) |
+| `test/widgets/bi_charts_test.dart` | modifié (1 test widget ajouté) |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/widgets/bi_charts_test.dart` | **4 passed** |
+| `flutter test` (suite complète) | **211 passed, 0 failed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **61 passed, 22 skipped, 0 failed** |
+
+### Blocages
+Aucun blocage pour cette tâche (100 % hors-ligne, non destructive).
+
+### Conformité
+- Aucun secret exposé, aucun push sur `main`, aucun force push.
+- Correctif minimal : aucun autre comportement modifié.
+
+### Tâche suivante recommandée
+P9/B4 — audit des contrats et dépendances des endpoints Express `/ai/*`, puis
+migration du premier endpoint vers FastAPI (prérequis aux quotas IA).
+
+---
+
 ## Session 05 — 2026-12-26 (Phase 13)
 
 ### Phase courante
