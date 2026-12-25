@@ -57,13 +57,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continuer sans caméra'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continuer sans caméra'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byTooltip('Ajouter une répétition'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Ajouter une répétition'));
     await tester.pump();
     expect(find.text('1'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Annuler sans sauvegarder'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Annuler sans sauvegarder'));
     await tester.pumpAndSettle();
     expect(find.text('Continuer sans caméra'), findsOneWidget);

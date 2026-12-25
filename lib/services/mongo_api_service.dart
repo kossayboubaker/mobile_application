@@ -266,5 +266,49 @@ class MongoApiService {
   }) =>
       _send('DELETE', path, auth: auth);
 
+  /// Télécharge une ressource binaire authentifiée (ex. export CSV analytique).
+  static Future<List<int>> getBytes(
+    String path, {
+    Map<String, String>? query,
+    bool auth = true,
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    final client = http.Client();
+    try {
+      Future<http.Response> attempt() {
+        final request = http.Request('GET', uri(path, query))
+          ..headers.addAll(_headers(json: false, auth: auth));
+        return client.send(request).timeout(timeout).then(http.Response.fromStream);
+      }
+
+      var response = await attempt().timeout(timeout);
+      if (response.statusCode == 401 && auth) {
+        final refreshed = await tryRefreshSession();
+        if (refreshed) response = await attempt().timeout(timeout);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        String message = 'Erreur serveur (${response.statusCode}).';
+        try {
+          final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+          if (decoded is Map && decoded['error'] is String) {
+            message = decoded['error'] as String;
+          }
+        } catch (_) {}
+        throw MongoApiException(message, statusCode: response.statusCode);
+      }
+      return response.bodyBytes;
+    } on MongoApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const MongoApiException(
+        'Le serveur Sport Energy ne répond pas. Réessaie plus tard.',
+      );
+    } on Exception catch (error) {
+      throw MongoApiException('Serveur Sport Energy inaccessible: $error');
+    } finally {
+      client.close();
+    }
+  }
+
   static Future<Map<String, dynamic>> health() => getJson('/health');
 }

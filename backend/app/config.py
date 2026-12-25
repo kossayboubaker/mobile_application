@@ -31,6 +31,30 @@ class Settings(BaseSettings):
     admin_email: str = "admin@sportenergy.tn"
     admin_password: str = ""
 
+    # Cloud media library (Backblaze B2 via S3-compatible API).
+    # Safe defaults: disabled, no credentials, no upload.
+    media_storage_enabled: bool = False
+    media_upload_enabled: bool = False
+    media_storage_provider: str = "b2"
+    media_s3_endpoint_url: str = ""
+    media_s3_region: str = ""
+    media_s3_bucket: str = "sport-energy-media"
+    media_s3_read_key_id: str = ""
+    media_s3_read_application_key: str = ""
+    media_s3_write_key_id: str = ""
+    media_s3_write_application_key: str = ""
+    media_s3_connect_timeout_seconds: float = 5.0
+    media_s3_read_timeout_seconds: float = 30.0
+    media_s3_max_attempts: int = 3
+    media_stream_signing_secret: str = ""
+    media_playback_url_ttl_seconds: int = 300
+    media_playback_url_max_ttl_seconds: int = 600
+    media_upload_max_bytes: int = 104857600
+    media_monthly_storage_budget_gb: float = 8.0
+    media_monthly_egress_budget_gb: float = 10.0
+    media_event_notifications_enabled: bool = False
+    media_public_base_url: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

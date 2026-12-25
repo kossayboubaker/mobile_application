@@ -9,17 +9,21 @@ logger = logging.getLogger("sport_energy.api")
 
 
 class ApiError(Exception):
-    def __init__(self, status_code: int, message: str, headers: dict | None = None):
+    def __init__(self, status_code: int, message: str, headers: dict | None = None, code: str | None = None):
         super().__init__(message)
         self.status_code = status_code
         self.message = message
         self.headers = headers or {}
+        self.code = code
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def handle_api_error(_request: Request, exc: ApiError):
-        return JSONResponse(status_code=exc.status_code, content={"error": exc.message}, headers=exc.headers)
+        content = {"error": exc.message}
+        if exc.code:
+            content["code"] = exc.code
+        return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_error(_request: Request, exc: StarletteHTTPException):

@@ -111,3 +111,50 @@ soit hors périmètre.
 
 ### Étape 4 — Suite
 Voir `docs/AI_AUTOMATION_REPORT.md` (session 02) pour le bilan et la tâche suivante.
+
+---
+
+## Session 03 — 2026-12-26
+
+**Objectif :** stabiliser la suite de tests Flutter après détection d'un échec
+réel à l'exécution complète.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : `feature/cloud-video-library`, avec un lot de travail non commité
+  (Phase 5 CV, médias, analytique, index P3).
+- Documents de progression lus : roadmap, log, rapport, backlog.
+- **Vérifications d'état (règle « ne jamais supposer »)** :
+  - `flutter analyze` → **0 issue**.
+  - `python -m pytest -q` (`SPORT_ENERGY_TEST_MODE=mock`) → **58 passed, 21 skipped**.
+  - `flutter test` (suite complète) → **192 passed, 1 failed** :
+    `test/services/media_cache_service_test.dart` → « persiste et recharge la
+    position de reprise ».
+- Le même test **passe en isolation** (`flutter test test/services/media_cache_service_test.dart`
+  → 21 passed) → caractère **instable/ordre-dépendant** confirmé, et non une
+  régression fonctionnelle.
+
+### Étape 1 — Tâche sélectionnée
+**P8 — Corriger le test Flutter instable** `media_cache_service_test.dart`
+(position de reprise). Tâche vérifiable hors-ligne, non destructive, sans
+impact fonctionnel (fichier de test uniquement).
+
+### Étape 2 — Analyse & implémentation
+- Cause racine : `MediaCacheService.saveResumePosition` persiste de façon
+  « fire-and-forget » (`unawaited(_persistResumePositions())`) ; le test
+  attendait un délai fixe de 80 ms avant de recharger, insuffisant lorsque la
+  suite complète sature le CPU (isolats de tests exécutés en parallèle).
+- Correctif (`test/services/media_cache_service_test.dart`) : remplacement du
+  délai fixe par une **attente bornée déterministe** (sondage de `resume.json`
+  jusqu'à 5 s) avant l'assertion de relecture. Aucune modification de code de
+  production.
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/services/media_cache_service_test.dart` | **21 passed** |
+| `flutter test` (suite complète) | **193 passed, 0 failed** |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 03) pour le bilan et la tâche
+suivante recommandée.

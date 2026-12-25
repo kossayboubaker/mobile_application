@@ -5,7 +5,9 @@ from .config import get_settings
 from .errors import register_exception_handlers
 from .routers import (
     admin,
+    athlete_analytics,
     athlete_classification,
+    athlete_cv,
     athlete_goals,
     athlete_measurements,
     athlete_profile,
@@ -13,6 +15,7 @@ from .routers import (
     catalog,
     health,
     health_data,
+    media,
     proxy,
     users,
 )
@@ -42,11 +45,18 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix="/api")
     app.include_router(health_data.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
+    # Bibliothèque vidéo cloud (additif, FastAPI-only).
+    app.include_router(media.router, prefix="/api")
+    app.include_router(media.admin_router, prefix="/api")
     # Phase 3 — modules athlète (additifs, FastAPI-only).
     app.include_router(athlete_profile.router, prefix="/api")
     app.include_router(athlete_measurements.router, prefix="/api")
     app.include_router(athlete_goals.router, prefix="/api")
     app.include_router(athlete_classification.router, prefix="/api")
+    # Étape 4 — moteur analytique avancé (additif, FastAPI-only).
+    app.include_router(athlete_analytics.router, prefix="/api")
+    # Phase 5 — Computer Vision & 3D Fitness (additif, FastAPI-only).
+    app.include_router(athlete_cv.router, prefix="/api")
     # Alias de santé du socle initial.
     app.include_router(health.router, prefix="/api/v1")
     # Route attrape-tout (proxy Express optionnel via EXPRESS_FALLBACK_URL, sinon 404).

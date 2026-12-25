@@ -60,6 +60,21 @@ session_rate_limit = RateLimiter(
     limit=60,
     message="Trop de requêtes de session. Réessaye dans une minute.",
 )
+media_playback_rate_limit = RateLimiter(
+    window_seconds=60,
+    limit=120,
+    message="Trop de requêtes de lecture média. Réessaye dans une minute.",
+)
+media_stream_rate_limit = RateLimiter(
+    window_seconds=60,
+    limit=600,
+    message="Trop de requêtes de streaming média. Réessaye dans une minute.",
+)
+media_admin_rate_limit = RateLimiter(
+    window_seconds=60,
+    limit=120,
+    message="Trop de requêtes d'administration média. Réessaye dans une minute.",
+)
 
 ALL_LIMITERS = (
     ai_rate_limit,
@@ -68,6 +83,9 @@ ALL_LIMITERS = (
     password_reset_rate_limit,
     directory_rate_limit,
     session_rate_limit,
+    media_playback_rate_limit,
+    media_stream_rate_limit,
+    media_admin_rate_limit,
 )
 
 

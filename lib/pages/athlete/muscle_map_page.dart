@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../models/exercise.dart';
+import '../../services/cv_anatomy_data.dart';
 import '../../services/exercise_data.dart';
+import '../../services/pose_analysis.dart';
 import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../theme/sport_energy_tokens.dart';
 import '../../widgets/common/sport_anatomy_3d_canvas.dart';
 import '../../widgets/common/sport_energy_ui.dart';
-import '../../widgets/common/sport_threejs_viewer.dart';
+import '../../widgets/common/sport_glb_anatomy_viewer.dart';
 import '../workout/exercice_detail_page.dart';
 
 /// Page interactive d'anatomie musculaire 3D cinématique (Three.js WebGL + Natifs 60 FPS).
@@ -20,7 +22,9 @@ class MuscleMapPage extends StatefulWidget {
 
 class _MuscleMapPageState extends State<MuscleMapPage> {
   String? _selectedMuscle;
-  bool _useThreeJs = WebViewPlatform.instance != null;
+  String? _selectedCvExerciseId;
+  bool _useGlb = WebViewPlatform.instance != null;
+  bool _glbUnavailable = false;
   final GlobalKey<SportAnatomy3DCanvasState> _canvasKey = GlobalKey();
   late final List<Exercise> _catalogExercises;
 
@@ -95,6 +99,27 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
     }).toList();
   }
 
+  Color _roleColorFor(String role) {
+    switch (role) {
+      case 'primary':
+        return const Color(0xFFB7FF35);
+      case 'secondary':
+        return const Color(0xFF38BDF8);
+      case 'stabilizer':
+        return const Color(0xFFA78BFA);
+      default:
+        return SportEnergyColors.outline;
+    }
+  }
+
+  Color _muscleColor(String legacyName) {
+    final roles = CvAnatomyData.rolesFor(_selectedCvExerciseId);
+    if (roles.isEmpty) return SportEnergyColors.emerald;
+    final role = roles[CvAnatomyData.groupIdForLegacyName(legacyName)];
+    if (role == null) return SportEnergyColors.textSecondary;
+    return _roleColorFor(role);
+  }
+
   @override
   Widget build(BuildContext context) {
     final info =
@@ -135,30 +160,48 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
               Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('Three.js WebGL 3D'),
-                    selected: _useThreeJs,
+                    label: const Text('Modèle 3D (GLB)'),
+                    selected: _useGlb,
                     showCheckmark: false,
-                    onSelected: (_) => setState(() => _useThreeJs = true),
+                    onSelected: (_) => setState(() => _useGlb = true),
                   ),
                   const SizedBox(width: 8),
                   ChoiceChip(
-                    label: const Text('Natifs 3D (60 FPS)'),
-                    selected: !_useThreeJs,
+                    label: const Text('Aperçu 2.5D (secours)'),
+                    selected: !_useGlb,
                     showCheckmark: false,
-                    onSelected: (_) => setState(() => _useThreeJs = false),
+                    onSelected: (_) => setState(() {
+                      _useGlb = false;
+                      _glbUnavailable = false;
+                    }),
                   ),
                 ],
               ),
               const SizedBox(height: SportEnergySpacing.sm),
-            ],
-            if (_useThreeJs)
-              SportThreeJsViewer(
-                selectedMuscle: _selectedMuscle,
+            ] else
+              const Padding(
+                padding: EdgeInsets.only(bottom: SportEnergySpacing.sm),
+                child: Text(
+                  'Aperçu 2.5D : le modèle 3D GLB interactif nécessite WebView/WebGL.',
+                  style: SportEnergyTextStyles.caption,
+                ),
+              ),
+            if (_useGlb)
+              SportGlbAnatomyViewer(
+                selectedGroup: _selectedMuscle == null
+                    ? null
+                    : CvAnatomyData.groupIdForLegacyName(_selectedMuscle!),
+                exerciseId: _selectedCvExerciseId,
+                roles: CvAnatomyData.rolesFor(_selectedCvExerciseId),
                 height: 365,
-                onMuscleSelected: (muscle) {
+                onGroupSelected: (groupId) {
+                  final legacy = CvAnatomyData.legacyNameForGroupId(groupId);
                   setState(() {
-                    _selectedMuscle = _selectedMuscle == muscle ? null : muscle;
+                    _selectedMuscle = _selectedMuscle == legacy ? null : legacy;
                   });
+                },
+                onUnavailable: () {
+                  if (mounted) setState(() => _glbUnavailable = true);
                 },
               )
             else
@@ -173,6 +216,78 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                   });
                 },
               ),
+            if (_glbUnavailable && _useGlb) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Le modèle 3D GLB n’a pas pu démarrer. Tu peux réessayer ou utiliser l’aperçu 2.5D.',
+                      style: SportEnergyTextStyles.caption,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _useGlb = false;
+                      _glbUnavailable = false;
+                    }),
+                    child: const Text('Aperçu 2.5D'),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: SportEnergySpacing.md),
+            const Text(
+              'Coloration par exercice suivi (Phase 5)',
+              style: SportEnergyTextStyles.label,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('Tous'),
+                  selected: _selectedCvExerciseId == null,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() {
+                    _selectedCvExerciseId = null;
+                    _selectedMuscle = null;
+                  }),
+                ),
+                for (final spec in PoseExerciseSpec.all)
+                  ChoiceChip(
+                    label: Text(spec.label),
+                    selected: _selectedCvExerciseId == spec.id,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() {
+                      _selectedCvExerciseId =
+                          _selectedCvExerciseId == spec.id ? null : spec.id;
+                    }),
+                  ),
+              ],
+            ),
+            if (_selectedCvExerciseId != null) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _RoleLegend(
+                    label: CvAnatomyData.roleLabels['primary']!,
+                    color: const Color(0xFFB7FF35),
+                  ),
+                  _RoleLegend(
+                    label: CvAnatomyData.roleLabels['secondary']!,
+                    color: const Color(0xFF38BDF8),
+                  ),
+                  _RoleLegend(
+                    label: CvAnatomyData.roleLabels['stabilizer']!,
+                    color: const Color(0xFFA78BFA),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: SportEnergySpacing.xl),
             const SectionHeader(title: 'Groupes musculaires'),
             const SizedBox(height: SportEnergySpacing.md),
@@ -207,7 +322,7 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                         size: 16,
                         color: isSelected
                             ? SportEnergyColors.lime
-                            : SportEnergyColors.emerald,
+                            : _muscleColor(muscle),
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -268,6 +383,27 @@ class _MuscleMapPageState extends State<MuscleMapPage> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      CvAnatomyData.groupById(
+                        CvAnatomyData.groupIdForLegacyName(_selectedMuscle!),
+                      ).explanation,
+                      style: SportEnergyTextStyles.body,
+                    ),
+                    if (_selectedCvExerciseId != null &&
+                        CvAnatomyData.rolesFor(_selectedCvExerciseId!)
+                            .containsKey(CvAnatomyData.groupIdForLegacyName(
+                                _selectedMuscle!))) ...[
+                      const SizedBox(height: 10),
+                      _RoleLegend(
+                        label: CvAnatomyData.roleLabels[CvAnatomyData.rolesFor(
+                                _selectedCvExerciseId!)[CvAnatomyData
+                                    .groupIdForLegacyName(_selectedMuscle!)]!]!,
+                        color: _roleColorFor(CvAnatomyData.rolesFor(
+                            _selectedCvExerciseId!)[CvAnatomyData
+                                .groupIdForLegacyName(_selectedMuscle!)]!),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     const Text(
                       'Muscles secondaires',
@@ -363,4 +499,28 @@ class _MuscleInfo {
     required this.secondary,
     required this.fallbackExercises,
   });
+}
+
+
+class _RoleLegend extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _RoleLegend({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: SportEnergyTextStyles.caption),
+      ],
+    );
+  }
 }

@@ -1051,7 +1051,10 @@ class BiRadialGauge extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subLabel,
-                    style: SportEnergyTextStyles.bodyMuted,
+                    style: SportEnergyTextStyles.bodyMuted.copyWith(
+                      fontSize: size < 130 ? 10 : null,
+                    ),
+                    maxLines: 1,
                   ),
                 ],
               ),
@@ -1291,6 +1294,24 @@ class BiScatterPlotChart extends StatelessWidget {
   final String yUnit;
   final String emptyMessage;
 
+  static double _scatterAxisStep(double maxValue) {
+    if (maxValue <= 0) return 1;
+    final raw = maxValue / 4;
+    final magnitude =
+        math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+    final normalized = raw / magnitude;
+    final nice = normalized <= 1
+        ? 1.0
+        : normalized <= 2
+            ? 2.0
+            : normalized <= 2.5
+                ? 2.5
+                : normalized <= 5
+                    ? 5.0
+                    : 10.0;
+    return nice * magnitude;
+  }
+
   const BiScatterPlotChart({
     super.key,
     required this.points,
@@ -1314,15 +1335,32 @@ class BiScatterPlotChart extends StatelessWidget {
       );
     }
 
-    final maxX = points.map((p) => p.x).reduce(math.max).clamp(1.0, double.infinity);
-    final maxY = points.map((p) => p.y).reduce(math.max).clamp(1.0, double.infinity);
+    final rawMaxX = points.map((p) => p.x).reduce(math.max).clamp(1.0, double.infinity);
+    final rawMaxY = points.map((p) => p.y).reduce(math.max).clamp(1.0, double.infinity);
+    final xStep = _scatterAxisStep(rawMaxX * 1.15);
+    final yStep = _scatterAxisStep(rawMaxY * 1.15);
+    final maxX = (rawMaxX * 1.15 / xStep).ceil() * xStep;
+    final maxY = (rawMaxY * 1.15 / yStep).ceil() * yStep;
+
+    String label(double v) => v == v.roundToDouble()
+        ? v.toStringAsFixed(0)
+        : v.toStringAsFixed(1);
+
+    Widget axisLabel(double v, double step) {
+      final steps = v / step;
+      if ((steps - steps.round()).abs() > 0.001) return const SizedBox.shrink();
+      return Text(
+        label(v),
+        style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
+      );
+    }
 
     return ScatterChart(
       ScatterChartData(
         minX: 0,
-        maxX: maxX * 1.15,
+        maxX: maxX,
         minY: 0,
-        maxY: maxY * 1.2,
+        maxY: maxY,
         gridData: FlGridData(
           show: true,
           getDrawingHorizontalLine: (_) => FlLine(
@@ -1373,20 +1411,16 @@ class BiScatterPlotChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 34,
-              getTitlesWidget: (v, _) => Text(
-                v.toStringAsFixed(0),
-                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
-              ),
+              interval: yStep,
+              getTitlesWidget: (v, _) => axisLabel(v, yStep),
             ),
           ),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 24,
-              getTitlesWidget: (v, _) => Text(
-                v.toStringAsFixed(0),
-                style: SportEnergyTextStyles.caption.copyWith(fontSize: 10),
-              ),
+              interval: xStep,
+              getTitlesWidget: (v, _) => axisLabel(v, xStep),
             ),
           ),
         ),

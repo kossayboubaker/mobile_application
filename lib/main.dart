@@ -27,6 +27,7 @@ import 'pages/auth/password_reset_page.dart';
 
 // Admin pages
 import 'pages/admin/admin_dashboard_page.dart';
+import 'pages/admin/admin_media_page.dart';
 import 'pages/admin/admin_user_management_page.dart';
 import 'pages/admin/admin_role_management_page.dart';
 import 'pages/admin/admin_audit_logs_page.dart';
@@ -264,6 +265,8 @@ class MyApp extends StatelessWidget {
             RouteGuard.admin(child: const AdminSettingsPage()),
         '/admin/programs': (context) =>
             RouteGuard.admin(child: const AdminProgramManagementPage()),
+        AppRoutes.adminMedia: (context) =>
+            RouteGuard.admin(child: const AdminMediaPage()),
 
         // === AI FEATURES - ATHLETE ===
         '/athlete/calories-calculator': (context) =>

@@ -5,6 +5,7 @@ import '../../theme/sport_energy_colors.dart';
 import '../../theme/sport_energy_text_styles.dart';
 import '../../widgets/charts/sport_bi_charts.dart';
 import '../../widgets/common/sport_energy_ui.dart';
+import '../media/cloud_media_library_page.dart';
 
 /// Full exercise library with search and category filtering — B5.
 class ExerciceLibraryPage extends StatefulWidget {
@@ -153,6 +154,19 @@ class _ExerciceLibraryPageState extends State<ExerciceLibraryPage> {
       appBar: AppBar(
         title: const Text('Bibliothèque'),
         actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.cloud_outlined,
+              color: SportEnergyColors.lime,
+            ),
+            tooltip: 'Vidéos cloud approuvées',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const CloudMediaLibraryPage(),
+              ),
+            ),
+          ),
           IconButton(
             icon: Icon(
               Icons.insights_rounded,

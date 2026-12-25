@@ -58,6 +58,7 @@ def cleanup_emails(emails) -> None:
             "fitness_goals",
             "athlete_activity_history",
             "athlete_assessments",
+            "cv_sessions",
         ):
             db[collection].delete_many({"userId": {"$in": user_ids}})
     db.users.delete_many({"email": {"$in": emails}})

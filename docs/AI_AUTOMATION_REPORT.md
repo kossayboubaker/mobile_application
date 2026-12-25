@@ -120,3 +120,84 @@ la validation backend.
 - Aucun secret exposé/committé.
 - Travail sur branche dédiée, pas de merge dans `main`.
 - Résultats de tests rapportés tels quels (aucune affirmation non vérifiée).
+
+---
+
+## Session 02 — 2026-12-26
+
+### Phase courante
+Phase 3 (MongoDB & base) / Phase 9 (qualité).
+
+### Tâche réalisée
+Consolidation des index MongoDB sur les chemins chauds (additif, idempotent) :
+`backend/app/indexes.py`, CLI `backend/scripts/ensure_indexes_cli.py`,
+`backend/tests/test_indexes.py` (+ section `backend/README.md`). Jamais exécuté
+automatiquement au démarrage ; `--dry-run` disponible.
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest tests/test_indexes.py -q` | **4 passed** |
+| `python -m pytest -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **58 passed, 21 skipped, 0 failed** |
+| `flutter analyze` | **0 issue** |
+| `flutter test` | **193 passed** |
+
+### Problèmes restants / blocages
+Identiques à la session 01 (MongoDB Atlas injoignable → validation live
+impossible ; Express/FastAPI non lancés → parité ignorée).
+
+---
+
+## Session 03 — 2026-12-26
+
+### Phase courante
+Phase 8 (tests automatisés & corrections).
+
+### Tâche réalisée
+Correction d'un **test Flutter instable** révélé par l'exécution complète :
+`test/services/media_cache_service_test.dart` → « persiste et recharge la
+position de reprise ». Le test échouait dans la suite complète mais passait en
+isolation (instabilité liée à la charge CPU, isolats parallèles).
+
+- Cause : persistance « fire-and-forget » (`unawaited(...)`) côté
+  `MediaCacheService.saveResumePosition`, contre un délai fixe de 80 ms dans le
+  test.
+- Correctif : attente bornée déterministe (sondage de `resume.json` jusqu'à 5 s)
+  avant relecture. **Aucun changement de code de production.**
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `test/services/media_cache_service_test.dart` | modifié (dé-flake) |
+| `docs/AI_AUTOMATION_LOG.md` | mis à jour (session 03) |
+| `docs/AI_AUTOMATION_REPORT.md` | mis à jour (ce fichier) |
+| `docs/AI_AUTOMATION_ROADMAP.md` | mis à jour (P3/P4/P8, file de tâches) |
+| `docs/AI_AUTOMATION_BACKLOG.md` | mis à jour (statuts B2/B3, test instable) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `flutter analyze` | **0 issue** |
+| `flutter test test/services/media_cache_service_test.dart` | **21 passed** |
+| `flutter test` (suite complète) | **193 passed, 0 failed** |
+| `python -m pytest -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **58 passed, 21 skipped** |
+
+### Problèmes restants
+- **BUG-001 (bloqué, externe)** : tests d'intégration backend dépendant de
+  MongoDB Atlas impossibles (handshake TLS). Contournés hors-ligne via
+  `SPORT_ENERGY_TEST_MODE=mock` (mongomock).
+
+### Dépendances externes / blocages
+- MongoDB Atlas injoignable (voir BUG-001) ; serveurs Express/FastAPI non lancés.
+
+### Recommandation pour la prochaine tâche
+Poursuivre les tâches vérifiables **hors-ligne** : (a) consolidation restante
+P3 — **validation de schéma MongoDB** (`$jsonSchema`) additive et testée en mock ;
+ou (b) **quotas IA par utilisateur** (P9). Confirmer au préalable l'accès réseau à
+MongoDB Atlas pour débloquer la validation d'intégration.
+
+### Conformité aux règles de sécurité
+- Aucune donnée supprimée ; aucune écriture sur MongoDB.
+- Aucun secret exposé/committé.
+- Travail sur branche dédiée (`feature/cloud-video-library`), pas de merge dans `main`.
+- Résultats de tests rapportés tels quels (aucune affirmation non vérifiée).

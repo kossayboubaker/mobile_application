@@ -250,6 +250,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         AppRoutes.adminProgramManagement,
                       ),
                     ),
+                    _AdminActionTile(
+                      title: 'Médias cloud',
+                      icon: Icons.video_library_rounded,
+                      accent: SportEnergyColors.info,
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.adminMedia,
+                      ),
+                    ),
                   ],
                 ),
               ],

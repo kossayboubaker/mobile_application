@@ -28,11 +28,11 @@
 | P1 | Audit complet du projet | ✅ Terminé | `AUDIT_CURRENT_STATE.md`, `FEATURE_STATUS_MATRIX.md`, `MIGRATION_GAP_ANALYSIS.md`, `docs/audit/*`. |
 | P2 | Architecture backend & API | ✅ Largement fait | FastAPI en parité Express (modules 1–9). Proxy de secours optionnel. |
 | P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; plan de migration SQLite→Mongo documenté, non exécuté ; validation de schéma à consolider. |
-| P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId`. Reste : stockage sécurisé du jeton côté client, vérif e-mail. |
+| P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId` ; stockage sécurisé du jeton client vérifié (`flutter_secure_storage` + `TokenStorage`). Reste : vérification d'e-mail. |
 | P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02). Reste : accessibilité, états vides des graphiques. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
 | P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif absent. |
-| P8 | Tests automatisés & corrections | 🟡 En cours | 191 tests Flutter verts ; backend exécutable hors-ligne (mongomock) depuis cette session. |
+| P8 | Tests automatisés & corrections | 🟡 En cours | 193 tests Flutter verts (suite stabilisée — dé-flake test média, Session 03) ; backend hors-ligne (mongomock) : 58 passés, 21 ignorés. |
 | P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. Reste : quotas IA par utilisateur, dict. KPI, accessibilité. |
 | P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
 
@@ -45,6 +45,7 @@
 5. **P9 — Quotas IA par utilisateur** (en attente : aucun endpoint `/ai/*` migré depuis Express).
 6. **P7 — Moteur de programme adaptatif par règles** (déterministe, testable).
 7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).
+8. **P8 — Stabilité de la suite de tests** ✅ (fait Session 03 : dé-flake du test média « resume positions »).
 
 ## Blocages connus (environnement)
 

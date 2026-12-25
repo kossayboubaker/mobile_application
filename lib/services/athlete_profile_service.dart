@@ -1,3 +1,4 @@
+import '../models/athlete_analytics.dart';
 import '../models/athlete_classification.dart';
 import '../models/athlete_measurement.dart';
 import '../models/athlete_profile.dart';
@@ -185,6 +186,49 @@ class AthleteProfileService {
     );
     return FitnessGoal.fromJson(
       Map<String, dynamic>.from(data['goal'] as Map? ?? const {}),
+    );
+  }
+
+  // ---------- Moteur analytique avancé (Étape 4) ----------
+
+  Future<AthleteAnalytics> getAnalytics({
+    String period = '30d',
+    String? from,
+    String? to,
+    int tzOffsetMinutes = 0,
+  }) async {
+    final data = await MongoApiService.getJson(
+      '/athlete/analytics',
+      query: {
+        'period': period,
+        if (period == 'custom' && from != null && to != null) ...{
+          'from': from,
+          'to': to,
+        },
+        'tzOffsetMinutes': '$tzOffsetMinutes',
+      },
+      auth: true,
+    );
+    return AthleteAnalytics.fromJson(data);
+  }
+
+  Future<List<int>> exportAnalyticsCsv({
+    String period = '30d',
+    String? from,
+    String? to,
+    int tzOffsetMinutes = 0,
+  }) {
+    return MongoApiService.getBytes(
+      '/athlete/analytics/export.csv',
+      query: {
+        'period': period,
+        if (period == 'custom' && from != null && to != null) ...{
+          'from': from,
+          'to': to,
+        },
+        'tzOffsetMinutes': '$tzOffsetMinutes',
+      },
+      auth: true,
     );
   }
 
