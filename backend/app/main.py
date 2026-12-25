@@ -5,6 +5,7 @@ from .config import get_settings
 from .errors import register_exception_handlers
 from .routers import (
     admin,
+    ai,
     athlete_analytics,
     athlete_classification,
     athlete_cv,
@@ -60,6 +61,8 @@ def create_app() -> FastAPI:
     app.include_router(athlete_analytics.router, prefix="/api")
     # Phase 5 — Computer Vision & 3D Fitness (additif, FastAPI-only).
     app.include_router(athlete_cv.router, prefix="/api")
+    # Phase 9 — migration IA/nutrition depuis Express (additif ; 1er endpoint : /ai/calories).
+    app.include_router(ai.router, prefix="/api")
     # Alias de santé du socle initial.
     app.include_router(health.router, prefix="/api/v1")
     # Route attrape-tout (proxy Express optionnel via EXPRESS_FALLBACK_URL, sinon 404).

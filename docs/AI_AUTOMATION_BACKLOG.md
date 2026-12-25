@@ -19,7 +19,7 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | B1 | Mode de test backend hors-ligne (mongomock) | P8 | fait | Session 001. 54 passés / 0 échec. |
 | B2 | Compléter `create_program_page.dart` (2 TODO) | P5/P7 | fait | Implémenté (sélection exercices + planning). Vérifié Session 02 : aucun `TODO` restant, `test/widgets/create_program_page_test.dart` présent. |
 | B3 | Persistance sécurisée du refresh token Flutter (`flutter_secure_storage`) | P4 | fait | Vérifié Session 02 : `token_storage.dart` câblé via `MongoApiService`/`AuthService`, `flutter_secure_storage ^11.2.0`. |
-| B4 | Quotas IA par utilisateur + cache + feedback | P9 | à faire | Sans objet côté FastAPI pour l'instant (aucun endpoint IA migré ; `/ai/*` reste sur Express). |
+| B4 | Quotas IA par utilisateur + cache + feedback | P9 | en cours | Session 07 : premier endpoint IA migré vers FastAPI (`POST /api/ai/calories`, déterministe CIQUAL, contrat identique Express + limiteur 30 req/min). Reste : migration des endpoints à fournisseur (`/ai/ask`, `/ai/meal-analysis`) puis quotas par utilisateur + gestion erreurs fournisseur. |
 | B5 | Flutter : blocage/alerte seuils IMC pour < 18 ans | P7 | à faire | Backend neutralisé (IMC non interprété < 18 ans) ; à valider côté produit. |
 | B6 | Migration SQLite→Mongo idempotente (mesures, séances, eau) | P3 | à faire | Plan documenté (`MIGRATION_GAP_ANALYSIS.md`), non exécuté. |
 | B7 | Tests de parité live en CI (serveurs Express+FastAPI) | P8/P10 | bloqué | Nécessite services lancés + Atlas. |

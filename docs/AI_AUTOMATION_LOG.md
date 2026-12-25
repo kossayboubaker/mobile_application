@@ -334,3 +334,56 @@ Voir `docs/AI_AUTOMATION_REPORT.md` (session 06). Tâche suivante de la file :
 P9/B4 — audit des contrats/dépendances des endpoints Express `/ai/*` puis
 migration du premier vers FastAPI.
 
+---
+
+## Session 07 — 2026-12-26
+
+**Objectif :** item 10 de la file — **P9/B4 — migration du premier endpoint
+Express `/ai/*` vers FastAPI**, après audit des contrats et dépendances.
+
+### Étape 0 — Audit des contrats & dépendances (`server/src/ai.js`, `routes.js`)
+- Endpoints Express concernés : `POST /ai/ask`, `POST /ai/calories`,
+  `POST /ai/meal-analysis`, `POST /nutrition/search`, `GET /nutrition/barcode/:barcode`
+  → tous protégés uniquement par `aiRateLimit` (30 req/min par IP, **sans auth**).
+- `POST /ai/calories` : **déterministe** (aucun fournisseur IA), dépend de la
+  collection `foods` (CIQUAL 2025), contient `tokenize`/`foodMatchScore`/
+  `findBestFood`/`calculateCalories`. Réponse `{result, items, unmatched, totals,
+  model, tokens_used}` sans enveloppe ; `{error}` + 400 sur entrée invalide.
+- `POST /ai/ask` et `POST /ai/meal-analysis` : dépendent d'OpenRouter (fournisseur
+  externe, crédits épuisés) → non migrés dans cette étape.
+- **Dépendance Flutter confirmée** : `lib/services/ai_proxy_service.dart` appelle
+  `/ai/calories` via `MongoApiService` (préfixe `/api`) et ne lit que `data['result']`
+  → le contrat FastAPI doit être identique.
+
+### Étape 1 — Tâche sélectionnée
+**Migration de `POST /api/ai/calories`** (endpoint le plus sûr : déterministe,
+hors-ligne, sans fournisseur externe). Migration **additive** : Express reste actif.
+
+### Étape 2 — Implémentation
+- `backend/app/services/nutrition_service.py` (nouveau) : port fidèle de
+  `server/src/ai.js` (`tokenize`, `strip_accents`, `food_match_score`,
+  `find_best_food`, `calculate_calories`) avec arrondis JS reproduits
+  (`Math.round` → arrondi .5 vers +∞). **Aucune valeur inventée.**
+- `backend/app/routers/ai.py` (nouveau) : `POST /ai/calories` — `ai_rate_limit.check`
+  (30 req/min, miroir Express), lecture corps via `read_json_body`, réponse `ok(...)`
+  sans enveloppe, `ApiError(400, ...)` → `{"error": ...}`.
+- `backend/app/main.py` : enregistrement du routeur `ai` (préfixe `/api`), avant le
+  proxy attrape-tout.
+- `backend/tests/test_ai_api.py` (nouveau) : 5 tests (déterminisme + portion,
+  portion par défaut d'un plat curé, plat non trouvé sans invention de valeurs,
+  entrées invalides 400, limiteur de débit 429). Aliments d'essai à noms uniques
+  pour rester indépendants de l'ordre du catalogue CIQUAL seedé.
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_ai_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **5 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **66 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 07). Tâche suivante : quotas IA par
+utilisateur + gestion des erreurs fournisseur (préalable : migration de
+`/ai/ask`).
+
+

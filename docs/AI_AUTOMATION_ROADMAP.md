@@ -47,7 +47,7 @@
 7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).
 8. **P8 — Stabilité de la suite de tests** ✅ (fait Session 03 : dé-flake du test média « resume positions »).
 9. **P5/R3 — États vides & erreurs des graphiques** ✅ (fait Session 06 : audit `lib/widgets/charts` + état vide explicite sur `BiRadarProfileChart`, 4 tests `bi_charts_test.dart`).
-10. **P9/B4 — Migration du premier endpoint `/ai/*` Express → FastAPI** puis quotas IA par utilisateur (à faire).
+10. **P9/B4 — Migration du premier endpoint `/ai/*` Express → FastAPI** ✅ (fait Session 07 : `POST /api/ai/calories` déterministe CIQUAL, contrat Express identique, 5 tests). **Suite : quotas IA par utilisateur + gestion des erreurs fournisseur** (à faire).
 
 ## Blocages connus (environnement)
 

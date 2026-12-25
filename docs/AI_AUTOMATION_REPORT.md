@@ -4,6 +4,53 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 07 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 9 (performance, sécurité, qualité) / Phase 6 (intégration Flutter ↔ FastAPI) —
+début de la migration des endpoints IA depuis Express.
+
+### Tâche réalisée
+**Migration du premier endpoint IA vers FastAPI : `POST /api/ai/calories`.** Après
+audit de `server/src/ai.js` et des routes Express, l'endpoint déterministe de
+calcul CIQUAL 2025 (sans fournisseur externe) a été porté à l'identique côté
+FastAPI : mêmes règles de tokenisation et d'appariement d'aliments, mêmes arrondis
+JS, même format de réponse (sans enveloppe) et même limiteur (30 req/min par IP,
+sans auth). Migration **additive** : Express reste actif en parallèle.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/services/nutrition_service.py` | créé (port fidèle de `ai.js`) |
+| `backend/app/routers/ai.py` | créé (`POST /ai/calories`) |
+| `backend/app/main.py` | modifié (enregistrement du routeur `ai`) |
+| `backend/tests/test_ai_api.py` | créé (5 tests) |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_ai_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **5 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **66 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### Blocages
+- Migration des endpoints à fournisseur (`/ai/ask`, `/ai/meal-analysis`) reportée :
+  dépendance OpenRouter externe (crédits épuisés, non testable hors-ligne).
+- Aucun accès externe requis pour cette étape.
+
+### Conformité
+- Aucune donnée inventée (calcul déterministe CIQUAL uniquement).
+- Aucun secret exposé, aucun push sur `main`, aucun force push.
+- Express inchangé (migration additive, réversible).
+
+### Tâche suivante recommandée
+Mise en place des **quotas IA par utilisateur** et de la **gestion des erreurs de
+fournisseur** (préalable : migration de `/ai/ask`, qui dispose déjà d'un repli
+déterministe côté Express).
+
+---
+
 ## Session 06 — 2026-12-26 (Phase 13)
 
 ### Phase courante
