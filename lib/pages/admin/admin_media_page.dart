@@ -223,15 +223,7 @@ class _AdminMediaPageState extends State<AdminMediaPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final pair in const [
-                  ['totalCandidates', 'Candidats'],
-                  ['pendingVerification', 'À vérifier'],
-                  ['permissionRequired', 'Permission requise'],
-                  ['authorized', 'Autorisés'],
-                  ['createdRecords', 'Créés'],
-                  ['mediaDownloaded', 'Téléchargés'],
-                  ['mediaUploaded', 'Téléversés'],
-                ])
+                for (final pair in MediaPlaybackService.pinterestImportMetrics)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(

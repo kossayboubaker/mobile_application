@@ -242,9 +242,10 @@ class MongoApiService {
     String path,
     Map<String, dynamic> body, {
     bool auth = false,
+    Map<String, String>? query,
     Duration timeout = const Duration(seconds: 20),
   }) =>
-      _send('POST', path, body: body, auth: auth, timeout: timeout);
+      _send('POST', path, query: query, body: body, auth: auth, timeout: timeout);
 
   static Future<Map<String, dynamic>> patchJson(
     String path,

@@ -4,6 +4,73 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 09 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 6 (intégration Flutter ↔ FastAPI) / Phase 7 (Media Library) — finalisation
+de l'intégration **Pinterest en métadonnées seules** (modes autorisés).
+
+### Tâche réalisée
+**Finalisation Media Library Pinterest dans les modes d'intégration autorisés.**
+Audit de l'existant : le branchement Flutter du moteur P7/B9 (Session 05), les
+états vides graphiques R3/P5 (Session 06), la migration `/ai/calories` (Session 07)
+et les quotas/fournisseur IA (Session 08) étaient **déjà livrés**. L'import
+Pinterest (métadonnées seules + dry-run) existait déjà (backend + UI admin) mais
+était **bloqué sur les droits** (0 média autorisé sur 406). Deux **défauts réels de
+contrat** ont été corrigés sans migration média :
+1. Le paramètre `dryRun` n'était jamais transmis (le serveur appliquait toujours
+   son défaut) → `MongoApiService.postJson` accepte maintenant une `query` et
+   l'endpoint reçoit `?dry_run=true|false`.
+2. Le dialogue admin affichait deux clés inexistantes (`permissionRequired`,
+   `authorized`) au lieu des clés réelles du rapport (`pendingPermissions`,
+   `authorizedCandidates`) → contrat désormais sourcé unique
+   (`MediaPlaybackService.pinterestImportMetrics`).
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `lib/services/mongo_api_service.dart` | modifié (`postJson` accepte `query`) |
+| `lib/services/media_playback_service.dart` | modifié (`adminImportPinterest` + `pinterestImportMetrics`) |
+| `lib/pages/admin/admin_media_page.dart` | modifié (dialogue dry-run utilise le contrat unique) |
+| `test/services/media_pinterest_contract_test.dart` | créé (5 tests) |
+| `docs/INTEGRATIONS_STATUS.md` | modifié (IA migrée, compteurs, Pinterest modes autorisés, Atlas) |
+| `docs/EXTERNAL_SERVICES_CONFIGURATION.md` | modifié (accès MongoDB = URI/mot de passe) |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **77 passed, 22 skipped, 0 failed** |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (suite complète) | **216 passed, 0 failed** (211 + 5 nouveaux) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+Les 5 nouveaux tests verrouillent le contrat du rapport d'import Pinterest (clés
+réelles FastAPI, absence des clés du dashboard) et l'encodage `dry_run` en
+paramètre de requête.
+
+### Blocages
+- **Pinterest** : import **live** impossible sans identifiants app ; migration
+  **média** interdite tant que les droits ne sont pas vérifiés (0 autorisé). Rien
+  n'a été téléchargé ni reposté ; aucune autorisation fabriquée.
+- **MongoDB Atlas** : cluster M0 `cluster0.0b9jyoz` validé (TLS OK) ; reste à
+  remplacer `MONGODB_URI` dans `server/.env` (mot de passe non saisi par l'agent).
+- **Backblaze B2** : 0 bucket / 0 clé restreinte → upload/serving réel non testable.
+- Les 22 tests backend `skipped` restent des tests de parité live Express/FastAPI.
+
+### Conformité
+- Aucune donnée inventée ni simulée ; aucune version supprimée ; aucune migration
+  média déclenchée ; `mode` d'import = `dry_run` (défaut serveur conservé).
+- Aucun secret exposé ; aucun index appliqué en production ; aucun commit sur
+  `main` ; aucun force push ; `check_secrets.py` vert.
+- Résultats de tests rapportés tels qu'exécutés.
+
+### Tâche suivante recommandée
+Vérification complète **MongoDB (mock/live) + Backblaze B2** (nécessite accès
+externes), puis préparation des **tests ADB sur téléphone Android**.
+
+---
+
 ## Session 08 — 2026-12-26 (Phase 13)
 
 ### Phase courante

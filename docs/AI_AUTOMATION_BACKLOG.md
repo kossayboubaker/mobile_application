@@ -26,6 +26,7 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | B8 | Dictionnaire KPI (formule/source/limites) | P9/P10 | à faire | Audit BI. |
 | B9 | Moteur de programme adaptatif par règles (déterministe) | P7 | fait | Session 04 : `backend/app/athlete/program_service.py` (génération déterministe + explication + validation humaine + versionning) + routeur `backend/app/routers/athlete_programs.py` + index `training_programs` + 4 tests. Session 05 : **branchement UI Flutter** (`athlete_program_page.dart` 4 onglets, `athlete_program_service.dart`, `athlete_program.dart`, route + point d'entrée dashboard, 17 tests). |
 | B10 | Consolidation des index MongoDB (chemins chauds) | P3/P9 | fait | Session 02 : `app/indexes.py` + `scripts/ensure_indexes_cli.py` (additif, idempotent, non destructif) + 4 tests. |
+| B11 | Media Library Pinterest — import métadonnées seules + dry-run (modes autorisés) | P7 | fait | Session 09 : `dry_run` désormais transmis (`postJson` + query), contrat de rapport corrigé (`pendingPermissions`/`authorizedCandidates`) et **sourcé unique** (`pinterestImportMetrics`), 5 tests. Reste : import live (droits vérifiés + identifiants externes). |
 
 ## 3. Bugs / risques connus
 
@@ -35,6 +36,7 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | R2 | Performance mot de passe oublié : aucun envoi e-mail (jeton non journalisé) | moyenne | à faire | Intégrer SMTP ou flow sécurisé. |
 | R3 | Rebond graphiques si données insuffisantes | faible | corrigé | Session 06 : audit de `lib/widgets/charts` — `BiRadarProfileChart` renvoyait un `SizedBox.shrink()` invisible quand les données étaient insuffisantes → remplacé par un état vide explicite (`emptyMessage` configurable, cohérent avec les autres graphiques). 4 tests `bi_charts_test.dart`. |
 | R4 | Test Flutter instable : `media_cache_service_test` (« persiste et recharge la position de reprise ») | faible | corrigé | Session 03 : persistance « fire-and-forget » (`unawaited`) contre délai fixe 80 ms → remplacé par une attente bornée déterministe (sondage `resume.json`). `flutter test` complet : 193/193. |
+| R5 | Import Pinterest : `dry_run` ignoré côté client + clés de rapport erronées (`permissionRequired`/`authorized` au lieu de `pendingPermissions`/`authorizedCandidates`) | faible | corrigé | Session 09 : `dry_run` transmis en paramètre de requête ; contrat de rapport sourcé unique et conforme à la réponse FastAPI. 5 tests `media_pinterest_contract_test.dart`. |
 
 ## 4. Améliorations non bloquantes
 
@@ -53,3 +55,4 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 - 2026-12-26 (Session 06) : R3 corrigé — état vide explicite pour `BiRadarProfileChart` ; `flutter test` 211/211.
 - 2026-12-26 (Session 07) : B4 entamé — `POST /api/ai/calories` migré vers FastAPI (déterministe CIQUAL, contrat Express identique) ; backend 66 passés / 22 ignorés.
 - 2026-12-26 (Session 08) : B4 complété — `POST /api/ai/ask` migré (RAG + garde-fou + repli déterministe) ; **quotas IA journaliers** (`ai_usage`, utilisateur + repli IP, `429`/`Retry-After`) et **erreurs fournisseur normalisées** (`ai_provider`) ; backend **77 passés / 22 ignorés**, 11 tests ajoutés. Prochaine priorité : finalisation Media Library Pinterest, puis vérification MongoDB/B2 et tests ADB Android.
+- 2026-12-26 (Session 09) : B11/R5 réalisés — Media Library Pinterest finalisée en **métadonnées seules** : `dry_run` transmis, contrat de rapport corrigé (`pendingPermissions`/`authorizedCandidates`), contrat sourcé unique ; `flutter test` **216/216** (+5), backend **77 passés / 22 ignorés**. Prochaine priorité : vérification MongoDB/B2 (accès externes), puis tests ADB Android.

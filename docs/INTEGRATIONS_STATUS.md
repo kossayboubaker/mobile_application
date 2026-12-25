@@ -18,9 +18,9 @@
 | Aspect | État | Preuve |
 | --- | --- | --- |
 | Couche d'accès | ✅ | `backend/app/db.py` (PyMongo) |
-| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 61 passés / 22 ignorés |
+| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 77 passés / 22 ignorés |
 | Index chemins chauds | 🟡 déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
-| Validation live | ⛔ bloqué | Atlas injoignable (handshake TLS) |
+| Validation live | ⛔ bloqué | Cluster M0 `cluster0.0b9jyoz` validé (TLS OK) ; en attente du nouveau `MONGODB_URI` dans `server/.env` |
 
 ## 3. Backblaze B2 (média)
 
@@ -35,14 +35,16 @@
 | --- | --- | --- |
 | Inventaire de migration | ✅ | `docs/cloud-media/PINTEREST_MIGRATION_INVENTORY.json` |
 | Droits / licences | ✅ documenté | `MEDIA_RIGHTS_VERIFICATION_REPORT.md` |
+| Modes d'intégration autorisés | ✅ | métadonnées seules + dry-run (`POST /api/admin/media/import/pinterest`, `dry_run` par défaut) — aucune vidéo téléchargée/téléversée sans autorisation |
 | Récupération live métadonnées | ⛔ non fourni | identifiants Pinterest absents |
 
 ## 5. Fournisseur IA
 
 | Aspect | État | Preuve |
 | --- | --- | --- |
-| Endpoints IA | 🟡 partiel | `/ai/*` encore sur Express (`server/`), non migré vers FastAPI |
-| Repli déterministe | ✅ | fonctionnalités IA en repli local |
+| Endpoints IA | ✅ | migrés vers FastAPI : `POST /api/ai/calories` + `POST /api/ai/ask` (Express `server/` conservé en secours) |
+| Quotas IA | ✅ | journalier par utilisateur (`ai_usage`) + repli par IP ; `429`/`Retry-After` |
+| Repli déterministe | ✅ | fonctionnalités IA en repli local (`AiProviderError` → réponse locale sourcée) |
 | Accès réel | ⛔ non fourni | crédits/clé absents |
 
 ---

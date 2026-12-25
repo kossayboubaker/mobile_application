@@ -272,6 +272,20 @@ class MediaPlaybackService {
     }
   }
 
+  /// Compteurs du rapport d'import Pinterest, avec libellé d'affichage.
+  /// Les clés correspondent **exactement** à la réponse FastAPI de
+  /// `POST /api/admin/media/import/pinterest` (métadonnées seules ; aucun
+  /// téléchargement ni téléversement de média).
+  static const List<List<String>> pinterestImportMetrics = [
+    ['totalCandidates', 'Candidats'],
+    ['pendingVerification', 'À vérifier'],
+    ['pendingPermissions', 'Permission requise'],
+    ['authorizedCandidates', 'Autorisés'],
+    ['createdRecords', 'Créés'],
+    ['mediaDownloaded', 'Téléchargés'],
+    ['mediaUploaded', 'Téléversés'],
+  ];
+
   static Future<Map<String, dynamic>> adminImportPinterest({
     bool dryRun = true,
   }) async {
@@ -280,6 +294,7 @@ class MediaPlaybackService {
         '/admin/media/import/pinterest',
         const {},
         auth: true,
+        query: {'dry_run': dryRun ? 'true' : 'false'},
       ).timeout(const Duration(seconds: 45));
     } catch (error) {
       throw _mapError(error);

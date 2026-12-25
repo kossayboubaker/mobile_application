@@ -93,7 +93,7 @@
 
 | Service | Accès fourni ? | Débloque |
 | --- | --- | --- |
-| MongoDB Atlas | non (IP/TLS) | validation d'intégration backend live, `--apply` index |
+| MongoDB Atlas | non (URI/mot de passe du cluster M0 `cluster0.0b9jyoz`) | validation d'intégration backend live, `--apply` index |
 | Backblaze B2 | non | upload/serving média réel |
 | Pinterest | non | récupération métadonnées média |
 | Fournisseur IA | non (crédits) | fonctionnalités IA génératives réelles |

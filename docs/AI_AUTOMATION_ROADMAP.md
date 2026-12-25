@@ -31,8 +31,8 @@
 | P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId` ; stockage sécurisé du jeton client vérifié (`flutter_secure_storage` + `TokenStorage`). Reste : vérification d'e-mail. |
 | P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02) ; états vides des graphiques (R3) complétés Session 06. Reste : accessibilité. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
-| P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`) ; **branchement UI Flutter fait** (Session 05 : `athlete_program_page` + service + modèles + tests). |
-| P8 | Tests automatisés & corrections | 🟡 En cours | **211 tests Flutter verts** (Session 06 ; suite stabilisée Session 03) ; backend hors-ligne (mongomock) : **77 passés, 22 ignorés** (Session 08, +11 tests quotas/fournisseur IA). |
+| P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`) ; **branchement UI Flutter fait** (Session 05 : `athlete_program_page` + service + modèles + tests). Intégration média Pinterest finalisée en **métadonnées seules** (Session 09). |
+| P8 | Tests automatisés & corrections | 🟡 En cours | **216 tests Flutter verts** (Session 09 ; suite stabilisée Session 03) ; backend hors-ligne (mongomock) : **77 passés, 22 ignorés** (Session 08, +11 tests quotas/fournisseur IA ; Session 09, +5 tests contrat Pinterest). |
 | P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. **Quotas IA journaliers par utilisateur + gestion normalisée des erreurs fournisseur** livrés (Session 08 : `/ai/calories` + `/ai/ask`, `ai_usage`). Reste : dict. KPI, accessibilité. |
 | P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
 
@@ -49,13 +49,14 @@
 9. **P5/R3 — États vides & erreurs des graphiques** ✅ (fait Session 06 : audit `lib/widgets/charts` + état vide explicite sur `BiRadarProfileChart`, 4 tests `bi_charts_test.dart`).
 10. **P9/B4 — Migration du premier endpoint `/ai/*` Express → FastAPI** ✅ (fait Session 07 : `POST /api/ai/calories` déterministe CIQUAL, contrat Express identique, 5 tests).
 11. **P9/B4 — Quotas IA par utilisateur + gestion des erreurs fournisseur** ✅ (fait Session 08 : `POST /api/ai/ask` migré, `ai_usage` journalier, `ai_provider`, 11 tests).
-12. **P7 — Finalisation Media Library Pinterest** (à faire : modes d'intégration autorisés, métadonnées uniquement).
+12. **P7 — Finalisation Media Library Pinterest** ✅ (fait Session 09 : modes d'intégration autorisés, métadonnées uniquement ; `dry_run` transmis + contrat de rapport corrigé, 5 tests). Reste : import live (droits + identifiants externes).
 13. **P3/P9 — Vérification complète MongoDB + Backblaze B2** (à faire : nécessite accès externes).
 
 ## Blocages connus (environnement)
 
-- **MongoDB Atlas injoignable depuis la machine de dev actuelle** (échec handshake TLS
-  `TLSV1_ALERT_INTERNAL_ERROR` sur `ac-ju43bfd-shard-*.mongodb.net:27017`). → Les tests
-  d'intégration backend nécessitent soit une IP autorisée, soit le mode `SPORT_ENERGY_TEST_MODE=mock`.
+- **MongoDB Atlas** : l'ancien cluster était inexistant → remplacé par un cluster
+  M0 `cluster0.0b9jyoz` (TLS validé, `tlsAllowInvalidCertificates=False`). Reste à
+  mettre à jour `MONGODB_URI` dans `server/.env`. En attendant, l'intégration
+  backend tourne en mode `SPORT_ENERGY_TEST_MODE=mock`.
 - **Serveurs Express/FastAPI non lancés** → tests de parité ignorés (`skip`).
 - **OpenRouter** : crédits épuisés → fonctionnalités IA en repli local déterministe.

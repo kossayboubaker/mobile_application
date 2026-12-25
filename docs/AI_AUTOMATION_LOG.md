@@ -444,3 +444,49 @@ finalisation de la Media Library Pinterest (modes d'intégration autorisés),
 puis vérification MongoDB/Backblaze B2 et préparation des tests ADB Android.
 
 
+## Session 09 — 2026-12-26
+
+**Objectif :** item 4 de la file — **finalisation Media Library Pinterest** (modes
+d'intégration autorisés), après audit.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche `version_cloud` (HEAD `4c15ab5`). État réel vérifié via `git log`.
+- Constat : le **branchement Flutter P7/B9** (Session 05, `6b3662f`), les états
+  vides graphiques R3/P5 (Session 06, `6525663`), la migration `/ai/calories`
+  (Session 07, `5e11b22`) et les quotas/fournisseur IA (Session 08, `4c15ab5`)
+  sont **déjà livrés**.
+- Media Library Pinterest déjà implémentée (import **métadonnées seules** +
+  dry-run : backend `POST /api/admin/media/import/pinterest`, UI admin Flutter)
+  mais **bloquée sur les droits** (inventaire 406 : 279 `permission_required`,
+  127 `pending_verification`, **0 autorisé**) → aucune migration média réelle.
+
+### Étape 1 — Tâche sélectionnée
+Finaliser l'intégration Pinterest **dans les modes autorisés** (métadonnées
+seules), sans télécharger ni reposter de média. Audit du contrat réel FastAPI
+(clés de réponse + paramètre de mode) avant toute correction.
+
+### Étape 2 — Défauts corrigés (non destructif)
+- **`dry_run` non transmis** : `MediaPlaybackService.adminImportPinterest(dryRun)`
+  acceptait un paramètre mais n'envoyait aucune requête `dry_run` → le serveur
+  appliquait toujours son défaut. `MongoApiService.postJson` accepte désormais une
+  `query` ; l'endpoint reçoit `?dry_run=true|false` conformément au contrat.
+- **Clés de rapport erronées** : le dialogue admin lisait `permissionRequired` et
+  `authorized`, alors que le **rapport d'import** renvoie `pendingPermissions` et
+  `authorizedCandidates` (les anciennes clés appartiennent au *dashboard* média,
+  pas au rapport). Le contrat est désormais **sourcé unique**
+  (`MediaPlaybackService.pinterestImportMetrics`) et affiche les vrais compteurs.
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **77 passed, 22 skipped, 0 failed** |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (suite complète) | **216 passed, 0 failed** (+5 tests Pinterest) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 09). Tâche suivante : vérification
+**MongoDB / Backblaze B2** (accès externes requis), puis préparation des **tests
+ADB Android**.
+
+
