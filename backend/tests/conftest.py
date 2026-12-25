@@ -17,16 +17,25 @@ if str(TESTS_DIR) not in sys.path:
 
 DATA_PROCESSED_DIR = BACKEND_DIR.parent / "data" / "processed"
 
-from app.config import get_settings  # noqa: E402
-from app.main import app  # noqa: E402
-from app.ratelimit import reset_rate_limits  # noqa: E402
-
 # --- Mode test hors-ligne ---------------------------------------------------
 # Activé uniquement avec SPORT_ENERGY_TEST_MODE=mock. La couche d'accès aux
 # données est alors remplacée par une base en mémoire (mongomock) : aucun
 # accès réseau, aucune donnée de production. Utile quand MongoDB Atlas est
 # injoignable (pare-feu, IP non autorisée, CI hors-ligne).
 MOCK_DB = os.environ.get("SPORT_ENERGY_TEST_MODE", "").strip().lower() == "mock"
+
+# En mode mock, la suite doit être autosuffisante : si server/.env (non
+# versionné) est absent, on fournit un secret JWT/streaming déterministe pour
+# que la signature des jetons (auth et playback média) fonctionne sans dépendre
+# d'un fichier d'environnement local. Valeurs réservées aux tests, jamais
+# utilisées hors de la suite mock.
+if MOCK_DB:
+    os.environ.setdefault("JWT_SECRET", "mock-suite-only-jwt-secret-not-for-production")
+    os.environ.setdefault("MEDIA_STREAM_SIGNING_SECRET", "mock-suite-only-media-stream-secret-not-for-production")
+
+from app.config import get_settings  # noqa: E402
+from app.main import app  # noqa: E402
+from app.ratelimit import reset_rate_limits  # noqa: E402
 
 if MOCK_DB:
     import mongomock

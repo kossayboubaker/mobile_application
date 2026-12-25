@@ -4,6 +4,65 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 04 — 2026-12-26
+
+### Phase courante
+Phase 7 (features & logique métier) / Phase 3 (modules athlète). Vérification
+transverse Phase 8 (tests) et Phase 9 (qualité).
+
+### Tâche réalisée
+**Moteur de programme adaptatif par règles** (backlog B9, `SPORT_ENERGY_MASTER_SPEC.md`
+§2), première brique de « gestion intelligente des programmes » réellement
+implémentée et non simplement documentée : génération **déterministe** et
+**explicable** (aucune IA générative), **validation humaine** (aperçu → activation)
+et **versionning** (historique conservé, ancienne version `superseded`).
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/athlete/program_service.py` | créé |
+| `backend/app/routers/athlete_programs.py` | créé |
+| `backend/tests/test_program_api.py` | créé |
+| `backend/app/athlete/schemas.py` | modifié (`ProgramActivate`) |
+| `backend/app/main.py` | modifié (routeur) |
+| `backend/app/indexes.py` | modifié (`training_programs`) |
+| `backend/tests/helpers.py` | modifié (nettoyage) |
+| `backend/tests/conftest.py` | modifié (secrets de test mock) |
+| `backend/app/cv/video_analysis_service.py` | modifié (validation conteneur) |
+| `docs/AI_AUTOMATION_LOG.md` / `_REPORT.md` / `_ROADMAP.md` / `_BACKLOG.md` | modifiés |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_program_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **4 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **61 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### Problèmes restants
+- Les 22 tests `skipped` restent des tests de parité live Express/FastAPI (serveurs non lancés).
+- L'application réelle des index `training_programs` (`--apply`) dépend d'un MongoDB
+  joignable (voir blocage Atlas) ; le mode mock exerce bien la création d'index.
+- Migration des endpoints IA Express (`/ai/*`) vers FastAPI : toujours en attente (B4).
+
+### Dépendances externes / blocages
+- **MongoDB Atlas injoignable** depuis l'environnement (handshake TLS) → validation live hors mock impossible.
+- **Serveurs Express/FastAPI non lancés** → parité live ignorée (`skip`).
+- **OpenRouter** : crédits épuisés → aucune fonctionnalité IA générative réelle activée.
+
+### Recommandation pour la prochaine tâche
+1. **Priorité owner** : brancher le moteur de programme côté Flutter (écran de
+   prévisualisation/activation consommant `/api/athlete/program/*`).
+2. Poursuivre une tâche vérifiable hors-ligne : **états vides des graphiques** (R3, P5)
+   ou **quotas IA par utilisateur** (P9, B4) après migration d'un premier endpoint `/ai/*`.
+
+### Conformité aux règles de sécurité
+- Aucune donnée supprimée ; aucune écriture de production ; aucune ressource cloud créée.
+- Aucun secret exposé/committé (`check_secrets.py` vert) ; secrets de test réservés au mode mock.
+- Travail exclusif sur la branche **`version_cloud`**, aucun merge dans `main`.
+- Résultats de tests rapportés tels qu'exécutés (aucune affirmation non vérifiée).
+
+---
+
 ## Session 02 — 2026-12-26
 
 ### Phase courante

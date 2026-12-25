@@ -11,6 +11,7 @@ from .routers import (
     athlete_goals,
     athlete_measurements,
     athlete_profile,
+    athlete_programs,
     auth,
     catalog,
     health,
@@ -53,6 +54,8 @@ def create_app() -> FastAPI:
     app.include_router(athlete_measurements.router, prefix="/api")
     app.include_router(athlete_goals.router, prefix="/api")
     app.include_router(athlete_classification.router, prefix="/api")
+    # Phase 3 (§2) — moteur de programme adaptatif par règles (additif, FastAPI-only).
+    app.include_router(athlete_programs.router, prefix="/api")
     # Étape 4 — moteur analytique avancé (additif, FastAPI-only).
     app.include_router(athlete_analytics.router, prefix="/api")
     # Phase 5 — Computer Vision & 3D Fitness (additif, FastAPI-only).

@@ -545,3 +545,19 @@ class ActivityCreate(BaseModel):
     @classmethod
     def _clean_groups(cls, value):
         return _norm_string_list(value, 12, 50, "groupes musculaires")
+
+
+class ProgramActivate(BaseModel):
+    """Activation explicite (validation humaine) d'un programme généré."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    label: Annotated[str | None, Field(max_length=80)] = None
+    note: Annotated[str | None, Field(max_length=500)] = None
+
+    @field_validator("label", "note", mode="before")
+    @classmethod
+    def _strip(cls, value):
+        if isinstance(value, str):
+            return value.strip() or None
+        return value

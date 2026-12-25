@@ -158,3 +158,72 @@ impact fonctionnel (fichier de test uniquement).
 ### Étape 4 — Suite
 Voir `docs/AI_AUTOMATION_REPORT.md` (session 03) pour le bilan et la tâche
 suivante recommandée.
+
+---
+
+## Session 04 — 2026-12-26
+
+**Objectif :** livrer le **moteur de programme adaptatif par règles** (item P7,
+déterministe, testable) — seule grande fonctionnalité encore absente de la Phase 3.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : **`version_cloud`** (HEAD `13a93be`, commit de référence demandé par
+  le propriétaire). Aucun merge dans `main`.
+- Documents lus : roadmap, log, rapport, backlog (`docs/AI_AUTOMATION_*`).
+- **Baseline mesurée avant modification** (env Python 3.12 `/opt/se-venv`) :
+  - `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) →
+    **57 passed, 22 skipped, 0 failed**.
+  - `python scripts/check_secrets.py` → `Secret scan passed.`
+- Corrections préalables d'environnement de test (nécessaires pour une baseline
+  verte sans `server/.env`) :
+  - `backend/tests/conftest.py` : secrets de test déterministes (`JWT_SECRET`,
+    `MEDIA_STREAM_SIGNING_SECRET`) posés **avant** l'import de `app.main` en mode mock.
+  - `backend/app/cv/video_analysis_service.py` : validation d'en-tête de
+    conteneur vidéo (`looks_like_video`) avant chargement du runtime → un fichier
+    corrompu renvoie `400` (et non `503`), sans dépendre de MediaPipe/OpenCV.
+
+### Étape 1 — Tâche sélectionnée
+**P7 — Moteur de programme adaptatif par règles** (backlog B9). Conforme au
+cahier des charges (`SPORT_ENERGY_MASTER_SPEC.md` §2) : génération par règles
+déterministes, explication des recommandations, validation humaine, versionning.
+Tâche vérifiable **hors-ligne** et **non destructive**.
+
+### Étape 2 — Implémentation
+- `backend/app/athlete/program_service.py` (nouveau) : moteur déterministe
+  consommant profil athlète (niveau, disponibilité, matériel, blessures),
+  objectifs actifs (`fitness_goals`) et catalogue d'exercices
+  (`db.exercises`). Sélection **reproductible** (jeux identiques ⇒ programme
+  identique), exclusion prudente des muscles des zones blessées, matériel
+  normalisé (alias FR→jetons catalogue), prescriptions par objectif
+  (séries/reps/repos/tempo), répartition hebdomadaire (1→6 séances).
+  - `generate_plan` : **aperçu, aucune écriture**.
+  - `activate_plan` : régénère côté serveur, **versionne** (v1, v2 …) et marque
+    l'ancienne version `superseded` (jamais supprimée) — validation humaine.
+  - `build_adaptation` : recommandation d'adaptation **indicative**
+    (`autoApplied=False`) basée sur l'adhérence réelle (`activity_service`).
+- `backend/app/routers/athlete_programs.py` (nouveau) : `POST /api/athlete/program/generate`,
+  `POST /api/athlete/program/activate`, `GET /api/athlete/program/current`,
+  `GET /api/athlete/program/history`, `GET /api/athlete/program/adaptation`,
+  `GET /api/athlete/program/{version_id}`.
+- `backend/app/athlete/schemas.py` : schéma `ProgramActivate` (label, note).
+- `backend/app/main.py` : enregistrement du routeur (préfixe `/api`).
+- `backend/app/indexes.py` : index `training_programs` (id unique, `userId+isActive`,
+  `userId+version`) — additif, idempotent.
+- `backend/tests/helpers.py` : nettoyage `training_programs` entre tests.
+- `backend/tests/test_program_api.py` (nouveau) : 4 tests (déterminisme +
+  pilotage par profil ; exclusion matériel/blessures ; activation → versions +
+  historique + isolation entre utilisateurs ; adaptation dépendant d'un
+  programme actif).
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_program_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **4 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **61 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+- **Bug réel corrigé pendant les tests** : `get_plan_version` référençait `db`
+  sans l'affecter (`NameError`) → corrigé (`db = get_db()`).
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 04) pour le bilan et la tâche suivante.

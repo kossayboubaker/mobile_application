@@ -24,7 +24,7 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 | B6 | Migration SQLite→Mongo idempotente (mesures, séances, eau) | P3 | à faire | Plan documenté (`MIGRATION_GAP_ANALYSIS.md`), non exécuté. |
 | B7 | Tests de parité live en CI (serveurs Express+FastAPI) | P8/P10 | bloqué | Nécessite services lancés + Atlas. |
 | B8 | Dictionnaire KPI (formule/source/limites) | P9/P10 | à faire | Audit BI. |
-| B9 | Moteur de programme adaptatif par règles (déterministe) | P7 | à faire | Absent du cahier des charges actuel. |
+| B9 | Moteur de programme adaptatif par règles (déterministe) | P7 | fait | Session 04 : `backend/app/athlete/program_service.py` (génération déterministe + explication + validation humaine + versionning) + routeur `backend/app/routers/athlete_programs.py` + index `training_programs` + 4 tests. Reste : branchement UI Flutter. |
 | B10 | Consolidation des index MongoDB (chemins chauds) | P3/P9 | fait | Session 02 : `app/indexes.py` + `scripts/ensure_indexes_cli.py` (additif, idempotent, non destructif) + 4 tests. |
 
 ## 3. Bugs / risques connus
@@ -48,3 +48,4 @@ _Aucune nouvelle demande explicite fournie. Les sessions suivantes complètent c
 - 2026-12-26 : priorisation de B1 (débloquer les tests) — réalisée.
 - 2026-12-26 (Session 02) : B2/B3/R1 vérifiés (déjà implémentés et couverts) ; B10 (index MongoDB) réalisé.
 - 2026-12-26 (Session 03) : stabilité de la suite Flutter — dé-flake du test média « resume positions » (R4) ; `flutter test` 193/193.
+- 2026-12-26 (Session 04) : B9 (moteur de programme adaptatif par règles) réalisé — backend déterministe, versionné, testé ; baseline backend 61 passés / 22 ignorés.

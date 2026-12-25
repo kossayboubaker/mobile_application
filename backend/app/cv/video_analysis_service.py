@@ -72,6 +72,29 @@ def validate_extension(filename: str | None) -> str:
     return suffix
 
 
+# Signatures de conteneurs vidéo autorisés (offset attendu, octets attendus).
+_VIDEO_CONTAINER_SIGNATURES = (
+    (4, b"ftyp"),                  # ISO BMFF : MP4, MOV, M4V
+    (0, b"\x1a\x45\xdf\xa3"),      # EBML : WEBM, MKV
+    (0, b"RIFF"),                  # RIFF : AVI
+)
+
+
+def looks_like_video(path: Path, probe_bytes: int = 16) -> bool:
+    """Vérifie légèrement le conteneur du fichier, sans MediaPipe ni OpenCV.
+
+    Rejette immédiatement un fichier manifestement invalide (400) avant de
+    charger le runtime d'analyse, et sans dépendre de la disponibilité du
+    modèle ou des bibliothèques sur le serveur.
+    """
+    try:
+        with path.open("rb") as handle:
+            header = handle.read(probe_bytes)
+    except OSError:
+        return False
+    return any(header[offset : offset + len(sig)] == sig for offset, sig in _VIDEO_CONTAINER_SIGNATURES)
+
+
 def landmarks_from_result(result) -> dict[str, dict]:
     poses = getattr(result, "pose_landmarks", None) or []
     if not poses:
@@ -102,6 +125,9 @@ def analyze_video_file(
         if spec is None:
             raise ApiError(400, f"Exercice inconnu : {exercise_id}.")
         exercise_id = spec["id"]
+
+    if not looks_like_video(path):
+        raise ApiError(400, "Vidéo illisible ou corrompue.")
 
     cv2, mp, mp_python, vision = _load_runtime()
     capture = cv2.VideoCapture(str(path))

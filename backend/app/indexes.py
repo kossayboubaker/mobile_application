@@ -68,6 +68,11 @@ INDEX_SPECS: dict[str, tuple[IndexSpec, ...]] = {
     "athlete_profiles": (
         IndexSpec((("userId", 1),), "uniq_athlete_profile_user", unique=True),
     ),
+    "training_programs": (
+        IndexSpec((("id", 1),), "uniq_training_program_id", unique=True),
+        IndexSpec((("userId", 1), ("isActive", 1)), "user_active_program"),
+        IndexSpec((("userId", 1), ("version", -1)), "user_program_versions"),
+    ),
     "cv_sessions": (
         IndexSpec((("userId", 1), ("endedAt", -1)), "user_cv_sessions_recent"),
         IndexSpec((("userId", 1), ("exerciseId", 1)), "user_cv_sessions_exercise"),
