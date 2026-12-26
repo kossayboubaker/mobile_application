@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../services/ai_proxy_service.dart';
 import '../../theme/sport_energy_colors.dart';
 
 class ChatPage extends StatefulWidget {
@@ -12,19 +13,8 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _messageController = TextEditingController();
   final List<ChatMessage> _messages = [];
   final ScrollController _scrollController = ScrollController();
+  final AiProxyService _aiService = AiProxyService();
   bool _isLoading = false;
-
-  // Réponses prédéfinies du chatbot
-  final Map<String, String> _botResponses = {
-    'bonjour': 'Bonjour ! Comment puis-je vous aider avec votre fitness aujourd\'hui ? 💪',
-    'salut': 'Salut ! Prêt pour une nouvelle séance ? 🏋️',
-    'exercice': 'Je recommende des squats, pompes et planches pour commencer !',
-    'régime': 'Une alimentation équilibrée avec protéines, légumes et glucides complexes est idéale.',
-    'motivation': 'Vous faites du bon travail ! Continuez comme ça 🎯',
-    'calories': 'Trackez vos calories dans l\'app pour mieux gérer votre alimentation.',
-    'santé': 'N\'oubliez pas de boire de l\'eau et de bien vous reposer !',
-    'merci': 'Avec plaisir ! N\'hésitez pas si vous avez d\'autres questions 😊',
-  };
 
   @override
   void initState() {
@@ -57,39 +47,22 @@ class _ChatPageState extends State<ChatPage> {
     _scrollToBottom();
     _messageController.clear();
 
-    // Simuler une réponse du bot
-    _simulateBotResponse(text);
+    // Interroger l'assistant (RAG serveur : catalogue d'exercices + CIQUAL)
+    _requestAssistantReply(text);
   }
 
-  void _simulateBotResponse(String userMessage) {
+  Future<void> _requestAssistantReply(String userMessage) async {
     setState(() {
       _isLoading = true;
     });
 
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        _isLoading = false;
-      });
+    final response = await _aiService.askGymQuestion(userMessage);
+    if (!mounted) return;
 
-      String response = _generateResponse(userMessage.toLowerCase());
-      _addBotMessage(response);
+    setState(() {
+      _isLoading = false;
     });
-  }
-
-  String _generateResponse(String userMessage) {
-    // Recherche de mots-clés dans le message
-    for (String keyword in _botResponses.keys) {
-      if (userMessage.contains(keyword)) {
-        return _botResponses[keyword]!;
-      }
-    }
-
-    // Réponses par défaut
-    if (userMessage.contains('?')) {
-      return 'Je suis spécialisé dans le fitness et la nutrition. Posez-moi des questions sur les exercices, l\'alimentation ou la motivation !';
-    }
-
-    return 'Je ne suis pas sûr de comprendre. Je peux vous aider avec le fitness, la nutrition et la motivation !';
+    _addBotMessage(response);
   }
 
   @override
@@ -172,7 +145,7 @@ class _ChatPageState extends State<ChatPage> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             Text(
-              'Réponses automatiques',
+              'Assistant RAG',
               style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
             ),
           ],
@@ -204,7 +177,7 @@ class _ChatPageState extends State<ChatPage> {
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    "Cet assistant répond à des questions générales de fitness. Pour des conseils personnalisés par IA, utilisez 'Ask Me Gym' depuis votre dashboard.",
+                    "Assistant connecté au coach IA : réponses issues du catalogue d'exercices et de la base nutritionnelle CIQUAL 2025. Pour un avis médical, consultez un professionnel de santé.",
                     style: TextStyle(fontSize: 12, color: SportEnergyColors.textSecondary),
                   ),
                 ),
