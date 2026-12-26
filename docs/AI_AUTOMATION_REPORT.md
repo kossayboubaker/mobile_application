@@ -4,6 +4,55 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 14 — 2026-12-26 (Phase 2/P9 — migration du flux social)
+
+### Phase courante
+Phase 2 (backend) / Phase 9 (migration Express → FastAPI) : achèvement de la
+migration des dernières routes métier résiduelles côté Express.
+
+### Tâche réalisée
+Migration de **`/api/publications*`** (flux social : liste, création, likes,
+commentaires, suppression) — dernier bloc de routes Express hors services
+externes — vers FastAPI, en **parité stricte** avec `server/src/routes.js`.
+
+### Fichiers modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/services/publication_service.py` | créé (sérialisation + logique) |
+| `backend/app/routers/publications.py` | créé (6 routes sous `/api`) |
+| `backend/app/main.py` | modifié (routeur inclus avant le proxy) |
+| `backend/tests/test_publications_api.py` | créé (7 tests) |
+| `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `backend/README.md` | modifiés |
+| `docs/AI_AUTOMATION_{LOG,REPORT,ROADMAP,BACKLOG}.md` | modifiés |
+
+### Contrat respecté (identique à Express)
+- `GET /publications` : pagination (`limit` ≤ 100 défaut 30, `offset`), filtres
+  `authorId` et `q` (contenu, insensible à la casse) ; auth optionnelle
+  (`likedByMe`/`canDelete` calculés selon le lecteur).
+- `POST /publications` : auth requise ; `content` 1–2000 car. (sinon **400**),
+  `imageUrl` HTTPS ≤ 1000 car. (sinon **400**), `tags` ≤ 5 (`#` retiré),
+  réponse **201** `{publication}`.
+- `POST /publications/{id}/like` : bascule ; `{liked, likesCount}`.
+- `GET/POST /publications/{id}/comments` : tri chronologique (≤ 100), texte 1–500.
+- `DELETE /publications/{id}` : auteur ou admin (sinon **403**) ; supprime aussi
+  les commentaires.
+- `id` invalide (`ObjectId.isValid` faux) → **400** `Identifiant invalide.` ;
+  ressource absente → **404**.
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest backend/tests/test_publications_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **7 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **111 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox ; modifications 100 % Python) |
+
+### Blocages
+Aucun pour cette tâche. Restent hors périmètre : index live (`--apply` avec
+`MONGODB_URI`), vérification MongoDB/B2 live, tests Flutter/ADB sur poste local.
+
+---
+
 ## Session 13 — 2026-12-26 (Phase 9/B4 — migration IA)
 
 ### Phase courante

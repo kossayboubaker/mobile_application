@@ -85,10 +85,12 @@ Limite de corps 8 Mio → `413 {"error": "Charge utile trop volumineuse."}`.
 
 ## Hors périmètre Lot 4 (restent sur Express, relayés par le proxy de secours si configuré)
 
-- Publications sociales, défis/équipes, messagerie, statistiques avancées.
-- Les routes **IA** (`/ai/calories`, `/ai/ask`, `/ai/meal-analysis`) et
-  **nutrition** (`/nutrition/*`) ont depuis été migrées vers FastAPI (Phases 9) et
-  ne figurent plus dans ce périmètre résiduel.
+- Défis/équipes, messagerie, statistiques avancées.
+- Les routes **IA** (`/ai/calories`, `/ai/ask`, `/ai/meal-analysis`), **nutrition**
+  (`/nutrition/*`) et **publications** (`/publications*`) ont depuis été migrées
+  vers FastAPI (Phase 9) et ne figurent plus dans ce périmètre résiduel. Toutes
+  les routes métier Express disposent désormais d'un équivalent FastAPI natif ;
+  le proxy ne sert plus que de filet de sécurité optionnel.
 
 ## Ordre de bascule prévu
 

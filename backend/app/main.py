@@ -19,6 +19,7 @@ from .routers import (
     health_data,
     media,
     proxy,
+    publications,
     users,
 )
 
@@ -64,6 +65,8 @@ def create_app() -> FastAPI:
     # Phase 9 — migration IA/nutrition depuis Express (additif ; /ai/calories,
     # /ai/ask, /ai/meal-analysis, /nutrition/search, /nutrition/barcode/{barcode}).
     app.include_router(ai.router, prefix="/api")
+    # Phase 9 — migration du flux social depuis Express (additif ; /publications*).
+    app.include_router(publications.router, prefix="/api")
     # Alias de santé du socle initial.
     app.include_router(health.router, prefix="/api/v1")
     # Route attrape-tout (proxy Express optionnel via EXPRESS_FALLBACK_URL, sinon 404).

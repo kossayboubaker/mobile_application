@@ -29,12 +29,12 @@ SPORT_ENERGY_TEST_MODE=mock python -m pytest backend/tests -q
 
 ### Résultat mesuré
 ```
-104 passed, 22 skipped, 5 warnings in 11.64s
+111 passed, 22 skipped, 5 warnings in 11.74s
 ```
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests réussis | **104** |
+| Tests réussis | **111** |
 | Tests ignorés | **22** |
 | Tests échoués | **0** |
 
@@ -42,8 +42,8 @@ SPORT_ENERGY_TEST_MODE=mock python -m pytest backend/tests -q
 
 Auth, utilisateurs, catalogue, données santé, profil/mesures/objectifs/
 classification/programme/analytique athlète, CV, médias, IA (calories, ask,
-**meal-analysis**), nutrition, quotas IA, santé (`/api/health`), index, parité
-inter-serveurs.
+**meal-analysis**), nutrition, **publications (flux social)**, quotas IA,
+santé (`/api/health`), index, parité inter-serveurs.
 
 ### Détail des 22 tests ignorés (raisons réelles)
 
@@ -133,7 +133,7 @@ sont pas fournis (voir §2).
 
 | Suite | Statut | Preuve |
 | --- | --- | --- |
-| Backend FastAPI (mock) | ✅ | `104 passed, 22 skipped, 0 failed` |
+| Backend FastAPI (mock) | ✅ | `111 passed, 22 skipped, 0 failed` |
 | Scan secrets | ✅ | `Secret scan passed.` |
 | Express (smoke/security) | ⚠️ non exécuté | nécessite base + serveur live |
 | Flutter (analyze/test) | ⚠️ non exécuté | SDK absent du sandbox |

@@ -721,4 +721,65 @@ Migration IA désormais complète côté FastAPI (calories/ask/meal-analysis +
 nutrition). Restes : index en live (`--apply` avec `MONGODB_URI`), vérif.
 MongoDB/B2 live, tests Flutter/ADB sur poste local.
 
+---
+
+## Session 14 — 2026-12-26
+
+**Objectif :** terminer la migration des dernières routes Express résiduelles
+hors services externes : le flux social `POST/GET/DELETE /api/publications*`
+(utilisé par Flutter `publication_service.dart` / `publications_page.dart`), en
+parité stricte avec `server/src/routes.js`, avec tests et sauvegarde sur
+`origin/version_cloud`.
+
+### Étape 0 — Reprise de contexte
+- Branche `version_cloud`, HEAD `8612328`, arbre propre.
+- Environnement de test opérationnel (`/workspace/.venv`, Python 3.12.16).
+
+### Étape 1 — Lecture du code source réel
+- `server/src/routes.js` (l.612-788) : `serializePublication`, `GET /publications`,
+  `POST /publications`, `POST /publications/:id/like`,
+  `GET/POST /publications/:id/comments`, `DELETE /publications/:id`.
+- `lib/services/publication_service.dart` + `lib/models/publication.dart` :
+  contrat Flutter attendu (champs `likedByMe`, `commentsCount`, `canDelete`, …).
+- Conventions FastAPI : `serialization.py` (`ok`, `iso_js`, `clamp_limit`,
+  `clamp_offset`), `security.py` (`get_optional_user`, `require_user`,
+  `ADMIN_ROLE_ALIASES`), `errors.py` (`ApiError`).
+
+### Étape 2 — Implémentation
+- `backend/app/services/publication_service.py` (nouveau) : `serialize_publication`,
+  `list_publications`, `create_publication`, `toggle_like`, `list_comments`,
+  `add_comment`, `delete_publication` — parité stricte (validations 400, `403`
+  auteur/admin, `404`, `ObjectId.isValid` → 400 « Identifiant invalide. »,
+  `createdAt` ISO-8601).
+- `backend/app/routers/publications.py` (nouveau) : 6 routes montées sous `/api`.
+- `backend/app/main.py` : routeur `publications` inclus **avant** le proxy.
+
+### Étape 3 — Tests (`backend/tests/test_publications_api.py`)
+7 tests (auth requise, cycle complet création→feed→like→commentaire→suppression,
+validations de création, permissions de suppression, identifiants invalides/404,
+validations de commentaire, filtres & pagination) avec `mongomock` et fixture
+d'isolation (purge des collections sociales).
+
+### Étape 4 — Documentation
+- `ARCHITECTURE.md` : `/publications*` passées de « non migrées » à « migrées » ;
+  routeur `publications.py` ajouté au tableau ; diagramme mis à jour.
+- `API_DOCUMENTATION.md` : nouvelle section 8 « Publications » ; renumérotation
+  des sections suivantes ; proxy ne liste plus aucune route résiduelle.
+- `backend/README.md` : section résiduelle mise à jour.
+
+### Étape 5 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_publications_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **7 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **111 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox ; modif. 100 % Python) |
+
+### Étape 6 — Suite
+Migration Express → FastAPI désormais complète pour l'ensemble des routes métier
+(catalogue, auth, users, sessions/meals/water, publications, IA, nutrition). Le
+proxy ne sert plus que de filet de sécurité optionnel. Restes : index en live
+(`--apply` avec `MONGODB_URI`), vérif. MongoDB/B2 live, tests Flutter/ADB sur
+poste local.
+
 

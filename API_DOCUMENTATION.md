@@ -202,7 +202,28 @@
 
 ---
 
-## 8. IA & nutrition (`ai.py`)
+## 8. Publications (flux social) (`publications.py`)
+
+Migration additive depuis Express (`server/src/routes.js`) ; contrat HTTP identique.
+
+| Méthode | Chemin | Accès | Description |
+| --- | --- | --- | --- |
+| GET | `/api/publications` | public (user optionnel) | Liste paginée (`limit` ≤ 100, défaut 30 ; `offset`) ; filtres `authorId`, `q` (contenu, insensible à la casse). |
+| POST | `/api/publications` | auth | Création : `content` (1–2000 car.), `imageUrl` (HTTPS, ≤ 1000 car.), `tags` (≤ 5, `#` retiré), `workoutId` optionnel. |
+| POST | `/api/publications/{id}/like` | auth | Bascule le like du lecteur ; réponse `{liked, likesCount}`. |
+| GET | `/api/publications/{id}/comments` | public | Commentaires triés par date croissante (≤ 100). |
+| POST | `/api/publications/{id}/comments` | auth | Ajout d'un commentaire (`text` 1–500 car.). |
+| DELETE | `/api/publications/{id}` | auth (auteur ou admin) | Supprime la publication et ses commentaires ; `403` sinon. |
+
+**Notes** :
+- `id` invalide (`ObjectId.isValid` faux) → `400 {"error": "Identifiant invalide."}` ;
+  publication absente → `404`.
+- Chaque publication sérialisée expose `likedByMe`, `commentsCount`, `createdAt`
+  (ISO-8601) et `canDelete` (auteur ou admin).
+
+---
+
+## 9. IA & nutrition (`ai.py`)
 
 | Méthode | Chemin | Accès | Limiteur | Description |
 | --- | --- | --- | --- | --- |
@@ -222,9 +243,9 @@
 
 ---
 
-## 9. Médias (`media.py`)
+## 10. Médias (`media.py`)
 
-### 9.1 Catalogue & lecture (routeur utilisateur)
+### 10.1 Catalogue & lecture (routeur utilisateur)
 
 | Méthode | Chemin | Accès | Limiteur |
 | --- | --- | --- | --- |
@@ -235,7 +256,7 @@
 | GET | `/api/media/cache/manifest` | auth | — |
 | GET/HEAD | `/api/media/stream/{token}` | public (token signé) | stream |
 
-### 9.2 Administration média (routeur admin)
+### 10.2 Administration média (routeur admin)
 
 | Méthode | Chemin | Accès | Limiteur |
 | --- | --- | --- | --- |
@@ -251,7 +272,7 @@
 
 ---
 
-## 10. Administration (`admin.py`)
+## 11. Administration (`admin.py`)
 
 | Méthode | Chemin | Accès | Description |
 | --- | --- | --- | --- |
@@ -259,18 +280,19 @@
 
 ---
 
-## 11. Route de secours (`proxy.py`)
+## 12. Route de secours (`proxy.py`)
 
 | Méthode | Chemin | Accès | Comportement |
 | --- | --- | --- | --- |
 | GET/POST/PUT/PATCH/DELETE/OPTIONS | `/*` (attrape-tout) | public | Proxy vers `EXPRESS_FALLBACK_URL` si défini ; sinon `404`. Exclu d'OpenAPI. |
 
-Routes actuellement servies par ce proxy (non migrées) : `/publications*`
-(voir [ARCHITECTURE.md](./ARCHITECTURE.md#4-backend-express-api-de-secours)).
+Toutes les routes métier historiquement servies par Express disposent désormais
+d'un équivalent FastAPI natif ; le proxy ne sert plus que de filet de sécurité
+optionnel (voir [ARCHITECTURE.md](./ARCHITECTURE.md#4-backend-express-api-de-secours)).
 
 ---
 
-## 12. Fournisseur IA (externe, jamais appelé par le mobile)
+## 13. Fournisseur IA (externe, jamais appelé par le mobile)
 
 Le mobile appelle toujours FastAPI. FastAPI peut appeler OpenRouter côté serveur
 si `OPENROUTER_API_KEY` est configurée ; sinon il répond en mode **repli

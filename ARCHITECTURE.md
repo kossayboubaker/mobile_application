@@ -26,8 +26,8 @@ backends** qui partagent la même base **MongoDB Atlas** :
                        │ REST /api/*
                        ▼
         ┌────────────────────────────┐     EXPRESS_FALLBACK_URL     ┌──────────────────────┐
-        │     FastAPI gateway :8000  │ ───── proxy (routes non ─────▶│  Express API :3000    │
-        │  backend/app/routers/*      │       migrées uniquement)     │  server/src/routes.js │
+        │     FastAPI gateway :8000  │ ───── proxy (filet de ───────▶│  Express API :3000    │
+        │  backend/app/routers/*      │       sécurité optionnel)     │  server/src/routes.js │
         └──────────────┬─────────────┘                               └───────────┬──────────┘
                        │ PyMongo                                                  │ mongodb driver
                        ▼                                                          ▼
@@ -84,7 +84,8 @@ sous le préfixe `/api` (contrats identiques à Express pour compatibilité Flut
 | `athlete_programs.py` | Moteur de programme adaptatif (règles) | `/api` |
 | `athlete_analytics.py` | Analytique avancée (+ export CSV) | `/api` |
 | `athlete_cv.py` | Computer Vision & anatomie 3D | `/api` |
-| `ai.py` | IA (calories, ask) + nutrition (search, barcode) | `/api` |
+| `ai.py` | IA (calories, ask, meal-analysis) + nutrition (search, barcode) | `/api` |
+| `publications.py` | Flux social (publications, likes, commentaires) | `/api` |
 | `proxy.py` | Attrape-tout de secours vers Express | `/` |
 
 Ordre d'enregistrement important : tous les routeurs spécifiques sont inclus
@@ -130,22 +131,25 @@ désactivé, aucun identifiant).
   `JWT_SECRET`, `ADMIN_*`, `OPENROUTER_*`, `ENABLE_DEMO_ACCOUNTS`, …).
 - Auth : `server/src/auth.js`, jetons : `server/src/tokens.js`.
 
-Routes Express **non encore migrées** (servies via le proxy de secours) :
+Routes Express **migrées** vers FastAPI (plus proxifiées) :
 
-| Méthode | Chemin Express | État FastAPI |
+| Méthode | Chemin | État FastAPI |
 | --- | --- | --- |
-| GET | `/publications` | non migré (Express) |
-| POST | `/publications` | non migré (Express) |
-| POST | `/publications/:id/like` | non migré (Express) |
-| GET | `/publications/:id/comments` | non migré (Express) |
-| POST | `/publications/:id/comments` | non migré (Express) |
-| DELETE | `/publications/:id` | non migré (Express) |
+| GET | `/publications` | migré (`publications.py`) |
+| POST | `/publications` | migré (`publications.py`) |
+| POST | `/publications/:id/like` | migré (`publications.py`) |
+| GET | `/publications/:id/comments` | migré (`publications.py`) |
+| POST | `/publications/:id/comments` | migré (`publications.py`) |
+| DELETE | `/publications/:id` | migré (`publications.py`) |
 
-Toutes les autres routes Express (catalogue, auth, users, sessions/meals/water,
-IA calories/ask/**meal-analysis**, nutrition) ont un équivalent FastAPI natif.
-`POST /ai/meal-analysis` est désormais migré : il identifie les aliments d'une
+Toutes les routes métier Express (catalogue, auth, users, sessions/meals/water,
+publications, IA calories/ask/**meal-analysis**, nutrition) ont désormais un
+équivalent FastAPI natif. `POST /ai/meal-analysis` identifie les aliments d'une
 photo via le fournisseur vision (OpenRouter) et renvoie `503` explicite si la
 clé vision est absente — aucune valeur calorique n'est produite par cette route.
+Le flux social (`/publications*`) est servi nativement par `publications.py`
+(liste, création, likes, commentaires, suppression) avec `get_optional_user` /
+`require_user`.
 
 ### 4.1 Proxy de secours (`backend/app/routers/proxy.py`)
 
@@ -217,7 +221,7 @@ JWT : HS256 (`jwt_secret`, `jwt_expires_in` par défaut `15m`). Refresh opaque d
 | --- | --- | --- |
 | Développement / tests hors-ligne | `mongomock` (`SPORT_ENERGY_TEST_MODE=mock`) | `pytest backend/tests` — aucune connexion réseau |
 | Développement live | MongoDB Atlas via `server/.env` | `/api/health` vérifie la connexion réelle |
-| Secours | Express `:3000` via `EXPRESS_FALLBACK_URL` | routes non migrées uniquement |
+| Secours | Express `:3000` via `EXPRESS_FALLBACK_URL` | filet de sécurité optionnel (aucune route métier résiduelle) |
 
 ---
 
