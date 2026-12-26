@@ -6,6 +6,26 @@
 
 ---
 
+## 0. Règle obligatoire (opposable)
+
+La règle du propriétaire fait foi :
+[docs/REGLE_DEV_TEST_TELEPHONE_PHYSIQUE.md](REGLE_DEV_TEST_TELEPHONE_PHYSIQUE.md).
+
+Boucle imposée (§5) :
+
+DÉVELOPPEMENT → TESTS AUTOMATISÉS → INSTALLATION SUR TÉLÉPHONE → TEST PHYSIQUE → CORRECTIONS → VALIDATION → COMMIT → PUSH.
+
+Rapport obligatoire après chaque tâche (§6) : nom de la tâche, modifications,
+fichiers modifiés, résultats backend / `flutter analyze` / `flutter test`,
+détection ADB + modèle d'appareil, version APK installée, tests réellement
+réalisés sur le téléphone, bugs corrigés, résultat (`validé`/`bloqué`), hash du
+commit, confirmation du push sur `origin/version_cloud`.
+
+Accès physique (§4) : si l'environnement de travail (ex. TRAE Cloud) n'a **pas**
+d'ADB/USB, **ne pas prétendre** que les tests physiques ont été exécutés —
+identifier la limitation et demander uniquement les interventions nécessaires
+sur le PC, puis reprendre les tests dès que l'accès est disponible.
+
 ## 1. Pré-requis (poste local, pas le sandbox cloud)
 
 - Flutter SDK (`flutter --version`) et plateforme Android (SDK/platform-tools).

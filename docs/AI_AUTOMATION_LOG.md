@@ -537,4 +537,11 @@ Voir `docs/AI_AUTOMATION_REPORT.md` (session 10). Reste (poste local, `adb`
 absent en sandbox) : exécuter la procédure sur un appareil physique. Puis
 poursuite : vérification **MongoDB / Backblaze B2** (accès externes requis).
 
+### Complément — règle du propriétaire
+La règle « dev + test sur téléphone physique » a été fournie par le propriétaire
+et **stockée** dans `docs/REGLE_DEV_TEST_TELEPHONE_PHYSIQUE.md` ; elle est
+référencée depuis `docs/ANDROID_DEVICE_TESTING.md` (§0). Diagnostic d'accès :
+`adb`/Android SDK **absents** en sandbox (pas d'USB) → tests physiques
+**non exécutés** (jamais simulés), à faire sur un poste local avec ADB.
+
 
