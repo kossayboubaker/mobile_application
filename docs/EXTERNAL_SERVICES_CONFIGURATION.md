@@ -19,6 +19,10 @@
 - Rotation possible : documenter pour chaque clé l'usage et le propriétaire.
 - Les tests hors-ligne (mode `SPORT_ENERGY_TEST_MODE=mock`, `flutter test`)
   fonctionnent **sans** ces accès ; ils ne doivent jamais dépendre d'un service réel.
+- **Vérification lecture seule** de l'état des accès (jamais de valeur affichée) :
+  `python backend/scripts/verify_integrations.py` (configuration) puis
+  `--probe` (sondes réseau en lecture seule pour les services déjà configurés).
+  À exécuter après chaque fourniture d'accès.
 
 ---
 
@@ -91,9 +95,16 @@
 
 ## 7. État des dépendances (résumé)
 
-| Service | Accès fourni ? | Débloque |
-| --- | --- | --- |
-| MongoDB Atlas | non (URI/mot de passe du cluster M0 `cluster0.0b9jyoz`) | validation d'intégration backend live, `--apply` index |
-| Backblaze B2 | non | upload/serving média réel |
-| Pinterest | non | récupération métadonnées média |
-| Fournisseur IA | non (crédits) | fonctionnalités IA génératives réelles |
+État vérifié en Session 15 via `backend/scripts/verify_integrations.py`
+(lecture seule, aucun secret affiché). Les **hôtes** sont joignables via le
+proxy egress (contrôle HTTP), mais **aucun accès n'est authentifié** :
+
+| Service | Réseau joignable ? | Accès fourni/configuré ? | Blocage | Débloque |
+| --- | --- | --- | --- | --- |
+| MongoDB Atlas | ✅ | non | `blocked_config` (MONGODB_URI absent) | validation backend live, `--apply` index |
+| Backblaze B2 | ✅ (`s3.*.backblazeb2.com` : 403) | non | `blocked_config` (endpoint/région/clés) | upload/serving média réel |
+| Pinterest | ✅ (API : 401) | non (live) | `limited` (métadonnées seules) | récupération métadonnées média |
+| Fournisseur IA | ✅ (`/models` : 200) | non (crédits) | `blocked_config` (clé absente) | fonctionnalités IA génératives réelles |
+
+Preuve de non-régression : `python -m pytest backend/tests -q`
+(`SPORT_ENERGY_TEST_MODE=mock`) → **120 passed, 22 skipped, 0 failed**.

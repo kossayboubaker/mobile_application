@@ -4,6 +4,57 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 15 — 2026-12-26 (Section 11 — accès navigateur, services externes & intégrations)
+
+### Phase courante
+Intégrations externes (MongoDB Atlas, Backblaze B2, Pinterest, fournisseur IA) :
+vérification de l'état réel, outillage de vérification, documentation exigée.
+
+### Tâche réalisée
+Vérification **en lecture seule** de l'état des quatre services externes,
+préparation d'un **vérificateur d'intégrations** (code prêt à l'emploi, sans
+secret), et mise à jour de la documentation obligatoire. Aucune connexion n'est
+revendiquée : toutes les intégrations restent **bloquées faute d'accès fournis**.
+
+### Fichiers modifiés / créés
+| Fichier | Type |
+| --- | --- |
+| `backend/scripts/verify_integrations.py` | créé (vérificateur lecture seule) |
+| `backend/tests/test_verify_integrations.py` | créé (9 tests hors-ligne) |
+| `docs/INTEGRATIONS_STATUS.md` | modifié (§0 vérification + résultat, lignes réseau) |
+| `docs/EXTERNAL_SERVICES_CONFIGURATION.md` | modifié (§1 outil, §7 état des dépendances) |
+| `docs/AI_AUTOMATION_{LOG,REPORT}.md` | modifiés |
+
+### Résultat vérifié (lecture seule, aucun secret affiché)
+- Réseau (proxy egress) : hôtes **joignables**, mais **aucun accès authentifié**.
+  openrouter `/models` → 200 ; Pinterest API → 401 ; B2 S3 → 403 ; B2 API → 401 ;
+  `cloud.mongodb.com` → 303.
+- `verify_integrations.py` → `ok=false` : MongoDB / B2 / IA `blocked_config`
+  (variables absentes), Pinterest `limited` (métadonnées seules ; inventaire 406
+  = 279 `permission_required` + 127 `pending_verification`, 0 autorisé).
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest backend/tests/test_verify_integrations.py -q` | **9 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **120 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox ; modifications 100 % Python/docs) |
+
+### Blocages
+Aucun accès externe fourni (`server/.env` absent). Prérequis propriétaire :
+MongoDB `MONGODB_URI` + IP allowlist ; B2 endpoint/région/clés restreintes au
+préfixe `media/` ; clé fournisseur IA ; éventuel jeton OAuth Pinterest (lecture).
+Après fourniture → `verify_integrations.py --probe` attendu `ready`.
+
+### Sécurité / conformité
+- Aucun secret en clair (ni en dépôt, ni dans les logs, ni dans les docs).
+- Sondes strictement en lecture seule ; aucune donnée créée/modifiée/supprimée.
+- Aucun contournement d'authentification ; aucune connexion simulée ou inventée.
+- Médias Pinterest : métadonnées seules, aucun téléchargement/republication.
+
+---
+
 ## Session 14 — 2026-12-26 (Phase 2/P9 — migration du flux social)
 
 ### Phase courante

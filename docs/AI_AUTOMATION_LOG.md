@@ -783,3 +783,73 @@ proxy ne sert plus que de filet de sécurité optionnel. Restes : index en live
 poste local.
 
 
+## Session 15 — 2026-12-26
+
+**Objectif :** exécuter le rôle « Accès navigateur, services externes et
+intégrations autorisées » : vérifier l'état **réel** des intégrations (MongoDB
+Atlas, Backblaze B2, Pinterest, fournisseur IA), préparer l'outillage de
+vérification et tenir à jour la documentation exigée — **sans fabriquer de
+connexion**.
+
+### Étape 0 — Reprise de contexte
+- Branche : **`trae/agent-HUaHoz`** (HEAD `227ff26`), arbre propre.
+- Sandbox réinitialisé → env Python 3.12 recréé (`/workspace/.venv`, `uv` +
+  `setuptools<81` pour mongomock 4.1.2). Flutter/`adb` absents.
+- `server/.env` **absent** ; aucun secret dans l'environnement (vérifié par nom
+  de variable).
+
+### Étape 1 — Vérification réseau (egress) en lecture seule
+Contrôle HTTP via le proxy egress. Tous les hôtes sont **joignables** mais
+**aucun n'est authentifié** :
+
+| Cible | Résultat |
+| --- | --- |
+| `openrouter.ai/api/v1/models` | HTTP 200 |
+| `api.pinterest.com/v5/user_account` | HTTP 401 (auth requise) |
+| `s3.us-west-004.backblazeb2.com` | HTTP 403 (auth requise) |
+| `api.backblazeb2.com/b2api/v3/b2_authorize_account` | HTTP 401 (auth requise) |
+| `cloud.mongodb.com` | HTTP 303 |
+
+### Étape 2 — Outillage préparé (section F : « préparer le code »)
+- `backend/scripts/verify_integrations.py` (nouveau) : vérificateur **lecture
+  seule** de l'état des intégrations (config seule, ou `--probe`). **N'affiche
+  jamais de valeur de secret** (noms de variables + booléens uniquement). Les
+  sondes ne s'exécutent que si le service est configuré et se limitent à des
+  opérations de lecture : MongoDB `ping`, B2 `HeadObject` sur clé sentinelle,
+  IA `GET /models`.
+- `backend/tests/test_verify_integrations.py` (nouveau) : 9 tests hors-ligne
+  (états bloqués/configurés, sondes OK/échec via fakes, absence de fuite de
+  secret dans le rapport).
+
+### Étape 3 — Documentation exigée mise à jour
+- `docs/INTEGRATIONS_STATUS.md` : §0 « Vérification automatisée » + résultat
+  mesuré ; lignes « Réseau (egress) joignable » ; renvoi au vérificateur.
+- `docs/EXTERNAL_SERVICES_CONFIGURATION.md` : §1 (outil de vérification) ;
+  §7 état des dépendances (distinction **joignable** ≠ **authentifié**).
+
+### Étape 4 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **120 passed, 22 skipped, 0 failed** (+9) |
+| `python backend/scripts/verify_integrations.py` | `ok=false` (mongodb/b2/ai `blocked_config` ; pinterest `limited`) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox ; modif. 100 % Python/docs) |
+
+### Étape 5 — Accès à fournir par le propriétaire (aucun secret en dépôt)
+1. **MongoDB Atlas** : `MONGODB_URI` (utilisateur least-privilege `readWrite`
+   sur `sport_energy`) + autoriser l'IP d'exécution (Network Access).
+2. **Backblaze B2** : `MEDIA_S3_ENDPOINT_URL`/`_REGION`/`_BUCKET` + clés
+   read/write restreintes au préfixe `media/`.
+3. **Fournisseur IA** : `OPENROUTER_API_KEY` (+ crédits).
+4. **Pinterest** : jeton OAuth lecture (métadonnées) — sinon intégration limitée
+   à l'inventaire local (mode autorisé actuel).
+
+Après fourniture : `python backend/scripts/verify_integrations.py --probe` doit
+passer à `ready`.
+
+### Étape 6 — Suite
+Appliquer les index en live (`ensure_indexes_cli.py --apply`) une fois
+`MONGODB_URI` fourni ; tests Flutter/ADB sur poste local ; tests B2/Pinterest
+live après autorisation.
+
+
