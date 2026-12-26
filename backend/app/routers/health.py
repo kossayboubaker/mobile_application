@@ -25,10 +25,10 @@ def _collection_counts(db) -> dict[str, int]:
 
 @router.get("/health")
 def health():
+    settings = get_settings()
     try:
         db = get_db()
         db.command("ping")
-        settings = get_settings()
         return {
             "ok": True,
             "dbConnected": True,
@@ -51,7 +51,12 @@ def health():
                 "ok": False,
                 "dbConnected": False,
                 "service": "sport-energy-fastapi",
+                "uriConfigured": bool(settings.mongodb_uri),
                 "error": "Base de données indisponible.",
                 "detail": type(error).__name__,
+                "hint": (
+                    "Définir MONGODB_URI dans server/.env (aucun secret dans les logs) "
+                    "et autoriser l'IP de l'exécution dans MongoDB Atlas."
+                ),
             },
         )

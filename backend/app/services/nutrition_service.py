@@ -4,11 +4,17 @@ Porté fidèlement à partir de `server/src/ai.js` : mêmes règles de tokenisat
 de notation d'appariement d'aliments et mêmes arrondis (Math.round JS). Aucune
 valeur n'est inventée : toute estimation provient de la table CIQUAL 2025
 présente en base (`foods`). Aucun appel à un fournisseur IA externe.
+
+Contient également `nutrition_search` (recherche CIQUAL) et `barcode_lookup`
+(Open Food Facts) : ces deux fonctions reproduisent le contrat des routes
+Express `POST /nutrition/search` et `GET /nutrition/barcode/:barcode`.
 """
 
 import math
 import re
 from typing import Any
+
+import httpx
 
 from .text_utils import STOPWORDS, strip_accents, tokenize
 
@@ -19,6 +25,9 @@ __all__ = [
     "food_match_score",
     "find_best_food",
     "calculate_calories",
+    "map_food_to_record",
+    "nutrition_search",
+    "barcode_lookup",
 ]
 
 _escape_regex = re.escape
@@ -217,4 +226,168 @@ def calculate_calories(db, dishes_with_portions: Any) -> dict:
         },
         "model": "deterministic-ciqual-2025",
         "tokens_used": 0,
+    }
+
+
+def map_food_to_record(food: dict) -> dict:
+    """Port de `mapFoodToRecord` (`server/src/ai.js`).
+
+    Contrat consommé par le client Flutter (`FoodNutritionRecord.fromJson`) :
+    `nutrientsPer100G` regroupe `energyKcal`, `proteinG`, `carbohydrateG`, `fatG`.
+    """
+    source = food.get("source")
+    normalized_source = (
+        "ANSES CIQUAL 2025" if source == "anses_ciqual_2025" else (source or "ANSES CIQUAL 2025")
+    )
+    source_id = food.get("id") or food.get("source_code") or ""
+    return {
+        "source": normalized_source,
+        "sourceId": str(source_id),
+        "name": food.get("name"),
+        "dataType": (
+            "Plat curé"
+            if food.get("type") == "curated_dish"
+            else "Table de composition nutritionnelle"
+        ),
+        "sourceUrl": "https://ciqual.anses.fr/",
+        "nutrientsPer100G": {
+            "energyKcal": food.get("kcal_100g"),
+            "proteinG": food.get("protein_100g"),
+            "carbohydrateG": food.get("carbs_100g"),
+            "fatG": food.get("fat_100g"),
+        },
+    }
+
+
+def nutrition_search(db, query: Any, source: Any = None) -> dict:
+    """Port de `nutritionSearch` (`server/src/ai.js`).
+
+    Recherche déterministe dans la collection `foods` (annuaire CIQUAL).
+    Retourne `{"foods": [...], "source": ...}` ou `{"error", "status"}`.
+    """
+    cleaned = str(query or "").strip()
+    if len(cleaned) < 2 or len(cleaned) > 120:
+        return {"error": "La recherche doit contenir de 2 à 120 caractères.", "status": 400}
+
+    tokens = tokenize(cleaned)
+    if not tokens:
+        return {"foods": []}
+
+    strict_queries = [
+        {
+            "$or": [
+                {"name": re.compile(_escape_regex(token), re.IGNORECASE)},
+                {"description": re.compile(_escape_regex(token), re.IGNORECASE)},
+            ]
+        }
+        for token in tokens
+    ]
+
+    foods: list[dict] = []
+    seen: set = set()
+
+    def add_foods(docs) -> None:
+        for doc in docs:
+            if len(foods) >= 20:
+                return
+            key = doc.get("id")
+            if key is None:
+                key = str(doc.get("_id"))
+            if key in seen:
+                continue
+            seen.add(key)
+            foods.append(doc)
+
+    if len(tokens) > 1:
+        strict = db.foods.find({"type": "ciqual", "$and": strict_queries}).limit(15)
+        add_foods(strict)
+
+    if len(foods) < 15:
+        loose_pattern = re.compile(
+            "|".join(_escape_regex(token) for token in tokens), re.IGNORECASE
+        )
+        loose = db.foods.find(
+            {
+                "type": "ciqual",
+                "$or": [
+                    {"name": loose_pattern},
+                    {"group": loose_pattern},
+                    {"subgroup": loose_pattern},
+                ],
+            }
+        ).limit(30)
+        add_foods(loose)
+
+    ranked = sorted(
+        foods,
+        key=lambda food: food_match_score(food.get("name") or "", tokens),
+        reverse=True,
+    )[:10]
+    return {"foods": [map_food_to_record(food) for food in ranked], "source": source or "ciqual"}
+
+
+_off_barcode_pattern = re.compile(r"^\d{8,14}$")
+
+
+def _off_number(value: Any) -> Any:
+    """Reproduit `typeof value === 'number' && Number.isFinite && value >= 0`."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) and math.isfinite(value) and value >= 0:
+        return value
+    return None
+
+
+async def barcode_lookup(barcode: Any, *, timeout_seconds: float = 15.0) -> dict:
+    """Port de `barcodeLookup` (`server/src/ai.js`) : Open Food Facts v2.
+
+    Retourne `{"food": {...}}`, `{"food": None}` (produit absent) ou
+    `{"error", "status"}`. Aucun secret n'est journalisé ; aucun contenu n'est
+    stocké ni redistribué (simple récupération de métadonnées publiques).
+    """
+    normalized = str(barcode or "").strip()
+    if not _off_barcode_pattern.match(normalized):
+        return {"error": "Le code-barres doit contenir 8 à 14 chiffres.", "status": 400}
+
+    url = f"https://world.openfoodfacts.org/api/v2/product/{normalized}.json"
+    params = {"fields": "product_name,product_name_fr,nutriments,code"}
+    headers = {"User-Agent": "SportEnergy/1.0 (nutrition lookup)"}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds, connect=4.0)) as client:
+            response = await client.get(url, params=params, headers=headers)
+    except httpx.HTTPError as exc:
+        return {"error": f"Open Food Facts inaccessible: {exc.__class__.__name__}", "status": 502}
+
+    if not (200 <= response.status_code < 300):
+        return {"error": "Open Food Facts indisponible.", "status": 502}
+
+    try:
+        data = response.json()
+    except ValueError:
+        return {"error": "Open Food Facts indisponible.", "status": 502}
+
+    if data.get("status") != 1 or not data.get("product"):
+        return {"food": None}
+
+    product = data["product"] or {}
+    nutriments = product.get("nutriments") or {}
+    name = (
+        product.get("product_name_fr")
+        or product.get("product_name")
+        or f"Produit {normalized}"
+    ).strip()
+    return {
+        "food": {
+            "source": "Open Food Facts",
+            "sourceId": normalized,
+            "name": name,
+            "dataType": "Open Food Facts product",
+            "sourceUrl": f"https://world.openfoodfacts.org/product/{normalized}",
+            "nutrientsPer100G": {
+                "energyKcal": _off_number(nutriments.get("energy-kcal_100g")),
+                "proteinG": _off_number(nutriments.get("proteins_100g")),
+                "carbohydrateG": _off_number(nutriments.get("carbohydrates_100g")),
+                "fatG": _off_number(nutriments.get("fat_100g")),
+            },
+        }
     }

@@ -61,7 +61,8 @@ def create_app() -> FastAPI:
     app.include_router(athlete_analytics.router, prefix="/api")
     # Phase 5 — Computer Vision & 3D Fitness (additif, FastAPI-only).
     app.include_router(athlete_cv.router, prefix="/api")
-    # Phase 9 — migration IA/nutrition depuis Express (additif ; 1er endpoint : /ai/calories).
+    # Phase 9 — migration IA/nutrition depuis Express (additif ; /ai/calories,
+    # /ai/ask, /nutrition/search, /nutrition/barcode/{barcode}).
     app.include_router(ai.router, prefix="/api")
     # Alias de santé du socle initial.
     app.include_router(health.router, prefix="/api/v1")

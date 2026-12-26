@@ -4,6 +4,83 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 11 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 2 (backend & base) / Phase 9 (performance, sécurité, qualité) / Phase 6
+(intégration Flutter ↔ FastAPI) — diagnostic de l'écart de connexion MongoDB
+signalé par le propriétaire **et** poursuite de la migration Express → FastAPI
+avec les routes `/nutrition/*`.
+
+### Tâche réalisée
+1. **Diagnostic de l'écart `/api/health` (`ok=false`, `dbConnected=false`,
+   `ServerSelectionTimeoutError`).** L'écart est **normal** : les suites
+   automatisées tournent en `SPORT_ENERGY_TEST_MODE=mock` (mongomock, aucune
+   connexion réseau) tandis que `/api/health` interroge la base réelle. Deux 503
+   distincts existent — sandbox (`RuntimeError`, `MONGODB_URI` absent) vs poste
+   local (`ServerSelectionTimeoutError`, URI présent mais cluster injoignable).
+   Aucune connexion Atlas n'a été établie ni prétendue.
+2. **Migration additive de `/nutrition/*` vers FastAPI** (fin du « Reste » de
+   B4). Port fidèle de `server/src/ai.js` : `POST /api/nutrition/search`
+   (`source=ciqual` déterministe **ou** `source=openfoodfacts`) et
+   `GET /api/nutrition/barcode/{barcode}` (Open Food Facts v2). Contrat HTTP
+   identique à Express ; limiteur 30 req/min ; aucune copie/stockage de média.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/services/nutrition_service.py` | modifié (`map_food_to_record`, `nutrition_search`, `barcode_lookup`) |
+| `backend/app/routers/ai.py` | modifié (`POST /nutrition/search`, `GET /nutrition/barcode/{barcode}`) |
+| `backend/app/routers/health.py` | modifié (`uriConfigured` + `hint` non secret sur l'échec) |
+| `backend/app/main.py` | modifié (commentaire routeur) |
+| `backend/tests/test_nutrition_api.py` | créé (16 tests) |
+| `backend/tests/test_health_api.py` | créé (2 tests) |
+| `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md` | créé (diagnostic + actions, sans secret) |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+| `docs/INTEGRATIONS_STATUS.md` | modifié (nutrition migrée, diagnostic Mongo) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_nutrition_api.py backend/tests/test_health_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **18 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **95 passed, 22 skipped, 0 failed** (+18) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **NON exécutés** (Flutter/Dart absents de ce sandbox) |
+
+Les 18 nouveaux tests verrouillent : mapping du contrat CIQUAL
+(`nutrientsPer100G`), exclusion des plats curés, validation de requête (2–120),
+tokens vides, limiteur 429 ; barcode (format 8–14 chiffres, succès avec `httpx`
+simulé, produit absent → `{"food": null}`, fournisseur `503` → `502`, erreur
+réseau → `502`) ; et le contrat d'échec `/api/health` (diagnostic + non-fuite).
+
+### Blocages
+- **Flutter non disponible dans ce sandbox** : `flutter analyze` / `flutter test`
+  **non exécutés cette session** (résultats non inventés). La modification est
+  **100 % Python** : aucun fichier Dart n'a été touché, aucun impact côté mobile.
+- **MongoDB Atlas** : `server/.env` absent → base non configurée depuis le
+  sandbox (503 attendu). Actions propriétaire listées dans
+  `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md`.
+- **Backblaze B2 / Pinterest / OpenRouter** : accès non fournis → inchangé.
+- **ADB / appareil physique** : absent du sandbox → tests physiques non exécutés.
+- Les 22 tests `skipped` restent des tests de parité live Express/FastAPI.
+
+### Conformité
+- Aucune donnée inventée ni simulée ; aucune valeur de secret exposée
+  (URI jamais journalisée, réponse d'échec sans fuite — testée).
+- Aucune donnée supprimée ; aucune écriture de production ; aucune ressource
+  cloud créée ; aucun index appliqué.
+- Aucun commit sur `main`, aucun force push ; `check_secrets.py` vert.
+- Résultats de tests rapportés tels qu'exécutés.
+
+### Tâche suivante recommandée
+1. Reste B4 : `POST /ai/meal-analysis` (dépend du fournisseur vision — bloqué).
+2. **Analyse statique Flutter** à exécuter dans un environnement disposant du SDK
+   (ici absent) pour confirmer l'absence de régression côté mobile.
+3. Vérification **MongoDB / Backblaze B2** (accès externes requis), puis tests
+   **ADB sur téléphone physique** (poste local).
+
+---
+
 ## Session 10 — 2026-12-26 (Phase 13)
 
 ### Phase courante

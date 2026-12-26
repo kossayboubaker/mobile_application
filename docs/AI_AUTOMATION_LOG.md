@@ -544,4 +544,68 @@ référencée depuis `docs/ANDROID_DEVICE_TESTING.md` (§0). Diagnostic d'accès
 `adb`/Android SDK **absents** en sandbox (pas d'USB) → tests physiques
 **non exécutés** (jamais simulés), à faire sur un poste local avec ADB.
 
+---
+
+## Session 11 — 2026-12-26
+
+**Objectif :** deux tâches indépendantes non bloquées par des services externes —
+(1) diagnostic de l'écart `/api/health` `dbConnected=false` remonté par le
+propriétaire, (2) poursuite de la migration Express → FastAPI avec les routes
+`/nutrition/*` (fin du « Reste » de B4).
+
+### Étape 0 — Audit / reprise de contexte
+- Branche : **`version_cloud`** (HEAD `d61b833`, synchronisé avec
+  `origin/version_cloud`). Aucun merge dans `main`, aucun force push.
+- Environnement : Python 3.12 disponible ; **Flutter/Dart ABSENTS** de ce sandbox
+  (contrairement aux sessions précédentes) et `adb` absent → `flutter analyze` /
+  `flutter test` **non exécutables ici**.
+- **Baseline mesurée** (`SPORT_ENERGY_TEST_MODE=mock`, venv Python 3.12) :
+  `python -m pytest backend/tests -q` → **77 passed, 22 skipped, 0 failed** ;
+  `python scripts/check_secrets.py` → `Secret scan passed.`
+- `server/.env` **absent** → `MONGODB_URI` non configuré.
+
+### Étape 1 — Diagnostic MongoDB (écart tests/`health`)
+- Cause : les tests tournent en `SPORT_ENERGY_TEST_MODE=mock` (mongomock, aucune
+  connexion réseau) ; `/api/health` interroge réellement la base via
+  `db.command("ping")`. La suite peut donc être verte **alors que la base est
+  injoignable**.
+- Deux 503 distincts : sandbox (`RuntimeError`, URI absent) vs poste local
+  (`ServerSelectionTimeoutError`, URI présent mais cluster injoignable).
+- Correctif non destructif : `/api/health` (échec) expose désormais
+  `uriConfigured` + un `hint` non secret. Document complet :
+  `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md`.
+
+### Étape 2 — Migration `/nutrition/*` vers FastAPI (suite B4)
+Port fidèle de `server/src/ai.js` (contrat Express identique) :
+- `POST /api/nutrition/search` : `source=ciqual` (recherche déterministe CIQUAL)
+  ou `source=openfoodfacts` (barcode) ;
+- `GET  /api/nutrition/barcode/{barcode}` (Open Food Facts v2).
+Seule la limitation de débit (`ai_rate_limit`, 30 req/min) s'applique, comme
+Express ; **pas** de quota IA (routes nutrition déterministes). Migration
+**additive** : Express reste actif.
+
+### Étape 3 — Implémentation
+- `backend/app/services/nutrition_service.py` : `map_food_to_record`,
+  `nutrition_search`, `barcode_lookup` (httpx, timeout, `User-Agent`, aucune
+  donnée stockée/redistribuée).
+- `backend/app/routers/ai.py` : `POST /ai/nutrition/search` + `GET
+  /nutrition/barcode/{barcode}` (+ docstring à jour).
+- `backend/app/routers/health.py` : `uriConfigured` + `hint` sur l'échec.
+- `backend/app/main.py` : commentaire de routeur actualisé.
+- `backend/tests/test_nutrition_api.py` (nouveau, 16 tests) et
+  `backend/tests/test_health_api.py` (nouveau, 2 tests).
+
+### Étape 4 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_nutrition_api.py backend/tests/test_health_api.py -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **18 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **95 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox ; modif. 100 % Python) |
+
+### Étape 5 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 11). Reste B4 : `/ai/meal-analysis`
+(fournisseur vision). Autres restes : vérification MongoDB/B2 (accès externes),
+tests ADB (poste local).
+
 

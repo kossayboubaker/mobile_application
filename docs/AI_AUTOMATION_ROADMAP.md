@@ -32,8 +32,8 @@
 | P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02) ; états vides des graphiques (R3) complétés Session 06. Reste : accessibilité. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
 | P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`) ; **branchement UI Flutter fait** (Session 05 : `athlete_program_page` + service + modèles + tests). Intégration média Pinterest finalisée en **métadonnées seules** (Session 09). |
-| P8 | Tests automatisés & corrections | 🟡 En cours | **216 tests Flutter verts** (Session 09 ; suite stabilisée Session 03) ; backend hors-ligne (mongomock) : **77 passés, 22 ignorés** (Session 08, +11 tests quotas/fournisseur IA ; Session 09, +5 tests contrat Pinterest). |
-| P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. **Quotas IA journaliers par utilisateur + gestion normalisée des erreurs fournisseur** livrés (Session 08 : `/ai/calories` + `/ai/ask`, `ai_usage`). Reste : dict. KPI, accessibilité. |
+| P8 | Tests automatisés & corrections | 🟡 En cours | **216 tests Flutter verts** (dernière mesure Session 09/10 ; Flutter absent du sandbox en Session 11 → non ré-exécuté) ; backend hors-ligne (mongomock) : **95 passés, 22 ignorés** (Session 11 : +18 tests `nutrition` + `health` ; Session 08/09 : quotas IA + contrat Pinterest). |
+| P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. **Quotas IA journaliers par utilisateur + gestion normalisée des erreurs fournisseur** livrés (Session 08). Session 11 : routes **`/nutrition/*`** migrées vers FastAPI (contrat Express identique, limiteur seul) ; `/api/health` enrichi (`uriConfigured`/`hint`, sans fuite). Reste : dict. KPI, accessibilité. |
 | P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
 
 ## File de tâches (ordre de priorité)
@@ -52,6 +52,7 @@
 12. **P7 — Finalisation Media Library Pinterest** ✅ (fait Session 09 : modes d'intégration autorisés, métadonnées uniquement ; `dry_run` transmis + contrat de rapport corrigé, 5 tests). Reste : import live (droits + identifiants externes).
 13. **P3/P9 — Vérification complète MongoDB + Backblaze B2** (à faire : nécessite accès externes).
 14. **P10/P3 — Préparation des tests locaux sur téléphone Android (ADB)** ✅ (fait Session 10 : scripts locaux alignés sur FastAPI `:8000` + option `adb reverse`, procédure `docs/ANDROID_DEVICE_TESTING.md` actualisée pour `version_cloud`). Reste : exécution sur un poste local (`adb` absent en sandbox).
+15. **P9/B4 + P2 — Migration `/nutrition/*` vers FastAPI + diagnostic MongoDB** ✅ (fait Session 11 : `POST /api/nutrition/search` (ciqual + openfoodfacts) et `GET /api/nutrition/barcode/{barcode}`, contrat Express identique, 16 tests ; `/api/health` enrichi `uriConfigured`/`hint` sans fuite + 2 tests ; diagnostic complet dans `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md`). Reste B4 : `/ai/meal-analysis` (fournisseur vision).
 
 ## Blocages connus (environnement)
 
@@ -59,5 +60,12 @@
   M0 `cluster0.0b9jyoz` (TLS validé, `tlsAllowInvalidCertificates=False`). Reste à
   mettre à jour `MONGODB_URI` dans `server/.env`. En attendant, l'intégration
   backend tourne en mode `SPORT_ENERGY_TEST_MODE=mock`.
+  - **Écart tests / `/api/health`** : normal — les tests utilisent `mongomock`
+    (aucune connexion réseau) alors que `/api/health` interroge la base réelle.
+    `server/.env` est **absent en sandbox** → `/api/health` renvoie 503
+    (`RuntimeError`). Voir `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md` (Session 11).
 - **Serveurs Express/FastAPI non lancés** → tests de parité ignorés (`skip`).
 - **OpenRouter** : crédits épuisés → fonctionnalités IA en repli local déterministe.
+- **Flutter / Dart absents du sandbox** (Session 11) → `flutter analyze` /
+  `flutter test` **non exécutables** ici ; à relancer dans un environnement doté
+  du SDK. Les modifications de Session 11 sont 100 % Python (aucun fichier Dart).
