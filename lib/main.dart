@@ -107,6 +107,7 @@ import 'pages/athlete/muscle_map_page.dart';
 // Premium Subscription
 import 'pages/subscription_page.dart';
 import 'pages/admin/admin_backend_status_page.dart';
+import 'pages/catalogue/catalogue_page.dart';
 import 'routes/app_routes.dart';
 
 void main() async {
@@ -311,6 +312,7 @@ class MyApp extends StatelessWidget {
             const AdminBackendStatusPage(),
         AppRoutes.subscription: (context) => const SubscriptionPage(),
         AppRoutes.publications: (context) => const PublicationsPage(),
+        AppRoutes.catalogue: (context) => const CataloguePage(),
       },
       debugShowCheckedModeBanner: false,
     );

@@ -296,6 +296,13 @@ class _HomePageState extends State<HomePage>
                       Navigator.pushNamed(context, AppRoutes.publications),
                 ),
                 ActionButton(
+                  icon: Icons.menu_book,
+                  label: 'Catalogue',
+                  color: SportEnergyColors.emerald,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.catalogue),
+                ),
+                ActionButton(
                   icon: Icons.settings,
                   label: 'Profil',
                   color: SportEnergyColors.lime,

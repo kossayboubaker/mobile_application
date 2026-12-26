@@ -111,4 +111,7 @@ class AppRoutes {
 
   // Subscription / Premium
   static const String subscription = '/subscription';
+
+  // Catalogue produit SPORT ENERGY
+  static const String catalogue = '/catalogue';
 }

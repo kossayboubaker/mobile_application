@@ -47,6 +47,8 @@ flutter:
     - assets/data/
     - assets/images/posters/
     - assets/models/
+    - assets/catalogue/pages/
+    - book_catalogue/SPORT_ENERGY_Catalogue_2026.pdf
   fonts:
     - family: SpaceGrotesk
       fonts:
