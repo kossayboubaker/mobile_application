@@ -660,4 +660,65 @@ Reste B4 : `/ai/meal-analysis` (vision). Appliquer les index en live
 (`ensure_indexes_cli.py --apply`) une fois `MONGODB_URI` fourni ; re-jouer Flutter
 sur un poste avec SDK.
 
+---
+
+## Session 13 — 2026-12-26
+
+**Objectif :** terminer le dernier reste de la migration IA (Phase 9/B4) :
+porter `POST /api/ai/meal-analysis` d'Express vers FastAPI, en parité stricte,
+avec tests, puis sauvegarder sur `origin/version_cloud`.
+
+### Étape 0 — Reprise de contexte
+- Branche `version_cloud`, HEAD `b3ed321`, arbre propre.
+- Environnement de test reconstruit (le sandbox avait été réinitialisé) :
+  - Python du système = 3.14 (wheels `pydantic-core` indisponibles) → venv créé
+    avec **Python 3.12.16** (version cible du projet) ;
+  - `pip install -r backend/requirements-dev.txt -r backend/requirements.txt` +
+    `setuptools<81` (mongomock 4.1.2 requiert `pkg_resources`, retiré de
+    setuptools ≥ 81). Aucune modification des fichiers de requirements.
+
+### Étape 1 — Lecture du code source réel
+- `server/src/ai.js#mealPhotoAnalysis` (l.529-573) : validation image
+  (`data:image/`, sinon 400), taille (`>6 Mio`, sinon 413), `503` si
+  `OPENROUTER_API_KEY` absente, appel vision, extraction JSON, `422` si aucun
+  aliment, `502` en cas d'échec.
+- Helpers `extractJsonObject` (l.500) et `sanitizeSuggestion` (l.511) à porter.
+- Route Express : `routes.js` (`router.post('/ai/meal-analysis', aiRateLimit, …)`).
+- Portage côté FastAPI : `ai_provider.call_openrouter` + `config.openrouter_vision_model`.
+
+### Étape 2 — Implémentation (`backend/app/services/ai_service.py`)
+- Porté `_extract_json_object`, `_sanitize_suggestion` (+ `_clamp_js_number`) et
+  `meal_photo_analysis`, en parité stricte avec la version JS :
+  - `_clamp_js_number` reproduit `Number` + `Number.isFinite` via `js_number`
+    (normalise les entiers comme `JSON.stringify`) ;
+  - swap portion min/max, alternatives filtrées (chaînes, ≤ 5, ≤ 120 car.),
+    confiance bornée `[0,1]`.
+- Porté la route dans `backend/app/routers/ai.py`
+  (`POST /api/ai/meal-analysis`, `ai_rate_limit` + `enforce_ai_quota`, comme les
+  autres routes `/ai/*`). Commentaire mis à jour dans `backend/app/main.py`.
+
+### Étape 3 — Tests (`backend/tests/test_ai_api.py`)
+9 tests ajoutés (image invalide 400, photo trop volumineuse 413, `503` sans clé,
+sanitisation complète des items, JSON encadré par ```, `422` sans aliment,
+`502` non-JSON, `502` erreur fournisseur, rate-limit 429). Fournisseur simulé via
+`monkeypatch` de `ai_service.call_openrouter` — aucun appel réseau réel.
+
+### Étape 4 — Documentation
+- `ARCHITECTURE.md` : `/ai/meal-analysis` retiré des routes « non migrées » ;
+  marqué migré (avec `503` si clé absente).
+- `API_DOCUMENTATION.md` : ligne de route ajoutée ; proxy ne liste plus que
+  `/publications*`.
+
+### Étape 5 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **104 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox ; modif. 100 % Python) |
+
+### Étape 6 — Suite
+Migration IA désormais complète côté FastAPI (calories/ask/meal-analysis +
+nutrition). Restes : index en live (`--apply` avec `MONGODB_URI`), vérif.
+MongoDB/B2 live, tests Flutter/ADB sur poste local.
+
 

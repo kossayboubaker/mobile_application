@@ -140,10 +140,12 @@ Routes Express **non encore migrées** (servies via le proxy de secours) :
 | GET | `/publications/:id/comments` | non migré (Express) |
 | POST | `/publications/:id/comments` | non migré (Express) |
 | DELETE | `/publications/:id` | non migré (Express) |
-| POST | `/ai/meal-analysis` | non migré (Express, dépend d'un fournisseur vision) |
 
 Toutes les autres routes Express (catalogue, auth, users, sessions/meals/water,
-IA calories/ask, nutrition) ont un équivalent FastAPI natif.
+IA calories/ask/**meal-analysis**, nutrition) ont un équivalent FastAPI natif.
+`POST /ai/meal-analysis` est désormais migré : il identifie les aliments d'une
+photo via le fournisseur vision (OpenRouter) et renvoie `503` explicite si la
+clé vision est absente — aucune valeur calorique n'est produite par cette route.
 
 ### 4.1 Proxy de secours (`backend/app/routers/proxy.py`)
 

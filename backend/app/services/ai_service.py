@@ -7,9 +7,12 @@ réponse **déterministe locale** est renvoyée (aucune donnée inventée) ; un 
 `warning` explicite est ajouté lorsque le repli résulte d'une erreur fournisseur.
 """
 
+import json
+import math
 import re
 
 from ..config import get_settings
+from ..serialization import js_number
 from .ai_provider import AiProviderError, call_openrouter
 from .text_utils import strip_accents, tokenize
 
@@ -228,3 +231,140 @@ async def ask_gym(db, question) -> dict:
             "tokens_used": 0,
             "warning": f"Fournisseur IA indisponible: {error}",
         }
+
+
+# --- Vision repas (`/ai/meal-analysis`) --------------------------------------
+# Port de `mealPhotoAnalysis` (`server/src/ai.js`). Le fournisseur vision renvoie
+# uniquement des **aliments identifiés** (nom, alternatives, plage de portion,
+# confiance visuelle) — jamais de valeurs caloriques : celles-ci sont calculées
+# ensuite à partir de sources vérifiées (CIQUAL 2025) via `/ai/calories`.
+
+_MEAL_VISION_SYSTEM_PROMPT = (
+    "Tu analyses une photo de repas pour Sport Energy. Réponds UNIQUEMENT avec un "
+    "JSON valide de la forme {\"items\":[{\"name\":\"...\",\"alternatives\":[\"...\"],"
+    "\"portionMinG\":100,\"portionMaxG\":200,\"visualConfidence\":0.5}]}. Donne 1 à 4 "
+    "aliments visibles, noms simples en français, portions réalistes en grammes, "
+    "confiance visuelle entre 0 et 1. Ne fournis AUCUNE valeur calorique ou "
+    "nutritionnelle : elles seront calculées à partir de sources vérifiées."
+)
+
+_MAX_IMAGE_DATA_URL_CHARS = 6 * 1024 * 1024
+_MISSING = object()
+
+
+def _extract_json_object(text: str) -> dict:
+    """Extrait le premier objet JSON d'une réponse modèle (parité `extractJsonObject`)."""
+    cleaned = re.sub(r"^```(?:json)?", "", text, count=1, flags=re.IGNORECASE)
+    cleaned = re.sub(r"```$", "", cleaned, count=1).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        raise ValueError("JSON introuvable")
+    return json.loads(cleaned[start : end + 1])
+
+
+def _clamp_js_number(value, low: float, high: float, fallback: float):
+    """Reproduit `clamp` (Number + Number.isFinite) de `sanitizeSuggestion`.
+
+    `_MISSING` correspond à une clé absente en JS (`Number(undefined) === NaN`).
+    Les valeurs finies intégrales sont normalisées en entiers pour que la
+    sérialisation JSON soit identique à `JSON.stringify` côté Express.
+    """
+    if value is _MISSING:
+        return fallback
+    number = js_number(value)
+    if not math.isfinite(number):
+        return fallback
+    clamped = min(max(number, low), high)
+    if float(clamped).is_integer() and abs(clamped) < 1e15:
+        return int(clamped)
+    return clamped
+
+
+def _sanitize_suggestion(item) -> dict | None:
+    """Nettoie une suggestion d'aliment (parité `sanitizeSuggestion`)."""
+    if not isinstance(item, dict):
+        return None
+    name = str(item.get("name") or "").strip()[:120]
+    if not name:
+        return None
+    raw_alternatives = item.get("alternatives")
+    alternatives: list[str] = []
+    if isinstance(raw_alternatives, list):
+        alternatives = [
+            alternative[:120]
+            for alternative in raw_alternatives
+            if isinstance(alternative, str)
+        ][:5]
+    portion_min = _clamp_js_number(item.get("portionMinG", _MISSING), 1, 3000, 80)
+    portion_max = _clamp_js_number(item.get("portionMaxG", _MISSING), 1, 3000, 180)
+    if portion_max < portion_min:
+        portion_min, portion_max = portion_max, portion_min
+    visual_confidence = _clamp_js_number(item.get("visualConfidence", _MISSING), 0, 1, 0.3)
+    return {
+        "name": name,
+        "alternatives": alternatives,
+        "portionMinG": portion_min,
+        "portionMaxG": portion_max,
+        "visualConfidence": visual_confidence,
+    }
+
+
+async def meal_photo_analysis(image_data_url) -> dict:
+    """Analyse une photo de repas (parité `mealPhotoAnalysis`).
+
+    Ne renvoie jamais de valeurs caloriques (calculées ailleurs). En l'absence de
+    clé vision configurée, renvoie un `503` explicite plutôt qu'une réponse
+    inventée : la saisie manuelle reste disponible côté client.
+    """
+    if not isinstance(image_data_url, str) or not image_data_url.startswith("data:image/"):
+        return {"error": "Image invalide.", "status": 400}
+    if len(image_data_url) > _MAX_IMAGE_DATA_URL_CHARS:
+        return {"error": "Photo trop volumineuse (max 4 Mo).", "status": 413}
+
+    settings = get_settings()
+    if not settings.openrouter_api_key:
+        return {
+            "error": "Le service de vision n'est pas configuré côté serveur "
+            "(OPENROUTER_API_KEY manquant). La saisie manuelle reste disponible.",
+            "status": 503,
+        }
+
+    try:
+        llm = await call_openrouter(
+            [
+                {"role": "system", "content": _MEAL_VISION_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "Identifie les aliments de ce repas."},
+                        {"type": "image_url", "image_url": {"url": image_data_url}},
+                    ],
+                },
+            ],
+            model=settings.openrouter_vision_model,
+            max_tokens=500,
+            temperature=0.1,
+            timeout_seconds=30.0,
+        )
+        parsed = _extract_json_object(llm["content"])
+        raw_items = parsed.get("items") if isinstance(parsed, dict) else None
+        items = []
+        if isinstance(raw_items, list):
+            for raw in raw_items:
+                suggestion = _sanitize_suggestion(raw)
+                if suggestion:
+                    items.append(suggestion)
+        items = items[:6]
+        if not items:
+            return {
+                "error": "Aucun aliment reconnu sur la photo. Utilise la saisie manuelle.",
+                "status": 422,
+            }
+        return {
+            "items": items,
+            "modelVersion": llm.get("model") or "openrouter-vision",
+            "tokens_used": (llm.get("usage") or {}).get("total_tokens", 0) or 0,
+        }
+    except Exception as error:  # parité JS : couvre erreur fournisseur et JSON
+        return {"error": f"Analyse photo indisponible: {error}", "status": 502}

@@ -208,6 +208,7 @@
 | --- | --- | --- | --- | --- |
 | POST | `/api/ai/calories` | public (user optionnel) | ai + quota | Calcul calorique déterministe (CIQUAL 2025). |
 | POST | `/api/ai/ask` | public (user optionnel) | ai + quota | RAG catalogue + CIQUAL ; fournisseur OpenRouter optionnel, repli déterministe. |
+| POST | `/api/ai/meal-analysis` | public (user optionnel) | ai + quota | Vision repas : identifie les aliments d'une photo (`imageDataUrl` = data URL) via OpenRouter vision ; `503` si clé absente, aucune valeur calorique. |
 | POST | `/api/nutrition/search` | public | ai | Recherche CIQUAL (`source=ciqual`) ou Open Food Facts (`source=openfoodfacts` + `barcode`). |
 | GET | `/api/nutrition/barcode/{barcode}` | public | ai | Recherche par code-barres (Open Food Facts v2, 8–14 chiffres). |
 
@@ -264,8 +265,8 @@
 | --- | --- | --- | --- |
 | GET/POST/PUT/PATCH/DELETE/OPTIONS | `/*` (attrape-tout) | public | Proxy vers `EXPRESS_FALLBACK_URL` si défini ; sinon `404`. Exclu d'OpenAPI. |
 
-Routes actuellement servies par ce proxy (non migrées) : `/publications*` et
-`/ai/meal-analysis` (voir [ARCHITECTURE.md](./ARCHITECTURE.md#4-backend-express-api-de-secours)).
+Routes actuellement servies par ce proxy (non migrées) : `/publications*`
+(voir [ARCHITECTURE.md](./ARCHITECTURE.md#4-backend-express-api-de-secours)).
 
 ---
 

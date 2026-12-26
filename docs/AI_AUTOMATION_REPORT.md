@@ -4,6 +4,64 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 13 — 2026-12-26 (Phase 9/B4 — migration IA)
+
+### Phase courante
+Phase 2 (backend) / Phase 9 (migration IA) : achèvement de la migration des
+endpoints IA d'Express vers FastAPI.
+
+### Tâche réalisée
+Migration de **`POST /api/ai/meal-analysis`** (vision repas) — dernier endpoint
+IA restant côté Express — vers FastAPI, en **parité stricte** avec
+`server/src/ai.js#mealPhotoAnalysis`.
+
+### Fichiers modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/services/ai_service.py` | modifié (port `meal_photo_analysis` + helpers JSON/sanitisation) |
+| `backend/app/routers/ai.py` | modifié (route `POST /ai/meal-analysis`) |
+| `backend/app/main.py` | modifié (commentaire des routes migrées) |
+| `backend/tests/test_ai_api.py` | modifié (+9 tests) |
+| `ARCHITECTURE.md`, `API_DOCUMENTATION.md` | modifiés (route désormais migrée) |
+| `docs/AI_AUTOMATION_{LOG,REPORT,ROADMAP,BACKLOG}.md` | modifiés |
+
+### Contrat respecté (identique à Express)
+- `imageDataUrl` non `data:image/` → **400** `Image invalide.`
+- longueur `> 6 Mio` → **413** `Photo trop volumineuse (max 4 Mo).`
+- `OPENROUTER_API_KEY` absente → **503** (message explicite, saisie manuelle
+  toujours possible) — jamais de réponse inventée ;
+- extraction JSON tolérante (gère les blocs ```), sanitisation des items
+  (nom ≤ 120, alternatives ≤ 5 chaînes ≤ 120, portions 1–3000 g avec swap,
+  confiance `[0,1]`) ;
+- aucun aliment → **422** ; échec fournisseur / JSON invalide → **502** ;
+- **aucune valeur calorique** produite (calcul séparé via `/ai/calories`).
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **104 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **NON exécutés** (SDK absent du sandbox ; 0 fichier Dart modifié) |
+
+### Blocages
+- **Flutter/Dart absents** du sandbox → analyse/tests Flutter non exécutés
+  (aucun résultat inventé).
+- **OpenRouter** : clé non fournie → la route répond `503` correctement (comportement
+  testé) ; aucune réponse inventée.
+- **MongoDB Atlas / Backblaze B2 / Pinterest** : accès non fournis → inchangé.
+
+### Conformité
+- Aucun secret exposé ni committé ; tests avec mocks clairement identifiés.
+- Aucune donnée supprimée, aucune ressource cloud créée, aucun merge dans `main`.
+- Travail exclusivement sur `version_cloud`.
+
+### Tâche suivante
+Migration IA/Express désormais complète. Restes hors services externes :
+appliquer les index en live (`ensure_indexes_cli.py --apply`, nécessite
+`MONGODB_URI`), puis consolider la validation de schéma FastAPI.
+
+---
+
 ## Session 12 — 2026-12-26 (Phases 9 & 10)
 
 ### Phase courante

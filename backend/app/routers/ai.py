@@ -4,6 +4,8 @@ Endpoints migrés :
 - `POST /api/ai/calories` (calcul déterministe CIQUAL 2025) ;
 - `POST /api/ai/ask` (RAG catalogue + CIQUAL, fournisseur OpenRouter optionnel
   avec repli déterministe) ;
+- `POST /api/ai/meal-analysis` (vision repas : identifie les aliments d'une photo
+  via le fournisseur vision ; aucune valeur calorique inventée) ;
 - `POST /api/nutrition/search` (annuaire CIQUAL ou Open Food Facts) ;
 - `GET /api/nutrition/barcode/{barcode}` (Open Food Facts).
 
@@ -24,7 +26,7 @@ from ..ratelimit import ai_rate_limit
 from ..security import get_optional_user
 from ..serialization import ok, read_json_body
 from ..services.ai_quota import enforce_ai_quota
-from ..services.ai_service import ask_gym
+from ..services.ai_service import ask_gym, meal_photo_analysis
 from ..services.nutrition_service import barcode_lookup, calculate_calories, nutrition_search
 
 router = APIRouter(tags=["ai"])
@@ -47,6 +49,17 @@ async def ai_ask(request: Request, user: dict | None = Depends(get_optional_user
     enforce_ai_quota(request, user)
     body = await read_json_body(request)
     result = await ask_gym(get_db(), body.get("question"))
+    if result.get("error"):
+        raise ApiError(result.get("status", 400), result["error"])
+    return ok(result)
+
+
+@router.post("/ai/meal-analysis")
+async def ai_meal_analysis(request: Request, user: dict | None = Depends(get_optional_user)):
+    ai_rate_limit.check(request)
+    enforce_ai_quota(request, user)
+    body = await read_json_body(request)
+    result = await meal_photo_analysis(body.get("imageDataUrl"))
     if result.get("error"):
         raise ApiError(result.get("status", 400), result["error"])
     return ok(result)

@@ -10,7 +10,7 @@
 
 | Outil | Disponibilité | Version |
 | --- | --- | --- |
-| Python | ✅ | 3.12 (venv dédié `/tmp/se-venv`) |
+| Python | ✅ | 3.12.16 (venv dédié `/workspace/.venv`) |
 | pytest | ✅ | via `backend/requirements-dev.txt` |
 | mongomock | ✅ | mode `SPORT_ENERGY_TEST_MODE=mock` |
 | Node.js | ✅ | v24.1.0 |
@@ -29,20 +29,21 @@ SPORT_ENERGY_TEST_MODE=mock python -m pytest backend/tests -q
 
 ### Résultat mesuré
 ```
-95 passed, 22 skipped, 5 warnings in 9.40s
+104 passed, 22 skipped, 5 warnings in 11.64s
 ```
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests réussis | **95** |
+| Tests réussis | **104** |
 | Tests ignorés | **22** |
 | Tests échoués | **0** |
 
 ### Couverture fonctionnelle (fichiers de test)
 
 Auth, utilisateurs, catalogue, données santé, profil/mesures/objectifs/
-classification/programme/analytique athlète, CV, médias, IA, nutrition,
-quotas IA, santé (`/api/health`), index, parité inter-serveurs.
+classification/programme/analytique athlète, CV, médias, IA (calories, ask,
+**meal-analysis**), nutrition, quotas IA, santé (`/api/health`), index, parité
+inter-serveurs.
 
 ### Détail des 22 tests ignorés (raisons réelles)
 
@@ -132,7 +133,7 @@ sont pas fournis (voir §2).
 
 | Suite | Statut | Preuve |
 | --- | --- | --- |
-| Backend FastAPI (mock) | ✅ | `95 passed, 22 skipped, 0 failed` |
+| Backend FastAPI (mock) | ✅ | `104 passed, 22 skipped, 0 failed` |
 | Scan secrets | ✅ | `Secret scan passed.` |
 | Express (smoke/security) | ⚠️ non exécuté | nécessite base + serveur live |
 | Flutter (analyze/test) | ⚠️ non exécuté | SDK absent du sandbox |

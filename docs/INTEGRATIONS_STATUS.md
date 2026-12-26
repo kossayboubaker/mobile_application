@@ -18,7 +18,7 @@
 | Aspect | État | Preuve |
 | --- | --- | --- |
 | Couche d'accès | ✅ | `backend/app/db.py` (PyMongo) |
-| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 95 passés / 22 ignorés |
+| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 104 passés / 22 ignorés |
 | Index chemins chauds | ✅ déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; index `athlete_assessments` et `password_resets` ajoutés (Session 12) ; `--apply` non exécuté |
 | Validation live | ⛔ bloqué | Cluster M0 `cluster0.0b9jyoz` validé (TLS OK) ; en attente du nouveau `MONGODB_URI` dans `server/.env` |
 
@@ -42,9 +42,9 @@
 
 | Aspect | État | Preuve |
 | --- | --- | --- |
-| Endpoints IA | ✅ | migrés vers FastAPI : `POST /api/ai/calories` + `POST /api/ai/ask` (Express `server/` conservé en secours) |
+| Endpoints IA | ✅ | migrés vers FastAPI : `POST /api/ai/calories`, `POST /api/ai/ask`, `POST /api/ai/meal-analysis` (Express `server/` conservé en secours) |
 | Quotas IA | ✅ | journalier par utilisateur (`ai_usage`) + repli par IP ; `429`/`Retry-After` |
-| Repli déterministe | ✅ | fonctionnalités IA en repli local (`AiProviderError` → réponse locale sourcée) |
+| Repli déterministe | ✅ | fonctionnalités IA en repli local (`AiProviderError` → réponse locale sourcée) ; vision repas → `503` explicite sans clé |
 | Accès réel | ⛔ non fourni | crédits/clé absents |
 
 ---
