@@ -4,6 +4,49 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 10 — 2026-12-26 (Phase 13)
+
+### Phase courante
+Phase 10 (validation de release) / préparation des **tests sur appareil
+physique** — alignement du workflow Flutter ↔ backend sur la topologie réelle de
+`version_cloud`.
+
+### Tâche réalisée
+**Préparation des tests locaux sur téléphone Android (ADB) + règles de dev/test
+sur téléphone physique.** Le fichier de règle fourni par le propriétaire n'était
+pas accessible dans le sandbox (chemin local Windows non synchronisé) ; le
+nécessaire opérationnel a été appliqué sur la base de l'existant.
+
+Écart réel corrigé : les scripts locaux et la procédure ciblaient **Express
+`:3000`**, alors que `version_cloud` expose **FastAPI `:8000`** comme gateway
+(modules migrés + proxy de secours vers Express). Android était déjà prêt pour le
+debug sur appareil physique (`INTERNET` + `usesCleartextTraffic="true"` dans le
+manifeste *debug*).
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `run_app.ps1` | modifié (`-Port` défaut 8000, `-AdbReverse`, aide FastAPI/Express ; rétro-compat `-ApiUrl`/`.env`) |
+| `run_phone.ps1` | modifié (transmet `-Port` / `-AdbReverse`) |
+| `docs/ANDROID_DEVICE_TESTING.md` | réécrit (topologie `version_cloud`, `adb reverse tcp:8000`, scripts locaux) |
+| `docs/AI_AUTOMATION_*.md` | modifiés (log, rapport, roadmap, backlog) |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **77 passed, 22 skipped, 0 failed** |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (suite complète) | **216 passed, 0 failed** |
+
+### Blocages
+- **Fichier de règle propriétaire** : non lisible depuis le sandbox (poste local
+  Windows). Contenu non inventé ; seul le nécessaire opérationnel a été appliqué.
+- **Exécution ADB** : impossible en sandbox (`adb` absent) → à réaliser sur un
+  poste local disposant du SDK Android (procédure prête).
+- **MongoDB Atlas / Backblaze B2** : toujours bloqués sur les accès externes.
+
+---
+
 ## Session 09 — 2026-12-26 (Phase 13)
 
 ### Phase courante

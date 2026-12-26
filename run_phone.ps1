@@ -1,5 +1,14 @@
 # run_phone.ps1 - Detecte le premier telephone Android connecte et lance l'app
-# avec l'IP Wi-Fi du PC (API MongoDB sur le port 3000).
+# vers FastAPI (:8000, gateway version_cloud) via l'IP Wi-Fi du PC.
+# Options transmises a run_app.ps1 : -Port, -AdbReverse.
+# Usage:
+#   .\run_phone.ps1
+#   .\run_phone.ps1 -AdbReverse            -> USB (adb reverse tcp:8000), cible localhost
+#   .\run_phone.ps1 -Port 3000             -> cibler Express (API de reference)
+param(
+    [int]$Port = 8000,
+    [switch]$AdbReverse
+)
 Set-Location $PSScriptRoot
 
 $devicesJson = & flutter devices --machine | Out-String
@@ -20,4 +29,4 @@ if (-not $phone) {
 }
 
 Write-Host "Telephone detecte : $($phone.name) ($($phone.id))" -ForegroundColor Green
-& "$PSScriptRoot\run_app.ps1" -d $phone.id
+& "$PSScriptRoot\run_app.ps1" -d $phone.id -Port $Port -AdbReverse:$AdbReverse

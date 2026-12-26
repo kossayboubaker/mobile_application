@@ -51,6 +51,7 @@
 11. **P9/B4 — Quotas IA par utilisateur + gestion des erreurs fournisseur** ✅ (fait Session 08 : `POST /api/ai/ask` migré, `ai_usage` journalier, `ai_provider`, 11 tests).
 12. **P7 — Finalisation Media Library Pinterest** ✅ (fait Session 09 : modes d'intégration autorisés, métadonnées uniquement ; `dry_run` transmis + contrat de rapport corrigé, 5 tests). Reste : import live (droits + identifiants externes).
 13. **P3/P9 — Vérification complète MongoDB + Backblaze B2** (à faire : nécessite accès externes).
+14. **P10/P3 — Préparation des tests locaux sur téléphone Android (ADB)** ✅ (fait Session 10 : scripts locaux alignés sur FastAPI `:8000` + option `adb reverse`, procédure `docs/ANDROID_DEVICE_TESTING.md` actualisée pour `version_cloud`). Reste : exécution sur un poste local (`adb` absent en sandbox).
 
 ## Blocages connus (environnement)
 

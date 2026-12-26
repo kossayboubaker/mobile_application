@@ -490,3 +490,51 @@ Voir `docs/AI_AUTOMATION_REPORT.md` (session 09). Tâche suivante : vérificatio
 ADB Android**.
 
 
+## Session 10 — 2026-12-26
+
+**Objectif :** item 6 de la file — **préparation des tests locaux sur téléphone
+Android (ADB)** / règles de développement et de test sur appareil physique.
+
+### Étape 0 — Audit / reprise de contexte
+- Branche `version_cloud` (HEAD `4be091c`). État réel vérifié via `git log`.
+- Le fichier de règle fourni par le propriétaire
+  (`…/lib/services/SPORT ENERGY — RÈGLE OBLIGATOIRE … .md`) **n'était pas
+  accessible** : il réside sur un poste Windows local, non synchronisé dans le
+  sandbox (aucun `/workspace/.uploads`, aucune correspondance de nom). Le
+  nécessaire **opérationnel** a donc été appliqué sur la base de l'existant.
+- Constat Android : `android/app/src/debug/AndroidManifest.xml` autorise déjà le
+  HTTP en clair (`usesCleartextTraffic="true"`) et la permission `INTERNET` est
+  présente (`main` + `debug`) → **build debug OK** pour un appareil physique.
+- Constat scripts/procédure : `run_app.ps1` / `run_phone.ps1` et
+  `docs/ANDROID_DEVICE_TESTING.md` ciblaient **Express `:3000`** alors que la
+  branche `version_cloud` expose **FastAPI `:8000`** comme gateway (modules migrés
+  + proxy de secours vers Express via `EXPRESS_FALLBACK_URL`, cf. `routers/proxy.py`).
+
+### Étape 1 — Tâche sélectionnée
+Aligner le workflow « téléphone physique » sur la topologie réelle de
+`version_cloud` (FastAPI `:8000`), sans casser la rétro-compatibilité Express.
+
+### Étape 2 — Corrections (non destructif)
+- `run_app.ps1` : port paramétrable `-Port` (défaut **8000**), nouvelle option
+  `-AdbReverse` (`adb reverse tcp:<port>` → cible `localhost`), messages d'aide
+  mis à jour (FastAPI + Express). Rétro-compat conservée : `-ApiUrl` et variable
+  `MONGO_API_URL` du `.env` restent prioritaires.
+- `run_phone.ps1` : transmet `-Port` / `-AdbReverse` à `run_app.ps1`.
+- `docs/ANDROID_DEVICE_TESTING.md` : réécrite pour la topologie `version_cloud`
+  (FastAPI `:8000` gateway + repli Express `:3000`, `adb reverse tcp:8000`,
+  commandes `--dart-define=MONGO_API_URL=http://<ip>:8000`, note HTTP-clair
+  debug-only, usage des scripts locaux, parcours programme à vérifier).
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **77 passed, 22 skipped, 0 failed** |
+| `flutter analyze` | **0 issue** |
+| `flutter test` (suite complète) | **216 passed, 0 failed** |
+
+### Étape 4 — Suite
+Voir `docs/AI_AUTOMATION_REPORT.md` (session 10). Reste (poste local, `adb`
+absent en sandbox) : exécuter la procédure sur un appareil physique. Puis
+poursuite : vérification **MongoDB / Backblaze B2** (accès externes requis).
+
+

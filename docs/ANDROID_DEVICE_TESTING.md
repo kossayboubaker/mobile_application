@@ -8,10 +8,10 @@
 
 ## 1. Pré-requis (poste local, pas le sandbox cloud)
 
-- Flutter SDK (`flutter --version`) et plateforme Android (SDK/plateform-tools).
+- Flutter SDK (`flutter --version`) et plateforme Android (SDK/platform-tools).
 - `adb` disponible dans le `PATH` (`adb version`).
 - Un téléphone Android avec **Débogage USB activé**.
-- Le backend FastAPI accessible (voir §4).
+- Un backend Sport Energy démarré (voir §3).
 
 > Remarque environnement : dans le sandbox cloud, `adb` **n'est pas** installé ;
 > ces étapes sont donc à exécuter sur un **poste local** disposant du SDK Android.
@@ -23,29 +23,85 @@ adb devices -l          # l'appareil doit apparaître en « device »
 adb shell getprop ro.product.model
 ```
 
-## 3. Construction et installation
+## 3. Backend à cibler (branche `version_cloud`)
+
+Topologie réelle :
+
+- **FastAPI `:8000` = gateway** — porte les modules migrés (`/api/athlete/*`,
+  `/api/ai/*`, média…) et **proxifie** vers Express les routes non encore
+  migrées via `EXPRESS_FALLBACK_URL`.
+- **Express `:3000` = API de référence** — reste joignable directement et sert
+  de repli au proxy.
+
+Le mobile doit donc pointer sur **FastAPI `:8000`**.
+
+```bash
+# Terminal 1 — API de référence (repli)
+cd server && npm start          # écoute sur :3000
+
+# Terminal 2 — gateway FastAPI (proxy vers :3000)
+EXPRESS_FALLBACK_URL=http://127.0.0.1:3000 \
+  python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir backend
+```
+
+Vérification :
+
+```bash
+curl -s http://localhost:8000/api/health
+```
+
+## 4. Construction et installation
 
 ```bash
 flutter devices         # l'appareil doit être listé
-flutter run -d <deviceId>
-# ou
-flutter build apk --debug
+
+# Lancer en debug (build debug autorise le HTTP en clair, cf. debug/AndroidManifest.xml)
+flutter run -d <deviceId> --dart-define=MONGO_API_URL=http://<ip-lan>:8000
+
+# ou APK debug
+flutter build apk --debug --dart-define=MONGO_API_URL=http://<ip-lan>:8000
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-## 4. Pointer le mobile vers le backend
+## 5. Pointer le mobile vers le backend
 
-- USB + `adb reverse` (recommandé, évite les problèmes de Wi-Fi) :
+- **USB + `adb reverse` (recommandé, évite les problèmes de Wi-Fi/pare-feu)** :
 
 ```bash
-adb reverse tcp:3000 tcp:3000   # API FastAPI/Express locale
-flutter run -d <deviceId> --dart-define=MONGO_API_URL=http://localhost:3000
+adb reverse tcp:8000 tcp:8000
+flutter run -d <deviceId> --dart-define=MONGO_API_URL=http://localhost:8000
 ```
 
-- Sans `adb reverse` : utiliser l'IP LAN du poste
-  (`--dart-define=MONGO_API_URL=http://<ip-lan>:3000`).
+- **Sans `adb reverse`** : utiliser l'IP LAN du poste
+  (`--dart-define=MONGO_API_URL=http://<ip-lan>:8000`) et autoriser le port
+  `8000` dans le pare-feu Windows.
 
-## 5. Vérifications manuelles prioritaires
+> HTTP en clair : autorisé uniquement en **debug** (`android/app/src/debug/`
+> `AndroidManifest.xml` → `usesCleartextTraffic="true"`). En **profil/release**,
+> HTTP en clair est bloqué par Android → utiliser `adb reverse` en debug, ou
+> servir l'API en HTTPS.
+
+## 6. Scripts locaux (poste Windows)
+
+Pour éviter de retenir les commandes, deux scripts à la racine du dépôt :
+
+```powershell
+# Détecte le téléphone connecté et lance l'app sur FastAPI :8000 (IP Wi-Fi du PC)
+.\run_phone.ps1
+
+# Variantes
+.\run_phone.ps1 -AdbReverse        # USB + adb reverse tcp:8000 (cible localhost)
+.\run_phone.ps1 -Port 3000         # cibler Express (API de référence)
+
+# Lancer sur un device explicite (sans détection), ou forcer l'URL
+.\run_app.ps1 -d <deviceId>
+.\run_app.ps1 -d <deviceId> -ApiUrl http://192.168.1.116:8000
+```
+
+Priorité de l'URL : `-ApiUrl` > `-AdbReverse` > variable `MONGO_API_URL` du
+fichier `.env` racine > détection automatique.
+
+## 7. Vérifications manuelles prioritaires
 
 1. Démarrage / connexion (session restaurée ou non).
 2. **Programme d'entraînement** : aperçu (aucune écriture), activation
@@ -54,14 +110,14 @@ flutter run -d <deviceId> --dart-define=MONGO_API_URL=http://localhost:3000
 3. Comportement hors-ligne (mode avion) : états vides/erreurs honnêtes.
 4. Parcours critiques existants (profil, mesures, dashboard 360°).
 
-## 6. Journalisation
+## 8. Journalisation
 
 ```bash
 adb logcat | grep flutter
 adb shell run-as <package> ls files   # inspection locale si nécessaire
 ```
 
-## 7. Limites / sécurité
+## 9. Limites / sécurité
 
 - Aucune donnée de production ne doit être modifiée pendant ces tests.
 - Utiliser un **compte de test** dédié.
