@@ -85,6 +85,34 @@ def _load_json(path: Path):
         return None
 
 
+def _local_video_by_exercise() -> dict:
+    """Mapping vérifié vidéo locale -> exercice (médias versionnés).
+
+    Reproduit `exerciseLocalVideo()` de server/src/seed.js : les vidéos réelles
+    sont dans `fitness_gym_works/` (data/raw/videos est vide et gitignoré), et
+    l'URL locale normalisée est servie par Express sur /media/videos/...
+    """
+    mapping = _load_json(DATA_PROCESSED_DIR / "local_video_mapping.json") or {}
+    result = {}
+    for item in mapping.get("items", []):
+        exercise_id = item.get("exercise_id")
+        if not exercise_id or not item.get("url"):
+            continue
+        result[exercise_id] = {
+            "path": item["url"],
+            "file": item.get("file"),
+            "source": "fitness_gym_works",
+            "sha256": item.get("sha256"),
+            "bytes": item.get("bytes"),
+            "duration_seconds": item.get("duration_seconds"),
+            "width": item.get("width"),
+            "height": item.get("height"),
+            "orientation": item.get("orientation"),
+            "attribution": "SPORT ENERGY — média de démonstration local du projet",
+        }
+    return result
+
+
 def _seed_catalog() -> None:
     """Alimente la base mock avec les jeux de données déjà présents dans le dépôt.
 
@@ -97,6 +125,11 @@ def _seed_catalog() -> None:
     db = get_db()
     if db.exercises.count_documents({}) == 0:
         exercises = _load_json(DATA_PROCESSED_DIR / "exercise_catalog.json") or []
+        local_videos = _local_video_by_exercise()
+        for doc in exercises:
+            local = local_videos.get(doc.get("id"))
+            if local:
+                doc["local_video"] = local
         if exercises:
             db.exercises.insert_many(exercises)
 

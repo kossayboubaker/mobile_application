@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { config } = require('./config');
 const { connect, getDb, close, ensureIndexes } = require('./db');
+const { catalogPayload, exerciseLocalVideo } = require('./catalog_payload');
 
 const HOME_CATEGORIES = [
   { name: 'Musculation', icon: 'fitness_center' },
@@ -100,53 +101,13 @@ function readJson(filePath, fallback = null) {
   }
 }
 
-function catalogPayload(record, localVideo) {
-  const muscles = [
-    ...new Set([
-      ...(record.muscleGroups || []),
-      ...(record.primary_muscles || []),
-      ...(record.secondary_muscles || []),
-    ]),
-  ];
-  const asset = (kind) => {
-    const media = record[kind];
-    if (!media || !media.url) return null;
-    const duration = media.durationSeconds ?? media.duration_seconds;
-    return {
-      url: media.url,
-      license: media.license || '',
-      licenseUrl: media.licenseUrl || media.license_url || '',
-      sourceUrl: media.sourceUrl || media.source_url || '',
-      ...(media.author ? { author: media.author } : {}),
-      ...(kind === 'video' && typeof duration === 'number' ? { durationSeconds: duration } : {}),
-    };
-  };
-  const payload = {
-    name: record.name_fr || record.name || '',
-    category: record.category || '',
-    difficulty: record.difficulty || '',
-    equipment: record.equipment || '',
-    muscleGroups: muscles,
-    instructions: record.instructions || [],
-    metadataSource: record.metadataSource || record.metadata_source || null,
-    metadataSourceUrl: record.metadataSourceUrl || record.metadata_source_url || null,
-    metadataLicense: record.metadataLicense || record.metadata_license || null,
-    metadataLicenseUrl: record.metadataLicenseUrl || record.metadata_license_url || null,
-    metadataAuthor: record.metadataAuthor || record.metadata_author || null,
-  };
-  const image = asset('image');
-  const video = asset('video');
-  if (image) payload.image = image;
-  if (video) payload.video = video;
-  if (localVideo) {
-    payload.localVideo = localVideo.url;
-    payload.videoAttribution = localVideo.attribution;
-    payload.videoLicense = localVideo.license;
-    payload.videoLicenseUrl = localVideo.licenseUrl;
-    payload.videoAuthor = localVideo.author;
-    payload.videoSha256 = localVideo.sha256;
+function fileExists(relPath) {
+  if (!relPath) return false;
+  try {
+    return fs.existsSync(path.join(config.rootDir, relPath));
+  } catch (_) {
+    return false;
   }
-  return payload;
 }
 
 async function seed() {
@@ -158,35 +119,24 @@ async function seed() {
   const catalog = readJson(path.join(config.dataDir, '..', 'assets', 'data', 'exercise_catalog.json')) || [];
   const nutrition = readJson(path.join(config.dataDir, 'processed', 'nutrition_catalog.json')) || {};
   const videoCatalog = readJson(path.join(config.dataDir, 'processed', 'video_catalog.json')) || {};
-  const videoByExercise = new Map();
-  for (const item of videoCatalog.items || []) {
-    if (!item.local_file || !item.exercise_id) continue;
-    const current = videoByExercise.get(item.exercise_id);
-    if (!current || (item.is_main && !current.is_main)) videoByExercise.set(item.exercise_id, item);
+  // Mapping vérifié vidéo locale <-> exercice (médias versionnés dans
+  // fitness_gym_works/). Remplace les références locales cassées de
+  // video_catalog.json (data/raw/videos est vide et gitignoré).
+  const localVideoMapping = readJson(path.join(config.dataDir, 'processed', 'local_video_mapping.json')) || {};
+  const localVideoByExercise = new Map();
+  for (const item of localVideoMapping.items || []) {
+    if (item.exercise_id && item.url) localVideoByExercise.set(item.exercise_id, item);
   }
 
   // Exercises
   const exerciseOps = catalog.map((record, index) => {
-    const local = videoByExercise.get(record.id);
+    const local = localVideoByExercise.get(record.id);
     const doc = {
       ...record,
       id: record.id,
       sort_order: index,
       updatedAt: now,
-      ...(local
-        ? {
-            local_video: {
-              path: `/media/videos/${path.basename(local.local_file)}`,
-              file: local.local_file,
-              sha256: local.sha256,
-              author: local.author,
-              license: local.license,
-              licenseUrl: local.license_url,
-              attribution: local.attribution,
-              sourceUrl: local.url,
-            },
-          }
-        : {}),
+      ...(local ? { local_video: exerciseLocalVideo(local) } : {}),
     };
     return { updateOne: { filter: { id: record.id }, update: { $set: doc }, upsert: true } };
   });
@@ -257,7 +207,7 @@ async function seed() {
   const featureOps = [];
   const featureBase = { locale: 'fr', target_role: 'all', is_published: true, published_at: now, updated_at: now };
   catalog.forEach((record, index) => {
-    const local = videoByExercise.get(record.id);
+    const local = localVideoByExercise.get(record.id);
     featureOps.push({
       updateOne: {
         filter: { feature: 'exercise_catalog', content_key: record.id, locale: 'fr' },
@@ -268,12 +218,11 @@ async function seed() {
             ...featureBase,
             sort_order: index,
             payload: catalogPayload(record, local ? {
-              url: `/media/videos/${path.basename(local.local_file)}`,
-              attribution: local.attribution,
-              license: local.license,
-              licenseUrl: local.license_url,
-              author: local.author,
+              url: local.url,
+              attribution: 'SPORT ENERGY — média de démonstration local du projet',
+              author: 'SPORT ENERGY',
               sha256: local.sha256,
+              durationSeconds: local.duration_seconds,
             } : null),
           },
         },
@@ -339,45 +288,51 @@ async function seed() {
   // Videos
   if ((videoCatalog.items || []).length) {
     await db.collection('videos').deleteMany({ video_id: { $exists: false } });
-    const videoOps = videoCatalog.items.map((item) => ({
-      updateOne: {
-        filter: { video_id: item.video_id },
-        update: {
-          $set: {
-            video_id: item.video_id,
-            wger_exercise_id: item.wger_exercise_id,
-            catalog_match: item.catalog_match === true,
-            exercise_id: item.exercise_id,
-            exercise_name: item.exercise_name || '',
-            exercise_name_fr: item.exercise_name_fr || '',
-            title: item.exercise_name_fr || item.exercise_name || '',
-            category: item.category || '',
-            primary_muscles: item.primary_muscles || [],
-            difficulty: item.difficulty || '',
-            url: item.url,
-            local_url: item.local_file ? `/media/videos/${path.basename(item.local_file)}` : null,
-            local_file: item.local_file || null,
-            duration_seconds: item.duration_seconds ?? null,
-            width: item.width ?? null,
-            height: item.height ?? null,
-            bytes: item.bytes ?? null,
-            sha256: item.sha256 || null,
-            license: item.license || '',
-            license_url: item.license_url || '',
-            license_id: item.license_id ?? null,
-            author: item.author || '',
-            attribution: item.attribution || '',
-            source: item.source || 'wger',
-            source_url: item.source_url || item.url,
-            is_main: item.is_main === true,
-            wger_is_main: item.wger_is_main === true,
-            split: item.split || null,
-            updatedAt: now,
+    const videoOps = videoCatalog.items.map((item) => {
+      // `video_catalog.json` référence data/raw/videos (dossier vide et
+      // gitignoré) : on n'expose `local_url` que si le fichier existe
+      // réellement, sinon on laisse `null` plutôt qu'une référence cassée.
+      const localOk = fileExists(item.local_file);
+      return {
+        updateOne: {
+          filter: { video_id: item.video_id },
+          update: {
+            $set: {
+              video_id: item.video_id,
+              wger_exercise_id: item.wger_exercise_id,
+              catalog_match: item.catalog_match === true,
+              exercise_id: item.exercise_id,
+              exercise_name: item.exercise_name || '',
+              exercise_name_fr: item.exercise_name_fr || '',
+              title: item.exercise_name_fr || item.exercise_name || '',
+              category: item.category || '',
+              primary_muscles: item.primary_muscles || [],
+              difficulty: item.difficulty || '',
+              url: item.url,
+              local_url: localOk ? `/media/videos/${path.basename(item.local_file)}` : null,
+              local_file: localOk ? item.local_file : null,
+              duration_seconds: item.duration_seconds ?? null,
+              width: item.width ?? null,
+              height: item.height ?? null,
+              bytes: item.bytes ?? null,
+              sha256: item.sha256 || null,
+              license: item.license || '',
+              license_url: item.license_url || '',
+              license_id: item.license_id ?? null,
+              author: item.author || '',
+              attribution: item.attribution || '',
+              source: item.source || 'wger',
+              source_url: item.source_url || item.url,
+              is_main: item.is_main === true,
+              wger_is_main: item.wger_is_main === true,
+              split: item.split || null,
+              updatedAt: now,
+            },
           },
+          upsert: true,
         },
-        upsert: true,
-      },
-    }));
+      };
+    });
     await db.collection('videos').bulkWrite(videoOps, { ordered: false });
   }
 

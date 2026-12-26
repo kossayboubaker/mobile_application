@@ -35,7 +35,12 @@ function createApp() {
     app.use(requireHttps);
   }
   app.use(express.json({ limit: '8mb' }));
-  app.use('/media/videos', express.static(config.videoDir, { fallthrough: false }));
+  // Les médias locaux réels sont versionnés dans fitness_gym_works/ (le dossier
+  // data/raw/videos est gitignoré et peut être vide). On sert d'abord les
+  // téléchargements bruts éventuels, puis les médias versionnés ; un fichier
+  // introuvable retombe sur le 404 JSON applicatif.
+  app.use('/media/videos', express.static(config.videoDir, { fallthrough: true }));
+  app.use('/media/videos', express.static(config.fitnessMediaDir, { fallthrough: true }));
   app.use('/api', optionalAuth, apiRouter);
   app.use((req, res) => res.status(404).json({ error: 'Route introuvable.' }));
   app.use((err, _req, res, _next) => {

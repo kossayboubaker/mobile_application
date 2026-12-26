@@ -40,6 +40,9 @@ const config = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   videoDir: path.join(ROOT_DIR, 'data', 'raw', 'videos'),
+  // Médias locaux versionnés (fitness_gym_works). Servis en priorité après
+  // data/raw/videos : c'est la seule source réellement présente dans le dépôt.
+  fitnessMediaDir: path.join(ROOT_DIR, 'fitness_gym_works'),
   dataDir: path.join(ROOT_DIR, 'data'),
 };
 
