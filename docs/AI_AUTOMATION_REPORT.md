@@ -4,6 +4,61 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 12 — 2026-12-26 (Phases 9 & 10)
+
+### Phase courante
+Phase 9 (Git & sauvegarde) et Phase 10 (documentation & livraison), plus une
+correction base réelle (Phase 2/P3).
+
+### Tâches réalisées
+1. **Sauvegarde Git** : commit `5c72e8e` (travail Session 11) poussé sur
+   `origin/version_cloud` (`d61b833..5c72e8e`). Identité git passée par variables
+   d'environnement (aucune modif de config, `main` intouchée).
+2. **Correction base** : ajout des index manquants `athlete_assessments`
+   (`user_assessments_recent`) et `password_resets` (`password_reset_token`)
+   dans `backend/app/indexes.py` (additif, non destructif).
+3. **Cohérence config** : création du modèle `server/env.example` (placeholders,
+   sans secret) ; `README.md` corrigé (référençait un fichier inexistant) et
+   complété (FastAPI + Express).
+4. **Documentation de livraison** : `ARCHITECTURE.md`, `API_DOCUMENTATION.md`,
+   `DATABASE_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `TEST_REPORT.md`,
+   `PROJECT_COMPLETION_REPORT.md`.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/indexes.py` | modifié (2 index ajoutés) |
+| `server/env.example` | créé (modèle de config, sans secret) |
+| `README.md` | modifié (config + FastAPI) |
+| `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `TEST_REPORT.md`, `PROJECT_COMPLETION_REPORT.md` | créés |
+| `docs/INTEGRATIONS_STATUS.md`, `docs/AI_AUTOMATION_*.md` | modifiés |
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_indexes.py -q` (`mock`) | **4 passed** |
+| `python -m pytest backend/tests -q` (`mock`) | **95 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **NON exécutés** (SDK absent du sandbox) |
+
+### Blocages
+- **Flutter/Dart absents** du sandbox → analyse/tests Flutter non exécutés
+  (aucun résultat inventé ; 0 fichier Dart modifié cette session).
+- **MongoDB Atlas / Backblaze B2 / Pinterest / OpenRouter** : accès non fournis →
+  inchangé (repli/valeurs sûres). Index ajoutés **non appliqués** en live
+  (nécessite `MONGODB_URI`).
+- **`/ai/meal-analysis`** reste côté Express (dépend d'un fournisseur vision).
+
+### Conformité
+- Aucun secret exposé ni committé (modèle `server/env.example` = placeholders).
+- Aucune donnée supprimée, aucune ressource cloud créée, aucun merge dans `main`.
+
+### Tâche suivante
+Migrer `/ai/meal-analysis` (si fournisseur vision fourni) ou, hors accès
+externes : consolider la validation de schéma / poursuivre P5 (UI/UX Flutter).
+
+---
+
 ## Session 11 — 2026-12-26 (Phase 13)
 
 ### Phase courante

@@ -1,0 +1,139 @@
+# Project Completion Report — Sport Energy
+
+> Rapport de finalisation (branche `version_cloud`). Il reflète l'état **vérifié**
+> du dépôt : ce qui fonctionne, ce qui reste à corriger, ce qui est incomplet et
+> ce qui est **bloqué par un service externe non fourni**. Aucune fonctionnalité
+> n'est déclarée « terminée » sans preuve.
+
+---
+
+## 1. Résumé exécutif
+
+Sport Energy est une application **Flutter** adossée à une **passerelle FastAPI**
+(`/api`, `:8000`) et une **API Express** de secours (`:3000`), partageant une base
+**MongoDB Atlas** (`sport_energy`). La migration Express → FastAPI est **quasi
+achevée** : seules les routes `/publications*` et `/ai/meal-analysis` restent
+côté Express (servies via proxy de secours).
+
+| Indicateur | Valeur (mesurée) |
+| --- | --- |
+| Routes FastAPI | 72 (15 publiques, 41 `auth`, 16 `admin`) |
+| Suites backend (hors-ligne) | **95 passés / 22 ignorés / 0 échoué** |
+| Scan secrets | **passed** |
+| Tests Flutter | non exécutés ici (SDK absent ; 216 verts en session antérieure) |
+| Base live | non connectée (`MONGODB_URI` non fourni) |
+
+---
+
+## 2. Statut des fonctionnalités (Phase 1)
+
+### VALIDÉ
+| Domaine | Preuve |
+| --- | --- |
+| Auth (register/login/refresh/logout, rotation + détection de réutilisation) | `backend/app/routers/auth.py`, `tokens.py`, `tests/test_auth_api.py` |
+| Rôles & permissions (`require_user`, `require_roles`) | `security.py`, tests utilisateurs/admin |
+| Catalogue (exercices, vidéos, aliments, contenus) | `routers/catalog.py`, `test_catalog_api.py` |
+| Données santé (séances, repas, eau) | `routers/health_data.py`, tests |
+| Modules athlète (profil, mesures, objectifs, classification, programme, analytique) | `athlete/*`, tests dédiés |
+| IA déterministe (calories, ask) + **nutrition** (`/nutrition/search`, `/nutrition/barcode`) | `services/ai_service.py`, `nutrition_service.py`, `test_nutrition_api.py` |
+| Quotas IA par utilisateur + limiteurs de débit | `ai_quota.py`, `ratelimit.py`, `test_ai_quota_api.py` |
+| Santé & diagnostic (`/api/health` enrichi, sans fuite) | `routers/health.py`, `test_health_api.py` |
+| Médias (catalogue, playback signé, administration, import Pinterest `dry_run`) | `routers/media.py`, `test_media_api.py` |
+| Test hors-ligne (mongomock) | `backend/tests/conftest.py` |
+
+### À CORRIGER
+| Élément | Détail |
+| --- | --- |
+| Index manquants | `athlete_assessments` et `password_resets` utilisés mais sans index déclaré (`indexes.py`) |
+| Doc base incomplète | `docs/phase-3/PHASE_3_MONGODB_SCHEMA.md` ne couvre pas les collections antérieures/IA/CV/média |
+| `README` incohérence | référençait `server/.env.example` inexistant → **corrigé** (modèle `server/env.example` ajouté) |
+
+### INCOMPLET
+| Élément | Reste à faire |
+| --- | --- |
+| P5 UI/UX Flutter | accessibilité, états vides/d'erreur (avancement partiel) |
+| P9 qualité | dictionnaire de KPI, accessibilité |
+| P10 release | signature release, build APK/Web final, observabilité |
+| Validation de schéma | consolidation (schemas) |
+
+### BLOQUÉ PAR SERVICE EXTERNE
+| Élément | Accès requis |
+| --- | --- |
+| MongoDB Atlas live | `MONGODB_URI` (+ IP autorisée) — voir `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md` |
+| Backblaze B2 (upload/serving) | clés applicatives + bucket |
+| Pinterest (métadonnées live) | OAuth app (lecture) |
+| Fournisseur IA génératif | clé/crédits OpenRouter |
+| `/ai/meal-analysis` (FastAPI) | dépend d'un fournisseur **vision** |
+
+---
+
+## 3. Progression des 10 phases (message propriétaire)
+
+| Phase | Intitulé | État |
+| --- | --- | --- |
+| 1 | Audit & stabilisation | ✅ audité (routes, config, base, incohérences) |
+| 2 | Backend & base | 🟡 FastAPI en parité ; base live à configurer |
+| 3 | Auth & sécurité | ✅ largement fait ; reste vérification d'email |
+| 4 | Finalisation Flutter | 🟡 écrans présents ; données fictives à retirer progressivement |
+| 5 | Bibliothèque hybride Pinterest + B2 | 🟡 architecture prête ; câblage live bloqué |
+| 6 | IA | 🟡 fonctionnelle en repli déterministe ; live bloqué |
+| 7 | Tests automatisés | ✅ backend 95/22 ; Flutter à re-jouer |
+| 8 | Corrections & qualité | 🟡 en continu |
+| 9 | Git & sauvegarde | ✅ branche `version_cloud` committée + poussée |
+| 10 | Doc & livraison | ✅ docs de livraison créés (ce lot) |
+
+---
+
+## 4. Travaux réalisés (session courante)
+
+1. **Migration additive `/nutrition/*`** vers FastAPI en parité stricte avec
+   `server/src/ai.js` (`POST /api/nutrition/search`, `GET /api/nutrition/barcode/{barcode}`).
+2. **Diagnostic de l'écart `/api/health`** : tests (mongomock) ≠ ping base réelle ;
+   `/api/health` enrichi (`uriConfigured`, `hint`) sans fuite de secret.
+3. **Tests** : +18 (16 nutrition + 2 health) → suite backend **95/22**.
+4. **Documentation de livraison** (Phase 10) : `ARCHITECTURE.md`,
+   `API_DOCUMENTATION.md`, `DATABASE_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`,
+   `TEST_REPORT.md`, `PROJECT_COMPLETION_REPORT.md`, + modèle `server/env.example`.
+5. **Git** : commit explicite + push sur `origin/version_cloud`.
+
+---
+
+## 5. Objectif final — état
+
+| Cible | État |
+| --- | --- |
+| Application Flutter fonctionnelle | 🟡 présente ; tests à re-jouer sur poste SDK |
+| Backend FastAPI stable | ✅ (parité, tests verts) |
+| Intégration Express maîtrisée | ✅ (proxy de secours, 2 routes résiduelles) |
+| Base MongoDB correctement connectée | ⛔ dépend de `MONGODB_URI` |
+| Authentification sécurisée | ✅ (JWT + refresh rotatif) |
+| Bibliothèque multimédia hybride | 🟡 architecture prête ; live bloqué |
+| Intégration Backblaze B2 | ⛔ identifiants requis |
+| Intégration Pinterest conforme | ✅ métadonnées seules + `dry_run` |
+| Fonctionnalités IA opérationnelles | 🟡 repli déterministe actif ; live bloqué |
+| Tests automatisés fiables | ✅ backend ; Flutter à re-jouer |
+| Documentation complète | ✅ (ce lot) |
+| Branche `version_cloud` propre & sauvegardée | ✅ commitée + poussée |
+
+---
+
+## 6. Actions requises du propriétaire (secrets, hors dépôt)
+
+1. Renseigner `server/.env` depuis `server/env.example` : `MONGODB_URI`,
+   `MONGODB_DB`, `JWT_SECRET` (≥ 32 en prod), `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+2. Autoriser l'IP d'exécution dans MongoDB Atlas (Network Access) + utilisateur
+   applicatif `readWrite` sur `sport_energy`.
+3. (Optionnel) Clés Backblaze B2, identifiants Pinterest, `OPENROUTER_API_KEY`.
+4. Re-jouer `flutter analyze` / `flutter test` sur un poste avec SDK.
+
+---
+
+## 7. Reprise du développement
+
+Ordre recommandé : (a) valider la base live + `ensure_indexes_cli.py --apply` ;
+(b) ajouter les index manquants (`athlete_assessments`, `password_resets`) ;
+(c) re-jouer la suite Flutter ; (d) migrer les 2 routes Express résiduelles ;
+(e) câbler B2/Pinterest/IA dès réception des accès ; (f) P10 release.
+
+Suivi détaillé : `docs/AI_AUTOMATION_ROADMAP.md`, `AI_AUTOMATION_LOG.md`,
+`AI_AUTOMATION_REPORT.md`, `AI_AUTOMATION_BACKLOG.md`, `docs/INTEGRATIONS_STATUS.md`.

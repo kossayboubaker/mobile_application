@@ -36,6 +36,10 @@ INDEX_SPECS: dict[str, tuple[IndexSpec, ...]] = {
         IndexSpec((("userId", 1), ("revokedAt", 1)), "user_active_sessions"),
         IndexSpec((("familyId", 1), ("revokedAt", 1)), "family_active_sessions"),
     ),
+    "password_resets": (
+        # Requête chaude de /auth/reset-password : tokenHash + used (+ expiresAt).
+        IndexSpec((("tokenHash", 1), ("used", 1)), "password_reset_token"),
+    ),
     "sessions": (
         IndexSpec((("id", 1),), "uniq_session_id", unique=True),
         IndexSpec((("athlete_id", 1), ("completed_at", -1)), "athlete_sessions_recent"),
@@ -64,6 +68,9 @@ INDEX_SPECS: dict[str, tuple[IndexSpec, ...]] = {
     "athlete_activity_history": (
         IndexSpec((("userId", 1), ("performedAt", -1)), "user_activity_recent"),
         IndexSpec((("userId", 1), ("source", 1), ("sourceId", 1)), "user_activity_source"),
+    ),
+    "athlete_assessments": (
+        IndexSpec((("userId", 1), ("assessedAt", -1)), "user_assessments_recent"),
     ),
     "athlete_profiles": (
         IndexSpec((("userId", 1),), "uniq_athlete_profile_user", unique=True),

@@ -29,19 +29,42 @@ dart run sqflite_common_ffi_web:setup --force
 
 ## Backend MongoDB
 
-L'application utilise une seule base **MongoDB Atlas** via une API Express dans
-`server/`. Les clés et identifiants restent côté serveur (`server/.env`, ignoré
-par Git). Copiez `server/.env.example` vers `server/.env` et renseignez
+L'application utilise une seule base **MongoDB Atlas**, exposée par **deux
+backends** qui partagent la configuration `server/.env` (ignoré par Git) :
+
+- **FastAPI** (`backend/app`, passerelle principale, `:8000`) — cible de
+  migration, contrats identiques à Express sous `/api`.
+- **Express** (`server/src`, API de secours, `:3000`) — routes non encore
+  migrées.
+
+Copiez le modèle **`server/env.example`** vers `server/.env` et renseignez
 `MONGODB_URI`, `MONGODB_DB`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` et
-éventuellement `OPENROUTER_API_KEY`.
+éventuellement `OPENROUTER_API_KEY`, `EXPRESS_FALLBACK_URL` et les variables
+média. Détails : `docs/EXTERNAL_SERVICES_CONFIGURATION.md`.
 
 ```bash
+# Express (API de référence / secours)
 cd server
 npm install
 npm run seed     # exercices, aliments CIQUAL, vidéos, contenus, admin
 npm start        # API sur http://localhost:3000
 npm run smoke    # tests de fumée API
 ```
+
+```bash
+# FastAPI (passerelle principale)
+python -m venv .venv && . .venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+# docs OpenAPI : http://localhost:8000/api/v1/docs
+```
+
+Sans `MONGODB_URI`, `/api/health` renvoie `503` (`dbConnected=false`) : voir
+`docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md`. Les tests backend s'exécutent hors-ligne
+avec `SPORT_ENERGY_TEST_MODE=mock`.
+
+Architecture et endpoints : `ARCHITECTURE.md`, `API_DOCUMENTATION.md`,
+`DATABASE_DOCUMENTATION.md`, mise en service : `DEPLOYMENT_GUIDE.md`.
 
 Côté Flutter, l'URL de l'API est configurable :
 

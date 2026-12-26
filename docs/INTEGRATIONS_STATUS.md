@@ -18,8 +18,8 @@
 | Aspect | État | Preuve |
 | --- | --- | --- |
 | Couche d'accès | ✅ | `backend/app/db.py` (PyMongo) |
-| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 77 passés / 22 ignorés |
-| Index chemins chauds | 🟡 déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
+| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 95 passés / 22 ignorés |
+| Index chemins chauds | ✅ déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; index `athlete_assessments` et `password_resets` ajoutés (Session 12) ; `--apply` non exécuté |
 | Validation live | ⛔ bloqué | Cluster M0 `cluster0.0b9jyoz` validé (TLS OK) ; en attente du nouveau `MONGODB_URI` dans `server/.env` |
 
 ## 3. Backblaze B2 (média)

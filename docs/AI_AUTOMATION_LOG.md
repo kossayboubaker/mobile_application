@@ -608,4 +608,56 @@ Voir `docs/AI_AUTOMATION_REPORT.md` (session 11). Reste B4 : `/ai/meal-analysis`
 (fournisseur vision). Autres restes : vérification MongoDB/B2 (accès externes),
 tests ADB (poste local).
 
+---
+
+## Session 12 — 2026-12-26
+
+**Objectif :** sauvegarde du travail Session 11 (Phase 9) **et** livraison de la
+documentation exigée en Phase 10, plus correction d'un écart base réel.
+
+### Étape 0 — Sauvegarde Git (Phase 9)
+- `git status` vérifié : modifications Session 11 non commitées.
+- Diff relu (aucun secret) ; identité git absente → commit effectué via variables
+  d'environnement `GIT_AUTHOR_*`/`GIT_COMMITTER_*` (aucune modification de config
+  git).
+- Commit **`5c72e8e`** puis `git push origin version_cloud`
+  → `d61b833..5c72e8e version_cloud -> version_cloud`. Branche `main` intouchée.
+
+### Étape 1 — Audit ciblé pour documentation
+Inventaire réel extrait du code : **72 routes FastAPI** (15 publiques, 41 `auth`,
+16 `admin`), **21 collections** MongoDB avec champs réels, table complète des
+index (`backend/app/indexes.py`), logique du proxy Express
+(`backend/app/routers/proxy.py`) et routes Express résiduelles (`/publications*`,
+`/ai/meal-analysis`).
+
+### Étape 2 — Correction base réelle (Phase 2/P3)
+Deux collections utilisées par le code **sans index déclaré** :
+- `athlete_assessments` → index `user_assessments_recent` `(userId, assessedAt desc)` ;
+- `password_resets` → index `password_reset_token` `(tokenHash, used)`.
+Ajout **additif et non destructif** dans `backend/app/indexes.py` (couverts
+automatiquement par `test_indexes.py`, générique). Toujours appliqués uniquement
+via la CLI (`--dry-run`/`--apply`).
+
+### Étape 3 — Cohérence config
+- `README.md` référençait `server/.env.example` **inexistant** (et ignoré par
+  `.gitignore`). Création du modèle **`server/env.example`** (placeholders, aucun
+  secret) + mise à jour du README (FastAPI + Express, variables requises).
+
+### Étape 4 — Documentation de livraison (Phase 10)
+Créés : `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_DOCUMENTATION.md`,
+`DEPLOYMENT_GUIDE.md`, `TEST_REPORT.md`, `PROJECT_COMPLETION_REPORT.md`.
+
+### Étape 5 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_indexes.py -q` (`mock`) | **4 passed** |
+| `python -m pytest backend/tests -q` (`mock`) | **95 passed, 22 skipped, 0 failed** |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (Flutter absent du sandbox) |
+
+### Étape 6 — Suite
+Reste B4 : `/ai/meal-analysis` (vision). Appliquer les index en live
+(`ensure_indexes_cli.py --apply`) une fois `MONGODB_URI` fourni ; re-jouer Flutter
+sur un poste avec SDK.
+
 

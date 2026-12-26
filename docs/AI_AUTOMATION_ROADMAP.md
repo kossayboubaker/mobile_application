@@ -27,14 +27,14 @@
 | --- | --- | --- | --- |
 | P1 | Audit complet du projet | ✅ Terminé | `AUDIT_CURRENT_STATE.md`, `FEATURE_STATUS_MATRIX.md`, `MIGRATION_GAP_ANALYSIS.md`, `docs/audit/*`. |
 | P2 | Architecture backend & API | ✅ Largement fait | FastAPI en parité Express (modules 1–9). Proxy de secours optionnel. |
-| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; plan de migration SQLite→Mongo documenté, non exécuté ; validation de schéma à consolider. |
+| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; **index manquants `athlete_assessments` + `password_resets` ajoutés (Session 12)** ; plan de migration SQLite→Mongo documenté, non exécuté ; validation de schéma à consolider. |
 | P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId` ; stockage sécurisé du jeton client vérifié (`flutter_secure_storage` + `TokenStorage`). Reste : vérification d'e-mail. |
 | P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02) ; états vides des graphiques (R3) complétés Session 06. Reste : accessibilité. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
 | P7 | Features & logique métier | 🟡 Partiel | CV squat/curl (MVP), analytics, bibliothèque 958 exercices. Moteur de programme adaptatif par règles livré (Session 04 : `program_service` + routeur `/api/athlete/program/*`) ; **branchement UI Flutter fait** (Session 05 : `athlete_program_page` + service + modèles + tests). Intégration média Pinterest finalisée en **métadonnées seules** (Session 09). |
 | P8 | Tests automatisés & corrections | 🟡 En cours | **216 tests Flutter verts** (dernière mesure Session 09/10 ; Flutter absent du sandbox en Session 11 → non ré-exécuté) ; backend hors-ligne (mongomock) : **95 passés, 22 ignorés** (Session 11 : +18 tests `nutrition` + `health` ; Session 08/09 : quotas IA + contrat Pinterest). |
 | P9 | Performance, sécurité, qualité | 🟡 Partiel | Limiteurs de débit, taille de corps, scan secrets CI. **Quotas IA journaliers par utilisateur + gestion normalisée des erreurs fournisseur** livrés (Session 08). Session 11 : routes **`/nutrition/*`** migrées vers FastAPI (contrat Express identique, limiteur seul) ; `/api/health` enrichi (`uriConfigured`/`hint`, sans fuite). Reste : dict. KPI, accessibilité. |
-| P10 | Intégration finale, doc, build | ⬜ Non démarré | Release signing, observabilité, vérif. build APK/Web finale. |
+| P10 | Intégration finale, doc, build | 🟡 Doc livrée | **Documentation de livraison créée (Session 12)** : `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `TEST_REPORT.md`, `PROJECT_COMPLETION_REPORT.md`, `server/env.example`. Reste : release signing, observabilité, vérif. build APK/Web finale. |
 
 ## File de tâches (ordre de priorité)
 
@@ -53,6 +53,7 @@
 13. **P3/P9 — Vérification complète MongoDB + Backblaze B2** (à faire : nécessite accès externes).
 14. **P10/P3 — Préparation des tests locaux sur téléphone Android (ADB)** ✅ (fait Session 10 : scripts locaux alignés sur FastAPI `:8000` + option `adb reverse`, procédure `docs/ANDROID_DEVICE_TESTING.md` actualisée pour `version_cloud`). Reste : exécution sur un poste local (`adb` absent en sandbox).
 15. **P9/B4 + P2 — Migration `/nutrition/*` vers FastAPI + diagnostic MongoDB** ✅ (fait Session 11 : `POST /api/nutrition/search` (ciqual + openfoodfacts) et `GET /api/nutrition/barcode/{barcode}`, contrat Express identique, 16 tests ; `/api/health` enrichi `uriConfigured`/`hint` sans fuite + 2 tests ; diagnostic complet dans `docs/MONGODB_CONNECTIVITY_DIAGNOSIS.md`). Reste B4 : `/ai/meal-analysis` (fournisseur vision).
+16. **P10 + P3 — Livraison doc + index manquants + modèle de config** ✅ (fait Session 12 : `ARCHITECTURE.md`, `API_DOCUMENTATION.md`, `DATABASE_DOCUMENTATION.md`, `DEPLOYMENT_GUIDE.md`, `TEST_REPORT.md`, `PROJECT_COMPLETION_REPORT.md`, `server/env.example` ; index `athlete_assessments` + `password_resets` ajoutés à `app/indexes.py` ; `README.md` corrigé ; commit `5c72e8e` poussé).
 
 ## Blocages connus (environnement)
 
