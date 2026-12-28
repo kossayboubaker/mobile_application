@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/database_helper.dart';
 import '../../models/utilisateur.dart';
 import '../../services/nutrition_service.dart';
+import '../../services/user_directory_repository.dart';
 import '../../theme/sport_energy_colors.dart';
 
 class NutritionistAthletesPage extends StatefulWidget {
@@ -26,8 +27,20 @@ class _NutritionistAthletesPageState extends State<NutritionistAthletesPage> {
 
   Future<void> _loadAthletes() async {
     setState(() => isLoading = true);
-    final users = await _db.getAllUsers();
-    final onlyAthletes = users.where((u) => u.role.toLowerCase().contains('athlete')).toList();
+    List<Utilisateur> users;
+    try {
+      users = await const UserDirectoryRepository().fetchByRole('Athlete');
+    } catch (_) {
+      try {
+        users = await _db.getAllUsers();
+      } catch (_) {
+        users = const [];
+      }
+    }
+    final onlyAthletes = users
+        .where((u) => u.role.toLowerCase().contains('athlete'))
+        .toList();
+    if (!mounted) return;
     setState(() {
       athletes = onlyAthletes;
       isLoading = false;

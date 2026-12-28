@@ -151,6 +151,11 @@ class _SportThreeJsViewerState extends State<SportThreeJsViewer> {
                   label: 'Reset',
                   onTap: () => _controller?.runJavaScript('window.resetView();'),
                 ),
+                const SizedBox(width: 6),
+                _ThreeCamPill(
+                  label: 'Démo 3D',
+                  onTap: () => _controller?.runJavaScript('window.cycleDemo();'),
+                ),
               ],
             ),
           ),
@@ -242,6 +247,8 @@ class _SportThreeJsViewerState extends State<SportThreeJsViewer> {
         mesh.position.set(pos[0], pos[1], pos[2]);
         if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
         mesh.userData.muscleName = name;
+        mesh.userData.basePos = [pos[0], pos[1], pos[2]];
+        mesh.userData.baseRot = rot ? [rot[0], rot[1], rot[2]] : [0, 0, 0];
         bodyGroup.add(mesh);
         muscleMeshes.push(mesh);
       }
@@ -307,6 +314,40 @@ class _SportThreeJsViewerState extends State<SportThreeJsViewer> {
         });
       };
 
+      let demoMode = -1;
+      const demoNames = ['squat', 'curl', 'press'];
+      window.cycleDemo = function() {
+        demoMode = (demoMode + 1) % 4;
+        if (demoMode === -1) return;
+        const off = demoMode === 3;
+        bodyGroup.position.y = 0;
+        bodyGroup.rotation.x = 0;
+        bodyGroup.scale.set(1, 1, 1);
+        muscleMeshes.forEach(m => {
+          const b = m.userData.basePos;
+          m.position.set(b[0], b[1], b[2]);
+          const r = m.userData.baseRot;
+          m.rotation.set(r[0], r[1], r[2]);
+          m.scale.set(1, 1, 1);
+          m.material.emissiveIntensity = 0.45;
+          m.material.color.setHex(0x10B981);
+          m.material.emissive.setHex(0x064E3B);
+        });
+        if (!off) {
+          const active = demoNames[demoMode];
+          const focus = active === 'squat' ? ['Quadriceps', 'Fessiers']
+            : active === 'curl' ? ['Biceps', 'Triceps']
+            : ['Pectoraux', 'Épaules'];
+          muscleMeshes.forEach(m => {
+            if (focus.includes(m.userData.muscleName)) {
+              m.material.color.setHex(0xB7FF35);
+              m.material.emissive.setHex(0xB7FF35);
+              m.material.emissiveIntensity = 0.85;
+            }
+          });
+        }
+      };
+
       window.setView = function(back) { targetYaw = back ? Math.PI : 0; };
       window.resetView = function() { targetYaw = 0; camera.position.z = 4.8; };
 
@@ -342,6 +383,40 @@ class _SportThreeJsViewerState extends State<SportThreeJsViewer> {
         t += 0.016;
         currentYaw += (targetYaw - currentYaw) * 0.12;
         bodyGroup.rotation.y = currentYaw;
+        if (demoMode >= 0 && demoMode < 3) {
+          const name = demoNames[demoMode];
+          const phase = (Math.sin(t * (name === 'curl' ? 3.6 : 2.4)) + 1) / 2;
+          if (name === 'squat') {
+            bodyGroup.position.y = -0.26 * phase;
+            bodyGroup.rotation.x = -0.22 * phase;
+            muscleMeshes.forEach(m => {
+              if (m.userData.muscleName === 'Quadriceps') {
+                m.scale.y = 1 - 0.16 * phase;
+              }
+            });
+          } else if (name === 'press') {
+            bodyGroup.position.y = 0.05 * phase;
+            muscleMeshes.forEach(m => {
+              if (m.userData.muscleName === 'Pectoraux') {
+                m.scale.set(1 + 0.05 * phase, 1 + 0.05 * phase, 1);
+              }
+            });
+          } else {
+            bodyGroup.position.y = 0.02 * phase;
+            muscleMeshes.forEach(m => {
+              if (m.userData.muscleName === 'Biceps') {
+                const b = m.userData.basePos;
+                m.position.y = b[1] + 0.11 * phase;
+                m.rotation.x = -0.55 * phase;
+              }
+            });
+          }
+          muscleMeshes.forEach(m => {
+            if (m.material.emissive.getHex() === 0xB7FF35) {
+              m.material.emissiveIntensity = 0.65 + 0.3 * Math.sin(t * 6);
+            }
+          });
+        }
         particles.rotation.y += 0.002;
         scanner.position.y = Math.sin(t * 1.4) * 1.35;
         renderer.render(scene, camera);

@@ -18,7 +18,8 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
     'Coach',
     'Athlete',
     'Club Manager',
-    'Nutritionist',
+    'Nutritionniste',
+    'Doctor',
   ];
 
   Map<String, Map<String, bool>> _rolePermissions = {};
@@ -186,7 +187,10 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
       case 'Club Manager':
         return Colors.orange;
       case 'Nutritionist':
+      case 'Nutritionniste':
         return Colors.teal;
+      case 'Doctor':
+        return Colors.deepPurple;
       default:
         return SportEnergyColors.textSecondary;
     }
@@ -203,7 +207,10 @@ class _AdminRoleManagementPageState extends State<AdminRoleManagementPage> {
       case 'Club Manager':
         return Icons.business;
       case 'Nutritionist':
+      case 'Nutritionniste':
         return Icons.restaurant;
+      case 'Doctor':
+        return Icons.medical_services;
       default:
         return Icons.person;
     }

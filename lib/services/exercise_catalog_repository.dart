@@ -2,6 +2,7 @@ import '../models/exercise.dart';
 import '../models/exercise_media.dart';
 import '../models/feature_content.dart';
 import 'feature_content_repository.dart';
+import 'mongo_api_service.dart';
 
 class ExerciseCatalogRepository {
   final FeatureContentRepository _contentRepository;
@@ -69,6 +70,11 @@ class ExerciseCatalogRepository {
       _field(values, const ['video']),
       isVideo: true,
     );
+    final rawLocalVideo = _field(values, const ['localVideo', 'local_video']);
+    final localVideoUrl = rawLocalVideo is String &&
+            rawLocalVideo.startsWith('/media/')
+        ? '${MongoApiService.baseUrl}$rawLocalVideo'
+        : null;
 
     return Exercise(
       id: record.key,
@@ -76,7 +82,7 @@ class ExerciseCatalogRepository {
       category: category,
       description: optionalString('description'),
       imageUrl: image?.url ?? '',
-      videoUrl: video?.url ?? '',
+      videoUrl: localVideoUrl ?? video?.url ?? '',
       difficulty: difficulty,
       duration: number('duration'),
       repetitions: number('repetitions'),

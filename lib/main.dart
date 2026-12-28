@@ -12,7 +12,7 @@ import 'package:projetmobile/utils/route_guard.dart';
 import 'package:projetmobile/pages/social/team_detail_page.dart';
 import 'package:projetmobile/services/connectivity_service.dart';
 import 'package:projetmobile/services/sync_service.dart';
-import 'package:projetmobile/services/supabase_service.dart';
+import 'package:projetmobile/services/mongo_api_service.dart';
 import 'theme/sport_energy_colors.dart';
 import 'theme/sport_energy_theme.dart';
 import 'widgets/common/sport_splash_screen.dart';
@@ -22,6 +22,7 @@ import 'models/exercise.dart';
 import 'pages/auth/login_page.dart';
 import 'pages/auth/register_page.dart';
 import 'pages/auth/forgot_password_page.dart';
+import 'pages/auth/password_reset_page.dart';
 
 // Admin pages
 import 'pages/admin/admin_dashboard_page.dart';
@@ -48,17 +49,18 @@ import 'pages/social/nutritionist_detail_page.dart';
 import 'pages/social/create_team_page.dart';
 import 'pages/social/chat_page.dart';
 import 'pages/social/challenges_page.dart';
+import 'pages/social/publications_page.dart';
 
 import 'pages/workout/workout_detail_page.dart';
 import 'pages/workout/seance_detail_page.dart';
 import 'pages/workout/exercice_library_page.dart';
 import 'pages/workout/exercice_detail_page.dart';
 
- // Coach pages
- import 'pages/coach/coach_programs_page.dart';
- import 'pages/coach/create_program_page.dart';
- import 'models/training_program.dart';
- import 'pages/coach/assign_program_page.dart';
+// Coach pages
+import 'pages/coach/coach_programs_page.dart';
+import 'pages/coach/create_program_page.dart';
+import 'models/training_program.dart';
+import 'pages/coach/assign_program_page.dart';
 
 // Pages Diet
 import 'pages/diet/diet_page.dart';
@@ -91,6 +93,8 @@ import 'models/workout.dart';
 import 'pages/nutritionist/nutritionist_dashboard_page.dart';
 import 'pages/nutritionist/nutritionist_meals_page.dart';
 import 'pages/nutritionist/nutritionist_athletes_page.dart';
+// Doctor pages
+import 'pages/doctor/doctor_dashboard_page.dart';
 // 3D Muscle Map
 import 'pages/athlete/muscle_map_page.dart';
 // Premium Subscription
@@ -101,7 +105,7 @@ import 'routes/app_routes.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await SupabaseService.initialize();
+  await MongoApiService.initialize();
 
   // Initialisation de sqflite selon la plateforme
   if (!kIsWeb) {
@@ -151,10 +155,16 @@ class MyApp extends StatelessWidget {
         '/register': (context) => const RegisterPage(),
         '/login': (context) => const LoginPage(),
         '/forgot-password': (context) => const ForgotPasswordPage(),
+        AppRoutes.passwordReset: (context) => const PasswordResetPage(),
         '/home': (context) => const MainNavigation(),
         '/profile': (context) {
-          final authProvider = Provider.of<AuthProvider>(context, listen: false);
-          final isAthlete = authProvider.user?.role.toLowerCase().contains('athlete') ?? false;
+          final authProvider = Provider.of<AuthProvider>(
+            context,
+            listen: false,
+          );
+          final isAthlete =
+              authProvider.user?.role.toLowerCase().contains('athlete') ??
+              false;
           return isAthlete ? const AthleteProfilePage() : const ProfilePage();
         },
         // Workout module
@@ -176,10 +186,7 @@ class MyApp extends StatelessWidget {
         '/exercice/detail': (context) {
           final arg = ModalRoute.of(context)!.settings.arguments;
           if (arg is Exercise) {
-            return ExerciceDetailPage(
-              exerciceId: arg.id,
-              initialExercise: arg,
-            );
+            return ExerciceDetailPage(exerciceId: arg.id, initialExercise: arg);
           }
           return ExerciceDetailPage(exerciceId: arg as String);
         },
@@ -218,52 +225,73 @@ class MyApp extends StatelessWidget {
           return CoachDetailPage(coach: coach);
         },
         '/nutritionist-detail': (context) {
-          final nutritionist = ModalRoute.of(context)!.settings.arguments as Nutritionist;
+          final nutritionist =
+              ModalRoute.of(context)!.settings.arguments as Nutritionist;
           return NutritionistDetailPage(nutritionist: nutritionist);
         },
 
         // Coach Program routes
-        '/coach/programs': (context) => RouteGuard.coach(child: const CoachProgramsPage()),
-        '/coach/create_program': (context) => RouteGuard.coach(child: CreateProgramPage()),
+        '/coach/programs': (context) =>
+            RouteGuard.coach(child: const CoachProgramsPage()),
+        '/coach/create_program': (context) =>
+            RouteGuard.coach(child: CreateProgramPage()),
         '/coach/assign_program': (context) {
-          final program = ModalRoute.of(context)!.settings.arguments as TrainingProgram;
+          final program =
+              ModalRoute.of(context)!.settings.arguments as TrainingProgram;
           return RouteGuard.coach(child: AssignProgramPage(program: program));
         },
-        '/coach/team': (context) => RouteGuard.coach(child: const CoachTeamPage()),
+        '/coach/team': (context) =>
+            RouteGuard.coach(child: const CoachTeamPage()),
 
         // === ADMIN ROUTES ===
-        '/admin/dashboard': (context) => RouteGuard.admin(child: const AdminDashboardPage()),
-        '/admin/users': (context) => RouteGuard.admin(child: const AdminUserManagementPage()),
-        '/admin/roles': (context) => RouteGuard.admin(child: const AdminRoleManagementPage()),
-        '/admin/teams': (context) => RouteGuard.admin(child: const AdminTeamManagementPage()),
-        '/admin/audit': (context) => RouteGuard.admin(child: const AdminAuditLogsPage()),
-        '/admin/settings': (context) => RouteGuard.admin(child: const AdminSettingsPage()),
-        '/admin/programs': (context) => RouteGuard.admin(child: const AdminProgramManagementPage()),
+        '/admin/dashboard': (context) =>
+            RouteGuard.admin(child: const AdminDashboardPage()),
+        '/admin/users': (context) =>
+            RouteGuard.admin(child: const AdminUserManagementPage()),
+        '/admin/roles': (context) =>
+            RouteGuard.admin(child: const AdminRoleManagementPage()),
+        '/admin/teams': (context) =>
+            RouteGuard.admin(child: const AdminTeamManagementPage()),
+        '/admin/audit': (context) =>
+            RouteGuard.admin(child: const AdminAuditLogsPage()),
+        '/admin/settings': (context) =>
+            RouteGuard.admin(child: const AdminSettingsPage()),
+        '/admin/programs': (context) =>
+            RouteGuard.admin(child: const AdminProgramManagementPage()),
 
-          // === AI FEATURES - ATHLETE ===
-          '/athlete/calories-calculator': (context) => const CaloriesCalculatorPage(),
-          '/athlete/ask-me-gym': (context) => const AskMeGymPage(),
-          '/athlete/active_session': (context) {
-            final workout = ModalRoute.of(context)!.settings.arguments as Workout;
-            return ActiveSessionPage(workout: workout);
-          },
-          '/athlete/workout_summary': (context) => const WorkoutSummaryPage(),
-          // Ramadan Mode
-          '/ramadan-mode': (context) => const RamadanModePage(),
-          // Pain Report
-          '/athlete/pain-report': (context) => const PainReportPage(),
-          // RPE Feedback
-          '/athlete/rpe-feedback': (context) => const RpeFeedbackPage(),
-          // Recovery Score
-          '/athlete/recovery-score': (context) => const RecoveryScorePage(),
-          // Nutritionist routes
-          '/nutritionist/dashboard': (context) => RouteGuard.nutritionist(child: const NutritionistDashboardPage()),
-          '/nutritionist/meals': (context) => RouteGuard.nutritionist(child: const NutritionistMealsPage()),
-          '/nutritionist/athletes': (context) => RouteGuard.nutritionist(child: const NutritionistAthletesPage()),
-          // 3D Muscle Map (CDC §9 prototype)
-          AppRoutes.muscleMap: (context) => const MuscleMapPage(),
-          AppRoutes.adminBackendStatus: (context) => const AdminBackendStatusPage(),
-          AppRoutes.subscription: (context) => const SubscriptionPage(),
+        // === AI FEATURES - ATHLETE ===
+        '/athlete/calories-calculator': (context) =>
+            const CaloriesCalculatorPage(),
+        '/athlete/ask-me-gym': (context) => const AskMeGymPage(),
+        '/athlete/active_session': (context) {
+          final workout = ModalRoute.of(context)!.settings.arguments as Workout;
+          return ActiveSessionPage(workout: workout);
+        },
+        '/athlete/workout_summary': (context) => const WorkoutSummaryPage(),
+        // Ramadan Mode
+        '/ramadan-mode': (context) => const RamadanModePage(),
+        // Pain Report
+        '/athlete/pain-report': (context) => const PainReportPage(),
+        // RPE Feedback
+        '/athlete/rpe-feedback': (context) => const RpeFeedbackPage(),
+        // Recovery Score
+        '/athlete/recovery-score': (context) => const RecoveryScorePage(),
+        // Nutritionist routes
+        '/nutritionist/dashboard': (context) =>
+            RouteGuard.nutritionist(child: const NutritionistDashboardPage()),
+        '/nutritionist/meals': (context) =>
+            RouteGuard.nutritionist(child: const NutritionistMealsPage()),
+        '/nutritionist/athletes': (context) =>
+            RouteGuard.nutritionist(child: const NutritionistAthletesPage()),
+        // Doctor routes
+        '/doctor/dashboard': (context) =>
+            RouteGuard.doctor(child: const DoctorDashboardPage()),
+        // 3D Muscle Map (CDC §9 prototype)
+        AppRoutes.muscleMap: (context) => const MuscleMapPage(),
+        AppRoutes.adminBackendStatus: (context) =>
+            const AdminBackendStatusPage(),
+        AppRoutes.subscription: (context) => const SubscriptionPage(),
+        AppRoutes.publications: (context) => const PublicationsPage(),
       },
       debugShowCheckedModeBanner: false,
     );
@@ -284,14 +312,15 @@ class _MainNavigationState extends State<MainNavigation> {
   List<Widget> get _pages {
     final authProvider = Provider.of<AuthProvider>(context);
     final isAdmin = authProvider.isAdmin;
-    final isAthlete = authProvider.user?.role.toLowerCase().contains('athlete') ?? false;
+    final isAthlete =
+        authProvider.user?.role.toLowerCase().contains('athlete') ?? false;
     final isNutritionist = authProvider.user?.role == 'Nutritionniste';
 
     if (isNutritionist) {
-      return [
-        const NutritionistDashboardPage(),
-        const ProfilePage(),
-      ];
+      return [const NutritionistDashboardPage(), const ProfilePage()];
+    }
+    if (authProvider.isDoctor) {
+      return [const DoctorDashboardPage(), const ProfilePage()];
     }
 
     return [
@@ -313,7 +342,8 @@ class _MainNavigationState extends State<MainNavigation> {
     final authProvider = Provider.of<AuthProvider>(context);
     final isAdmin = authProvider.isAdmin;
     final isNutritionist = authProvider.user?.role == 'Nutritionniste';
-    final items = isNutritionist
+    final isDoctor = authProvider.isDoctor;
+    final items = (isNutritionist || isDoctor)
         ? const [
             BottomNavigationBarItem(
               icon: Icon(Icons.dashboard_outlined),
@@ -406,9 +436,7 @@ class SocialNavigationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
-      appBar: AppBar(
-        title: const Text('Communauté'),
-      ),
+      appBar: AppBar(title: const Text('Communauté')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -461,7 +489,9 @@ class SocialNavigationPage extends StatelessWidget {
                     'Rejoignez des groupes',
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const TeamsPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const TeamsPage(),
+                      ),
                     ),
                   ),
                   _buildSocialFeatureCard(
@@ -472,7 +502,9 @@ class SocialNavigationPage extends StatelessWidget {
                     'Trouvez un coach',
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const CoachesPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const CoachesPage(),
+                      ),
                     ),
                   ),
                   _buildSocialFeatureCard(
@@ -483,7 +515,9 @@ class SocialNavigationPage extends StatelessWidget {
                     'Experts alimentaires',
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const NutritionistsPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const NutritionistsPage(),
+                      ),
                     ),
                   ),
                   _buildSocialFeatureCard(
@@ -505,7 +539,9 @@ class SocialNavigationPage extends StatelessWidget {
                     'Relevez des défis',
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const ChallengesPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const ChallengesPage(),
+                      ),
                     ),
                   ),
                   _buildSocialFeatureCard(
@@ -516,7 +552,9 @@ class SocialNavigationPage extends StatelessWidget {
                     'Lancez votre groupe',
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const CreateTeamPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const CreateTeamPage(),
+                      ),
                     ),
                   ),
                 ],
@@ -548,13 +586,13 @@ class SocialNavigationPage extends StatelessWidget {
   }
 
   Widget _buildSocialFeatureCard(
-      BuildContext context,
-      String title,
-      IconData icon,
-      Color color,
-      String subtitle,
-      VoidCallback onTap,
-      ) {
+    BuildContext context,
+    String title,
+    IconData icon,
+    Color color,
+    String subtitle,
+    VoidCallback onTap,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: SportEnergyColors.surface,

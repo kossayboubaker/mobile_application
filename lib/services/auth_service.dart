@@ -1,28 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
-import 'package:crypto/crypto.dart';
-import 'package:uuid/uuid.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/utilisateur.dart';
 import 'database_helper.dart';
-
-/// Hash un mot de passe avec SHA-256 + sel fixe.
-/// Compatible web, Android, iOS et desktop.
-/// Note : pour une production sécurisée, utiliser un sel unique par utilisateur.
-String _hashPassword(String password) {
-  const salt = 'sport_energy_salt_v1';
-  final bytes = utf8.encode(salt + password);
-  return sha256.convert(bytes).toString();
-}
-
-bool _checkPassword(String password, String hash) {
-  return _hashPassword(password) == hash;
-}
+import 'mongo_api_service.dart';
+import 'password_hasher.dart';
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
-  AuthService._internal();
 
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
@@ -30,82 +16,173 @@ class AuthService {
   DateTime? _expiryTime;
   Timer? _authTimer;
 
+  AuthService._internal() {
+    _currentUser = null;
+  }
+
   Utilisateur? get currentUser => _currentUser;
-  bool get isAuthenticated =>
-      _currentUser != null &&
-      _expiryTime != null &&
-      _expiryTime!.isAfter(DateTime.now());
+  bool get isAuthenticated {
+    if (_currentUser == null) return false;
+    if (_expiryTime != null) return _expiryTime!.isAfter(DateTime.now());
+    return MongoApiService.hasSession;
+  }
 
   Future<Utilisateur> register({
     required String nom,
     required String prenom,
     required String email,
     required String password,
-    String role = 'Athlete', // Default to Athlete role
+    String role = 'Athlete',
     Map<String, dynamic>? preferences,
     String? profileImage,
     String? bio,
   }) async {
-    // Check if user already exists
-    final existingUser = await _dbHelper.getUserByEmail(email);
-    if (existingUser != null) {
-      throw Exception('Email already registered');
-    }
     if (!_isValidEmail(email)) {
-      throw Exception('Invalid email format');
+      throw ArgumentError('Invalid email format');
     }
-    final id = Uuid().v4();
-    final hashed = _hashPassword(password);
-    final user = Utilisateur(
-      idUtilisateur: id,
-      nom: nom,
-      prenom: prenom,
-      email: email,
-      motDePasse: hashed,
-      role: role,
-      createdAt: DateTime.now(),
-      isActive: true,
-      preferences: preferences ?? {},
-      profileImage: profileImage,
-      bio: bio,
-    );
-    await _dbHelper.insertUser(user);
+
+    final data = await MongoApiService.postJson('/auth/register', {
+      'nom': nom.trim(),
+      'prenom': prenom.trim(),
+      'email': email.trim(),
+      'password': password,
+      'role': role,
+      'preferences': preferences ?? const {},
+      'profileImage': profileImage,
+      'bio': bio,
+    });
+    final token = data['token'];
+    final rawUser = data['user'];
+    if (token is! String || rawUser is! Map) {
+      throw StateError('Le serveur n’a pas retourné de compte utilisateur.');
+    }
+    final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
+    MongoApiService.setToken(token);
+    _currentUser = user;
+    _expiryTime = null;
+    _authTimer?.cancel();
+    await _cacheUserLocal(user);
     return user;
   }
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
+    MongoApiException? apiError;
+    try {
+      final data = await MongoApiService.postJson('/auth/login', {
+        'email': email.trim(),
+        'password': password,
+      }, timeout: const Duration(seconds: 10));
+      final token = data['token'];
+      final rawUser = data['user'];
+      if (token is! String || rawUser is! Map) {
+        throw StateError('Le serveur n’a pas retourné de session utilisateur.');
+      }
+      final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
+      MongoApiService.setToken(token);
+      _currentUser = user;
+      _expiryTime = null;
+      _authTimer?.cancel();
+      await _cacheUserLocal(user);
+      return;
+    } on MongoApiException catch (error) {
+      // Fallback local uniquement si le serveur est injoignable en dev.
+      if (error.statusCode != null) rethrow;
+      if (kReleaseMode) rethrow;
+      apiError = error;
+      debugPrint('[AuthService] API inaccessible, fallback local: ${error.message}');
+    }
+
     final user = await _dbHelper.getUserByEmail(email);
     if (user == null) {
-      throw Exception('User not found');
+      throw MongoApiException(
+        'Serveur Sport Energy introuvable sur ${MongoApiService.baseUrl}. '
+        'Vérifie que le téléphone et le PC sont sur le même Wi-Fi et lance '
+        'l’app avec --dart-define=MONGO_API_URL=http://<IP_DU_PC>:3000 '
+        '(erreur: ${apiError.message}).',
+      );
     }
-    if (!_checkPassword(password, user.motDePasse)) {
+    if (!PasswordHasher.verify(password, user.motDePasse)) {
       throw Exception('Invalid password');
     }
-    _currentUser = user;
+    if (PasswordHasher.needsRehash(user.motDePasse) &&
+        PasswordHasher.supportsPasswordLength(password)) {
+      final upgradedHash = PasswordHasher.hash(password);
+      final updatedRows = await _dbHelper.updateUserPasswordHash(
+        user.idUtilisateur,
+        upgradedHash,
+      );
+      if (updatedRows != 1) {
+        throw StateError('Could not upgrade the stored password hash.');
+      }
+      _currentUser = user.copyWith(motDePasse: upgradedHash);
+    } else {
+      _currentUser = user;
+    }
     _expiryTime = DateTime.now().add(const Duration(minutes: 30));
     _autoLogout();
   }
 
-  void logout() {
+  Future<void> logout() async {
+    try {
+      MongoApiService.setToken(null);
+    } finally {
+      _clearLocalSession();
+    }
+  }
+
+  void _clearLocalSession() {
     _currentUser = null;
     _expiryTime = null;
-    if (_authTimer != null) {
-      _authTimer!.cancel();
-      _authTimer = null;
-    }
+    _authTimer?.cancel();
+    _authTimer = null;
   }
 
   void updateCurrentUser(Utilisateur user) {
     _currentUser = user;
   }
 
+  Future<Utilisateur?> refreshCurrentUser() async {
+    if (!MongoApiService.hasSession) return _currentUser;
+    try {
+      final data = await MongoApiService.getJson('/auth/me', auth: true);
+      final rawUser = data['user'];
+      if (rawUser is Map) {
+        final user = _fromApiUser(Map<String, dynamic>.from(rawUser));
+        _currentUser = user;
+        return user;
+      }
+    } catch (error) {
+      debugPrint('[AuthService] refreshCurrentUser échoué: $error');
+    }
+    return _currentUser;
+  }
+
+  Future<void> requestPasswordReset(String email) async {
+    if (!_isValidEmail(email)) {
+      throw ArgumentError('Invalid email format');
+    }
+    await MongoApiService.postJson('/auth/forgot-password', {
+      'email': email.trim(),
+    });
+  }
+
+  Future<void> updatePassword(String password) async {
+    if (!MongoApiService.hasSession) {
+      throw StateError(
+        'Connecte-toi avec le lien de réinitialisation avant de changer le mot de passe.',
+      );
+    }
+    await MongoApiService.postJson(
+      '/auth/update-password',
+      {'password': password},
+      auth: true,
+    );
+  }
+
   void _autoLogout() {
     _authTimer?.cancel();
     final timeToExpiry = _expiryTime!.difference(DateTime.now()).inSeconds;
-    _authTimer = Timer(Duration(seconds: timeToExpiry), logout);
+    _authTimer = Timer(Duration(seconds: timeToExpiry), _clearLocalSession);
   }
 
   bool hasRole(String role) {
@@ -139,7 +216,42 @@ class AuthService {
   }
 
   bool _isValidEmail(String email) {
-    final regex = RegExp(r'^[\w\-.]+@([\w-]+\.)+[\w-]{2,4}$');
+    final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
     return regex.hasMatch(email);
+  }
+
+  Utilisateur _fromApiUser(Map<String, dynamic> json) {
+    final rawPreferences = json['preferences'];
+    return Utilisateur(
+      idUtilisateur: json['idUtilisateur']?.toString() ?? '',
+      nom: json['nom']?.toString() ?? '',
+      prenom: json['prenom']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      motDePasse: '',
+      role: json['role']?.toString() ?? 'Athlete',
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
+      isActive: json['isActive'] != false,
+      preferences: rawPreferences is Map
+          ? Map<String, dynamic>.from(rawPreferences)
+          : const {},
+      profileImage: json['profileImage'] as String?,
+      bio: json['bio'] as String?,
+      height: (json['height'] as num?)?.toDouble(),
+      weight: (json['weight'] as num?)?.toDouble(),
+      age: (json['age'] as num?)?.toInt(),
+      gender: json['gender'] as String?,
+    );
+  }
+
+  Future<void> _cacheUserLocal(Utilisateur user) async {
+    try {
+      final existing = await _dbHelper.getUserByEmail(user.email);
+      if (existing == null) {
+        await _dbHelper.insertUser(user);
+      }
+    } catch (error) {
+      debugPrint('[AuthService] Cache local utilisateur ignoré: $error');
+    }
   }
 }

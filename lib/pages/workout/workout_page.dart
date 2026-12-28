@@ -26,8 +26,15 @@ class _WorkoutPageState extends State<WorkoutPage> {
     return Scaffold(
       backgroundColor: SportEnergyColors.background,
       appBar: AppBar(
-        title: const Text('Programmes d’entraînement'),
-        actions: canEditWorkouts ? [
+        title: const Text('Programmes'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.video_library_outlined),
+            tooltip: 'Bibliothèque d\'exercices',
+            onPressed: () =>
+                Navigator.pushNamed(context, '/exercice/library'),
+          ),
+          if (canEditWorkouts) ...[
           IconButton(
             icon: const Icon(Icons.group),
             tooltip: 'Voir toutes les assignations',
@@ -101,7 +108,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
             icon: const Icon(Icons.add),
             onPressed: () => _showAddWorkoutDialog(context),
           ),
-        ] : null,
+          ],
+        ],
       ),
       body: FutureBuilder<List<Workout>>(
         future: authProvider.user != null && authProvider.user!.role.toLowerCase().contains('athlete')
@@ -116,7 +124,47 @@ class _WorkoutPageState extends State<WorkoutPage> {
           }
           final workouts = snapshot.data ?? [];
           if (workouts.isEmpty) {
-            return const Center(child: Text('Aucun programme trouvé'));
+            if (canEditWorkouts) {
+              return const Center(child: Text('Aucun programme trouvé'));
+            }
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.fitness_center,
+                      size: 48,
+                      color: SportEnergyColors.lime,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Aucun programme assigné pour le moment',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: SportEnergyColors.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'En attendant, explorez la bibliothèque d’exercices avec vidéos.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: SportEnergyColors.textSecondary),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/exercice/library'),
+                      icon: const Icon(Icons.video_library_outlined),
+                      label: const Text('Explorer les exercices & vidéos'),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
           return GridView.builder(
             padding: const EdgeInsets.all(16),

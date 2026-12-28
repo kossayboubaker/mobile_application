@@ -40,7 +40,7 @@ class _CampaignSpec {
 }
 
 /// Cinematic 3D poster carousel driven by the published `campaigns` feature
-/// content. Campaigns are filtered for the viewer role; when Supabase content
+/// content. Campaigns are filtered for the viewer role; when the backend content
 /// is unavailable, an explicit unavailable state is shown instead of
 /// fabricated demo posters.
 class Sport3DPosterCarousel extends StatefulWidget {

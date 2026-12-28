@@ -4,6 +4,7 @@ import '../models/training_program.dart';
 import 'database_helper.dart';
 import '../models/utilisateur.dart';
 import 'auth_service.dart';
+import 'user_directory_repository.dart';
 
 class CoachService {
   /// Fetches all training programs created by the coach
@@ -139,7 +140,16 @@ class CoachService {
       where: "role = ? OR role = ? OR role LIKE ?",
       whereArgs: ['Athlete', 'Athlète', '%Athlete%'],
     );
-    return fallback.map((e) => Utilisateur.fromJson(e)).toList();
+    final localAthletes = fallback.map((e) => Utilisateur.fromJson(e)).toList();
+    if (localAthletes.isNotEmpty) return localAthletes;
+    try {
+      final remote = await const UserDirectoryRepository()
+          .fetchByRole('Athlete');
+      if (remote.isNotEmpty) return remote;
+    } catch (e) {
+      debugPrint('Directory athletes fallback failed: $e');
+    }
+    return localAthletes;
   }
 
   Future<void> assignAthleteToCoach(String athleteId) async {

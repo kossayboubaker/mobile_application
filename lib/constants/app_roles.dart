@@ -12,6 +12,7 @@ const Map<String, String> kRoleDisplayLabels = {
   'Athlete':        'Athlète',
   'Coach':          'Coach Sportif',
   'Nutritionniste': 'Nutritionniste',
+  'Doctor':         'Médecin',
   'Physiotherapist':'Physiothérapeute',
   'Manager':        'Manager / Directeur',
 };

@@ -14,6 +14,7 @@ class AthleteDashboardProvider extends ChangeNotifier {
   final AuthProvider _authProvider;
 
   bool isLoading = true;
+  bool _disposed = false;
   String? errorMessage;
 
   /// Today's scheduled workout session (if any)
@@ -38,11 +39,21 @@ class AthleteDashboardProvider extends ChangeNotifier {
     loadDashboard();
   }
 
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
+
   /// Fetches dashboard data for the current athlete
   Future<void> loadDashboard() async {
     isLoading = true;
     errorMessage = null;
-    notifyListeners();
+    _safeNotify();
 
     try {
       final user = _authProvider.user;
@@ -66,7 +77,7 @@ class AthleteDashboardProvider extends ChangeNotifier {
     }
 
     isLoading = false;
-    notifyListeners();
+    _safeNotify();
   }
 
   /// Loads assigned meals for the current athlete
@@ -74,7 +85,7 @@ class AthleteDashboardProvider extends ChangeNotifier {
     try {
       final mealsData = await _nutritionService.getMealsForAthlete(athleteId);
       assignedMeals = mealsData.map((m) => Meal.fromJson(m)).toList();
-      notifyListeners();
+      _safeNotify();
     } catch (e) {
       debugPrint('Error loading assigned meals: $e');
     }
@@ -85,7 +96,7 @@ class AthleteDashboardProvider extends ChangeNotifier {
     try {
       assignedWorkouts =
           await _workoutService.getProgramsForAthlete(athleteId);
-      notifyListeners();
+      _safeNotify();
     } catch (e) {
       debugPrint('Error loading assigned workouts: $e');
     }
@@ -111,7 +122,7 @@ class AthleteDashboardProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error generating PDF: $e');
       errorMessage = 'Erreur lors de la génération du PDF: $e';
-      notifyListeners();
+      _safeNotify();
       return null;
     }
   }

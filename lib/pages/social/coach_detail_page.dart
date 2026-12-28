@@ -25,7 +25,22 @@ class CoachDetailPage extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 60,
-                      backgroundImage: NetworkImage(coach.imageUrl),
+                      backgroundColor: SportEnergyColors.surface,
+                      backgroundImage: coach.imageUrl.isNotEmpty
+                          ? NetworkImage(coach.imageUrl)
+                          : null,
+                      child: coach.imageUrl.isEmpty
+                          ? Text(
+                              coach.name.isNotEmpty
+                                  ? coach.name[0].toUpperCase()
+                                  : '?',
+                              style: const TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.bold,
+                                color: SportEnergyColors.lime,
+                              ),
+                            )
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     Text(

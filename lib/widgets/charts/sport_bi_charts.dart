@@ -73,49 +73,49 @@ class BiPeriodFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        if (title != null) ...[
-          Expanded(
-            child: Text(
-              title!,
-              style: SportEnergyTextStyles.sectionTitle,
-              overflow: TextOverflow.ellipsis,
+    final chips = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: BiPeriodFilter.values.map((period) {
+        final isSelected = period == selected;
+        return ChoiceChip(
+          label: Text(
+            period.label,
+            style: TextStyle(
+              fontFamily: SportEnergyTextStyles.displayFont,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: isSelected
+                  ? SportEnergyColors.onLime
+                  : SportEnergyColors.textSecondary,
             ),
           ),
-          const SizedBox(width: SportEnergySpacing.sm),
-        ],
-        Wrap(
-          spacing: 6,
-          children: BiPeriodFilter.values.map((period) {
-            final isSelected = period == selected;
-            return ChoiceChip(
-              label: Text(
-                period.label,
-                style: TextStyle(
-                  fontFamily: SportEnergyTextStyles.displayFont,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected
-                      ? SportEnergyColors.onLime
-                      : SportEnergyColors.textSecondary,
-                ),
-              ),
-              selected: isSelected,
-              showCheckmark: false,
-              selectedColor: SportEnergyColors.lime,
-              backgroundColor: SportEnergyColors.surface,
-              side: BorderSide(
-                color: isSelected
-                    ? SportEnergyColors.lime
-                    : SportEnergyColors.outline,
-              ),
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              onSelected: (_) => onChanged(period),
-            );
-          }).toList(),
+          selected: isSelected,
+          showCheckmark: false,
+          selectedColor: SportEnergyColors.lime,
+          backgroundColor: SportEnergyColors.surface,
+          side: BorderSide(
+            color: isSelected
+                ? SportEnergyColors.lime
+                : SportEnergyColors.outline,
+          ),
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          onSelected: (_) => onChanged(period),
+        );
+      }).toList(),
+    );
+    if (title == null) return chips;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title!,
+          style: SportEnergyTextStyles.sectionTitle,
+          overflow: TextOverflow.ellipsis,
         ),
+        const SizedBox(height: SportEnergySpacing.sm),
+        chips,
       ],
     );
   }
@@ -228,27 +228,37 @@ class BiKpiSparkCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: accentColor, size: 17),
               ),
-              const Spacer(),
-              if (badgeText != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.14),
-                    borderRadius: SportEnergyRadius.pillAll,
-                  ),
-                  child: Text(
-                    badgeText!,
-                    style: TextStyle(
-                      fontFamily: SportEnergyTextStyles.displayFont,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: accentColor,
-                    ),
-                  ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: badgeText == null
+                      ? const SizedBox.shrink()
+                      : Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.14),
+                            borderRadius: SportEnergyRadius.pillAll,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              badgeText!,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: SportEnergyTextStyles.displayFont,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: accentColor,
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
+              ),
             ],
           ),
           const SizedBox(height: 10),

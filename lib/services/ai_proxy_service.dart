@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'supabase_service.dart';
+import 'mongo_api_service.dart';
 import 'connectivity_service.dart';
 
-/// Service proxy IA qui route les requêtes vers la Supabase Edge Function
-/// (clé API côté serveur uniquement, jamais embarquée dans le client).
+/// Service proxy IA qui route les requêtes vers l'API MongoDB
+/// (clé fournisseur côté serveur uniquement, jamais embarquée dans le client).
 class AiProxyService {
   static final AiProxyService _instance = AiProxyService._internal();
   factory AiProxyService() => _instance;
@@ -12,61 +12,53 @@ class AiProxyService {
   static const String _unavailableMessage =
       'Service IA temporairement indisponible. Réessayez dans quelques instants.';
 
-  /// Calcule les calories via le proxy Edge Function.
-  Future<String> calculateCalories(List<Map<String, dynamic>> dishesWithPortions) async {
+  /// Calcule les calories via le serveur (calcul déterministe CIQUAL 2025).
+  Future<String> calculateCalories(
+    List<Map<String, dynamic>> dishesWithPortions,
+  ) async {
     if (!ConnectivityService().isOnline) {
-      return 'Service IA indisponible hors connexion. Votre demande a été mise en file d\'attente.';
+      return 'Service IA indisponible hors connexion.';
     }
-
-    if (SupabaseService.isConfigured) {
-      try {
-        final client = SupabaseService.client!;
-        final response = await client.functions.invoke(
-          'ai-calories',
-          body: {'dishes': dishesWithPortions},
-        );
-        if (response.data != null) {
-          final data = response.data as Map<String, dynamic>;
-          final result = data['result'] as String?;
-          if (result != null && result.isNotEmpty) {
-            debugPrint('[AiProxy] Réponse calories via Edge Function (${data['tokens_used'] ?? 0} tokens)');
-            return result;
-          }
-        }
-      } catch (e) {
-        debugPrint('[AiProxy] Edge Function indisponible: $e');
+    try {
+      final data = await MongoApiService.postJson(
+        '/ai/calories',
+        {'dishes': dishesWithPortions},
+        timeout: const Duration(seconds: 30),
+      );
+      final result = data['result'];
+      if (result is String && result.isNotEmpty) {
+        debugPrint('[AiProxy] Réponse calories via API MongoDB (${data['model']})');
+        return result;
       }
+    } on MongoApiException catch (error) {
+      debugPrint('[AiProxy] Endpoint calories indisponible: ${error.message}');
+    } catch (_) {
+      debugPrint('[AiProxy] Endpoint calories indisponible.');
     }
-
     return _unavailableMessage;
   }
 
-  /// Répond aux questions fitness via le proxy Edge Function.
+  /// Répond aux questions fitness via l'API (RAG exercices + CIQUAL).
   Future<String> askGymQuestion(String question) async {
     if (!ConnectivityService().isOnline) {
-      return 'Service IA indisponible hors connexion. Votre demande a été mise en file d\'attente.';
+      return 'Service IA indisponible hors connexion.';
     }
-
-    if (SupabaseService.isConfigured) {
-      try {
-        final client = SupabaseService.client!;
-        final response = await client.functions.invoke(
-          'ai-ask',
-          body: {'question': question},
-        );
-        if (response.data != null) {
-          final data = response.data as Map<String, dynamic>;
-          final result = data['result'] as String?;
-          if (result != null && result.isNotEmpty) {
-            debugPrint('[AiProxy] Réponse ask via Edge Function');
-            return result;
-          }
-        }
-      } catch (e) {
-        debugPrint('[AiProxy] Edge Function indisponible: $e');
+    try {
+      final data = await MongoApiService.postJson(
+        '/ai/ask',
+        {'question': question},
+        timeout: const Duration(seconds: 45),
+      );
+      final result = data['result'];
+      if (result is String && result.isNotEmpty) {
+        debugPrint('[AiProxy] Réponse ask via API MongoDB (${data['model']})');
+        return result;
       }
+    } on MongoApiException catch (error) {
+      debugPrint('[AiProxy] Endpoint ask indisponible: ${error.message}');
+    } catch (_) {
+      debugPrint('[AiProxy] Endpoint ask indisponible.');
     }
-
     return _unavailableMessage;
   }
 }
