@@ -852,4 +852,63 @@ Appliquer les index en live (`ensure_indexes_cli.py --apply`) une fois
 `MONGODB_URI` fourni ; tests Flutter/ADB sur poste local ; tests B2/Pinterest
 live après autorisation.
 
+---
+
+## Session 16 — 2026-01-01
+
+**Objectif (backlog B6) :** outiller la migration **idempotente** des données
+locales SQLite (cache Flutter) vers MongoDB, lot 1, sans perte ni destruction.
+
+### Étape 0 — Audit / reprise
+- Branche `version_cloud` (dépôt = clone superficiel, un seul commit `115b6f5` ;
+  l'arbre de travail contient tout le travail des sessions 01→15).
+- Backend relancé hors-ligne (`SPORT_ENERGY_TEST_MODE=mock`) : **127 passed,
+  22 skipped** (baseline avant tâche) ; `check_secrets.py` vert.
+
+### Étape 1 — Tâche sélectionnée
+`MIGRATION_GAP_ANALYSIS.md` §4.6 décrit un script d'export idempotent
+(SQLite → Mongo, clé stable, upsert, aucun delete) **non exécuté**. Le backlog
+B6 le référence comme « à faire ». Retenu car : concret, testable hors-ligne
+(mongomock + SQLite temporaire), sans dépendance à un accès externe.
+
+Périmètre du **lot 1** (mappages arbitrés) : `training_programs`,
+`coach_athletes`, `coach_notes`, `program_assignments`,
+`completed_sessions_local` → **`sessions`**, `water_tracking`, `teams`,
+`body_measurements` (éclatée en mesures `height`/`weight`/`bmi`).
+Hors périmètre (schéma non arbitré, documenté) : `meals`, `meal_assignments`,
+`pain_reports`, `rpe_sessions`, `pose_sessions`, `meal_analyses`.
+
+### Étape 2 — Implémentation
+- `backend/scripts/migrate_sqlite_to_mongo.py` : **simulation par défaut**
+  (`--apply` requis pour écrire), **upsert uniquement** (jamais de `delete`),
+  idempotence par clé stable (`id` source ou identifiant composite
+  déterministe `sqlite:<table>:<clés>`), lots de 500, marqueurs
+  `migrationBatchId`/`migratedAt`, rapport JSON (comptages lus/créés/màj/ignorés
+  + `sha256` du fichier SQLite).
+- Choix documenté : `completed_sessions_local` est projetée vers la collection
+  **`sessions`** (et non `workout_sessions`) avec les champs attendus par
+  `activity_service.project_sessions` (`athlete_id`, `completed_at`,
+  `duration_minutes`, `rpe`, `estimated_calories`) afin que la séance migrée
+  apparaisse réellement dans l'analytique. Divergence assumée vs plan §3.
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest backend/tests/test_migrate_sqlite_to_mongo.py -q` | **8 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **135 passed, 22 skipped, 0 failed** (+8) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (SDK absent du sandbox ; 0 fichier Dart modifié) |
+
+Les 8 tests verrouillent : absence d'écriture en simulation, création des
+documents attendus, **idempotence** (2ᵉ passage : 0 création, comptes stables),
+**non-destruction** (documents préexistants conservés), exclusion et signalement
+des tables hors périmètre, table absente signalée, filtre `--tables`, fichier
+SQLite manquant → erreur.
+
+### Étape 4 — Suite (lot 2, non fait)
+`meals`/`meal_assignments`/`pain_reports`/`rpe_sessions`/`pose_sessions`/
+`meal_analyses` : nécessitent un arbitrage de schéma (+ consentement pour les
+données de santé) avant tout mappage — jamais deviné.
+
+
 

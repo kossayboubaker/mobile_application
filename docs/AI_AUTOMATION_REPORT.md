@@ -4,6 +4,70 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 16 — 2026-01-01 (Backlog B6 — migration SQLite → MongoDB, lot 1)
+
+### Dépôt et branche
+- Dépôt : `mobile_application` (clone de travail) — branche **`version_cloud`**
+  (jamais `main`). Aucun force push, aucune fusion automatique.
+- Synchronisation : aucun nouvel objet distant poussé par le propriétaire dans
+  cet environnement ; travail local sur l'arbre existant.
+
+### Phase courante
+Phase 3 (MongoDB & base) — outillage de migration locale → centrale (B6).
+
+### Tâche réalisée
+Ajout du **script de migration idempotente SQLite → MongoDB**
+(`backend/scripts/migrate_sqlite_to_mongo.py`) + 8 tests hors-ligne. Toujours
+**non destructif** : simulation par défaut (`--apply` requis), **upsert
+uniquement** (aucun `delete`), idempotence par clé stable, marqueurs
+`migrationBatchId`/`migratedAt`, rapport de comptage + `sha256` du fichier
+source.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/scripts/migrate_sqlite_to_mongo.py` | créé (migration idempotente, lot 1) |
+| `backend/tests/test_migrate_sqlite_to_mongo.py` | créé (8 tests hors-ligne) |
+| `docs/AI_AUTOMATION_{LOG,REPORT,BACKLOG,ROADMAP}.md` | modifiés |
+
+### Périmètre du lot 1
+`training_programs`, `coach_athletes`, `coach_notes`, `program_assignments`,
+`completed_sessions_local` → **`sessions`**, `water_tracking`, `teams`,
+`body_measurements` (éclatée en mesures `height`/`weight`/`bmi`).
+Hors périmètre (schéma non arbitré, reporté au lot 2 et signalé par le script) :
+`meals`, `meal_assignments`, `pain_reports`, `rpe_sessions`, `pose_sessions`,
+`meal_analyses`.
+
+### Tests exécutés et résultats réels
+| Commande | Résultat mesuré |
+| --- | --- |
+| `python -m pytest backend/tests/test_migrate_sqlite_to_mongo.py -q` | **8 passed** |
+| `python -m pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **135 passed, 22 skipped, 0 failed** (+8) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (SDK absent du sandbox ; 0 fichier Dart modifié) |
+
+### Blocages
+- **Flutter/Dart absents** du sandbox → analyse/tests Flutter non exécutés
+  (résultats non inventés).
+- Migration **live** (appareil réel) impossible ici : elle se lancera sur le
+  poste du propriétaire (`--sqlite <app.db> --apply`) une fois `MONGODB_URI`
+  fourni. Les 22 tests `skipped` restent des tests de parité live Express/FastAPI.
+- Lot 2 (tables santé/repas) : arbitrage de schéma (+ consentement) requis.
+
+### Sécurité / conformité
+- Aucun secret exposé ni committé ; `check_secrets.py` vert.
+- Aucune suppression, aucune donnée de production modifiée (simulation par
+  défaut, base cible de test = mongomock).
+- Aucun commit sur `main`, aucun force push. Résultats de tests rapportés tels
+  qu'exécutés.
+
+### Tâche suivante
+Vérification **MongoDB Atlas / Backblaze B2** (accès externes requis) et
+application des index en live (`ensure_indexes_cli.py --apply`), ou poursuite
+P5 (UI/UX Flutter) sur un environnement doté du SDK.
+
+---
+
 ## Session 15 — 2026-12-26 (Section 11 — accès navigateur, services externes & intégrations)
 
 ### Phase courante
