@@ -8,11 +8,16 @@ noms de variables et des booléens.
 Exemples :
   python backend/scripts/verify_integrations.py            # configuration seule (aucun réseau)
   python backend/scripts/verify_integrations.py --probe    # + sondes réseau en LECTURE SEULE
+  python backend/scripts/verify_integrations.py --network  # + joignabilité HTTPS (sans credential)
 
 `--probe` n'effectue que des opérations de lecture :
   * MongoDB        : ``admin.command("ping")`` ;
   * Backblaze B2   : ``HeadObject`` sur une clé sentinelle (jamais d'écriture) ;
   * Fournisseur IA : ``GET /models`` (lecture seule, gratuit).
+
+`--network` contacte les points d'entrée HTTPS publics documentés (plan de
+gestion MongoDB, API B2, OpenRouter, API Pinterest) **sans aucune
+authentification** : tout code HTTP (y compris 401/403) prouve la joignabilité.
 
 Aucune donnée n'est créée, modifiée, téléchargée ou supprimée. La sonde n'est
 tentée que si le service est configuré. Aucun secret n'est journalisé.
@@ -124,6 +129,49 @@ def _probe_ai(settings, http_get=None) -> dict:
     }
 
 
+def _network_targets(settings) -> dict[str, str]:
+    """URL HTTPS publiques (non secrètes) servant à prouver la joignabilité.
+
+    Aucune authentification n'est envoyée : seuls des points d'entrée
+    documentés sont contactés en lecture seule. Pour MongoDB, on contrôle le
+    plan de gestion public (le domaine du cluster n'est jamais exposé).
+    """
+    ai_base = str(getattr(settings, "openrouter_base_url", "") or "https://openrouter.ai/api/v1").rstrip("/")
+    b2_region = str(getattr(settings, "media_s3_region", "") or "").strip()
+    if b2_region:
+        b2_url = f"https://s3.{b2_region}.backblazeb2.com/"
+    else:
+        b2_url = "https://api.backblazeb2.com/b2api/v3/b2_authorize_account"
+    return {
+        "mongodb": "https://cloud.mongodb.com/",
+        "backblaze_b2": b2_url,
+        "ai_provider": f"{ai_base}/models",
+        "pinterest": "https://api.pinterest.com/v5/user_account",
+    }
+
+
+def _probe_network(url: str, http_get=None) -> dict:
+    """Contrôle de joignabilité HTTPS en LECTURE SEULE (sans credential).
+
+    Un code HTTP quelconque (y compris 401/403, qui exigent une
+    authentification) prouve que l'hôte répond. Aucun corps n'est lu ni
+    journalisé.
+    """
+    getter = http_get
+    if getter is None:
+
+        def getter(target: str, hdrs: dict) -> int:  # noqa: ANN001 - provider minimal
+            import httpx
+
+            return httpx.get(target, headers=hdrs, timeout=10.0, follow_redirects=True).status_code
+
+    try:
+        status_code = int(getter(url, {}))
+    except Exception as exc:  # noqa: BLE001 - diagnostic sans fuite de secret
+        return {"reachable": False, "httpStatus": None, "detail": type(exc).__name__}
+    return {"reachable": True, "httpStatus": status_code}
+
+
 def _pinterest_inventory_status(path: Path) -> dict:
     if not path.is_file():
         return {"available": False, "reason": "inventory_not_found"}
@@ -145,6 +193,7 @@ def assess_integrations(
     settings,
     *,
     probe: bool = False,
+    network: bool = False,
     inventory_path: str | Path | None = None,
     db_connection=None,
     storage=None,
@@ -221,12 +270,17 @@ def assess_integrations(
         "inventory": _pinterest_inventory_status(inventory),
     }
 
+    # --- Joignabilité réseau (LECTURE SEULE, sans credential) ---------------
+    if network:
+        for name, url in _network_targets(settings).items():
+            services[name]["network"] = _probe_network(url, http_get=http_get)
+
     blocked = sorted(name for name, item in services.items() if item["status"] in BLOCKED_STATUSES)
     required_blocked = sorted(
         name for name in blocked if services[name].get("required") and name in REQUIRED_SERVICES
     )
     return {
-        "mode": "probe" if probe else "config",
+        "mode": "network" if network else ("probe" if probe else "config"),
         "services": services,
         "blockedServices": blocked,
         "requiredBlocked": required_blocked,
@@ -243,12 +297,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exécute les sondes réseau en lecture seule (MongoDB ping, B2 HeadObject, IA /models)",
     )
+    parser.add_argument(
+        "--network",
+        action="store_true",
+        help="Contrôle la joignabilité HTTPS des hôtes (lecture seule, sans credential)",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    report = assess_integrations(get_settings(), probe=args.probe)
+    report = assess_integrations(get_settings(), probe=args.probe, network=args.network)
     report["ok"] = report["ready"]
     print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
     return 0 if report["ready"] else 1

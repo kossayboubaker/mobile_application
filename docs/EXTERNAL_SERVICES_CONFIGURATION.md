@@ -20,8 +20,9 @@
 - Les tests hors-ligne (mode `SPORT_ENERGY_TEST_MODE=mock`, `flutter test`)
   fonctionnent **sans** ces accès ; ils ne doivent jamais dépendre d'un service réel.
 - **Vérification lecture seule** de l'état des accès (jamais de valeur affichée) :
-  `python backend/scripts/verify_integrations.py` (configuration) puis
-  `--probe` (sondes réseau en lecture seule pour les services déjà configurés).
+  `python backend/scripts/verify_integrations.py` (configuration), puis
+  `--network` (joignabilité HTTPS sans credential), puis `--probe` (sondes
+  authentifiées en lecture seule pour les services déjà configurés).
   À exécuter après chaque fourniture d'accès.
 
 ---
@@ -95,16 +96,29 @@
 
 ## 7. État des dépendances (résumé)
 
-État vérifié en Session 15 via `backend/scripts/verify_integrations.py`
-(lecture seule, aucun secret affiché). Les **hôtes** sont joignables via le
-proxy egress (contrôle HTTP), mais **aucun accès n'est authentifié** :
+État vérifié en **Session 17** via `backend/scripts/verify_integrations.py`
+(lecture seule, aucun secret affiché). Les **hôtes** sont joignables
+(`--network`, code HTTP réel mesuré), mais **aucun accès n'est authentifié** :
 
 | Service | Réseau joignable ? | Accès fourni/configuré ? | Blocage | Débloque |
 | --- | --- | --- | --- | --- |
-| MongoDB Atlas | ✅ | non | `blocked_config` (MONGODB_URI absent) | validation backend live, `--apply` index |
-| Backblaze B2 | ✅ (`s3.*.backblazeb2.com` : 403) | non | `blocked_config` (endpoint/région/clés) | upload/serving média réel |
+| MongoDB Atlas | ✅ (`cloud.mongodb.com` : 200) | non | `blocked_config` (MONGODB_URI absent) | validation backend live, `--apply` index |
+| Backblaze B2 | ✅ (`api.backblazeb2.com` : 401) | non | `blocked_config` (endpoint/région/clés) | upload/serving média réel |
 | Pinterest | ✅ (API : 401) | non (live) | `limited` (métadonnées seules) | récupération métadonnées média |
 | Fournisseur IA | ✅ (`/models` : 200) | non (crédits) | `blocked_config` (clé absente) | fonctionnalités IA génératives réelles |
 
+**Checklist d'autorisation propriétaire** (aucun secret en chat ni dans le dépôt) —
+à cocher pour lever chaque blocage :
+
+| # | Service | Action à autoriser | Où |
+| --- | --- | --- | --- |
+| 1 | MongoDB Atlas | Créer un utilisateur applicatif `readWrite` sur `sport_energy` + autoriser l'IP d'exécution (ou Private Endpoint) | Atlas → Database Access / Network Access |
+| 2 | MongoDB Atlas | Fournir `MONGODB_URI` / `MONGODB_DB` via variables d'environnement serveur | `server/.env` (hors dépôt) |
+| 3 | Backblaze B2 | Créer une Application Key **limitée au bucket média** (lecture + écriture distinctes) | B2 → Application Keys |
+| 4 | Backblaze B2 | Fournir `MEDIA_S3_ENDPOINT_URL`/`MEDIA_S3_REGION`/`MEDIA_S3_BUCKET`/clés (lecture, écriture) | variables d'environnement serveur |
+| 5 | Fournisseur IA | Fournir `OPENROUTER_API_KEY` (crédit actif) + modèle autorisé | variables d'environnement serveur |
+| 6 | Pinterest | Fournir un Jeton OAuth **portée lecture métadonnées épingles uniquement** | hors dépôt |
+| 7 | Tous | Après fourniture : relancer `verify_integrations.py --network` puis `--probe` | poste propriétaire / CI |
+
 Preuve de non-régression : `python -m pytest backend/tests -q`
-(`SPORT_ENERGY_TEST_MODE=mock`) → **120 passed, 22 skipped, 0 failed**.
+(`SPORT_ENERGY_TEST_MODE=mock`) → **139 passed, 22 skipped, 0 failed**.

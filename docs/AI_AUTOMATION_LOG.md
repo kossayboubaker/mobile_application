@@ -910,5 +910,42 @@ SQLite manquant → erreur.
 `meal_analyses` : nécessitent un arbitrage de schéma (+ consentement pour les
 données de santé) avant tout mappage — jamais deviné.
 
+## Session 17 — 2027-01-01
+
+**Objectif (§11) :** services externes & intégrations autorisées — vérifier
+l'état réel, préparer le code, documenter les autorisations manquantes, sans
+jamais prétendre à une connexion non vérifiée.
+
+### Étape 1 — Vérification (lecture seule, sans credential)
+- Outil `backend/scripts/verify_integrations.py` **étendu** d'une sonde
+  `--network` : joignabilité HTTPS des points d'entrée publics, **sans
+  authentification** (tout code HTTP, y compris 401/403, prouve la
+  joignabilité). 4 tests hors-ligne ajoutés (getter injecté ; aucun réseau en CI).
+- Résultat mesuré (`--network`, réseau réel via proxy egress) :
+  MongoDB `cloud.mongodb.com` → 200 ; B2 `api.backblazeb2.com` → 401 ;
+  IA `openrouter.ai/api/v1/models` → 200 ; Pinterest `api.pinterest.com/v5` → 401.
+- Configuration : **tous `blocked_config`/`limited`** (`MONGODB_URI`,
+  `OPENROUTER_API_KEY`, endpoint/région/clés B2 absents ; `server/.env` absent).
+
+### Étape 2 — Documentation
+- `docs/INTEGRATIONS_STATUS.md` §0 : résultats `--network` remesurés ;
+  §2 : compteur tests mis à jour (**139 passed, 22 skipped**).
+- `docs/EXTERNAL_SERVICES_CONFIGURATION.md` §1/§7 : commande `--network`
+  ajoutée + **checklist d'autorisation propriétaire** (7 lignes).
+
+### Étape 3 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest tests/test_verify_integrations.py -q` | **13 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **139 passed, 22 skipped, 0 failed** |
+| `verify_integrations.py --network` (réseau réel) | 4/4 hôtes joignables, `ok=false` (aucun authentifié) |
+| `python scripts/check_secrets.py` | à confirmer avant commit |
+
+### Étape 4 — Blocages restants (autorisation propriétaire requise)
+Aucune connexion authentifiée n'a été établie : `MONGODB_URI`, clés B2,
+`OPENROUTER_API_KEY` et jeton OAuth Pinterest restent à fournir hors dépôt
+(cf. `docs/EXTERNAL_SERVICES_CONFIGURATION.md` §7, checklist). Aucune donnée
+de production lue/écrite/supprimée.
+
 
 

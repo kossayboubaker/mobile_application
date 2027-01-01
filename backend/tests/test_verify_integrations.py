@@ -179,3 +179,40 @@ def test_report_never_contains_secret_values():
     assert "supersecret" not in serialized
     assert "sk-secret-value" not in serialized
     assert "MONGODB_URI" in serialized  # le NOM de variable reste autorisé
+
+
+def test_network_probe_marks_reachability_without_credentials():
+    # Un code 401 (auth requise) prouve que l'hôte répond : joignable, non authentifié.
+    report = verify.assess_integrations(
+        _settings(), network=True, http_get=lambda url, headers: 401
+    )
+    assert report["mode"] == "network"
+    for name in ("mongodb", "backblaze_b2", "ai_provider", "pinterest"):
+        net = report["services"][name]["network"]
+        assert net["reachable"] is True
+        assert net["httpStatus"] == 401
+    # La joignabilité ne change jamais le statut de configuration.
+    assert report["services"]["mongodb"]["status"] == "blocked_config"
+    assert report["ready"] is False
+
+
+def test_network_probe_unreachable_reports_detail():
+    def boom(url, headers):
+        raise ConnectionError("no route")
+
+    report = verify.assess_integrations(_settings(), network=True, http_get=boom)
+    net = report["services"]["ai_provider"]["network"]
+    assert net["reachable"] is False
+    assert net["httpStatus"] is None
+    assert net["detail"] == "ConnectionError"
+
+
+def test_network_uses_region_for_b2_endpoint():
+    settings = _settings(media_s3_region="us-west-004")
+    targets = verify._network_targets(settings)
+    assert targets["backblaze_b2"] == "https://s3.us-west-004.backblazeb2.com/"
+
+
+def test_network_absent_by_default():
+    report = verify.assess_integrations(_settings())
+    assert "network" not in report["services"]["pinterest"]

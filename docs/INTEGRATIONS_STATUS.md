@@ -5,22 +5,29 @@
 
 ## 0. Vérification automatisée (lecture seule)
 
-Outil dédié (créé en Session 15) :
-`python backend/scripts/verify_integrations.py [--probe]`
+Outil dédié (créé en Session 15, étendu en Session 17) :
+`python backend/scripts/verify_integrations.py [--probe] [--network]`
 
-- Sans `--probe` : contrôle **configuration seule** (présence des variables, par
+- Sans option : contrôle **configuration seule** (présence des variables, par
   **nom** — jamais de valeur).
 - Avec `--probe` : ajoute des sondes **lecture seule** uniquement pour les
   services configurés (MongoDB `ping`, B2 `HeadObject` sentinelle, IA `GET /models`).
+- Avec `--network` (Session 17) : contrôle la **joignabilité HTTPS** de chaque
+  hôte via des points d'entrée publics, **sans aucun credential** (tout code
+  HTTP — y compris 401/403 — prouve que l'hôte répond). Sert à distinguer
+  « service injoignable » de « service joignable mais non autorisé ».
 
-**Résultat mesuré (Session 15, sandbox)** — `ok=false` :
+**Résultat mesuré (Session 17, sandbox)** — `ok=false` :
 
-| Service | `configured` | `status` |
-| --- | --- | --- |
-| MongoDB Atlas | non | `blocked_config` (MONGODB_URI absent) |
-| Backblaze B2 | non | `blocked_config` (endpoint/région/clés absents) |
-| Fournisseur IA | non | `blocked_config` (OPENROUTER_API_KEY absent) |
-| Pinterest | non (live) | `limited` (métadonnées seules ; inventaire local présent) |
+| Service | `configured` | `status` | `--network` (HTTP réel) |
+| --- | --- | --- | --- |
+| MongoDB Atlas | non | `blocked_config` (`MONGODB_URI` absent) | joignable (`cloud.mongodb.com` → 200) |
+| Backblaze B2 | non | `blocked_config` (endpoint/région/clés absents) | joignable (`api.backblazeb2.com` → 401) |
+| Fournisseur IA | non | `blocked_config` (`OPENROUTER_API_KEY` absent) | joignable (`openrouter.ai/api/v1/models` → 200) |
+| Pinterest | non (live) | `limited` (métadonnées seules ; inventaire local présent) | joignable (`api.pinterest.com/v5` → 401) |
+
+Aucun service n'est **authentifié** : la configuration et la joignabilité sont
+prouvées, l'accès ne l'est pas.
 
 ---
 
@@ -37,7 +44,7 @@ Outil dédié (créé en Session 15) :
 | Aspect | État | Preuve |
 | --- | --- | --- |
 | Couche d'accès | ✅ | `backend/app/db.py` (PyMongo) |
-| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 120 passés / 22 ignorés |
+| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 139 passés / 22 ignorés |
 | Index chemins chauds | ✅ déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
 | Réseau (egress) joignable | ✅ | hôte Atlas joignable via proxy egress (contrôle HTTP) |
 | Validation live | ⛔ bloqué | `MONGODB_URI` absent de `server/.env` → `blocked_config` (cf. §0 et `MONGODB_CONNECTIVITY_DIAGNOSIS.md`) |
