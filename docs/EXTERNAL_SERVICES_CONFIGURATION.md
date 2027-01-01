@@ -121,4 +121,4 @@
 | 7 | Tous | Après fourniture : relancer `verify_integrations.py --network` puis `--probe` | poste propriétaire / CI |
 
 Preuve de non-régression : `python -m pytest backend/tests -q`
-(`SPORT_ENERGY_TEST_MODE=mock`) → **139 passed, 22 skipped, 0 failed**.
+(`SPORT_ENERGY_TEST_MODE=mock`) → **146 passed, 22 skipped, 0 failed**.

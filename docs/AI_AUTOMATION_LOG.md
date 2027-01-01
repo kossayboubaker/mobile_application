@@ -947,5 +947,49 @@ Aucune connexion authentifiée n'a été établie : `MONGODB_URI`, clés B2,
 (cf. `docs/EXTERNAL_SERVICES_CONFIGURATION.md` §7, checklist). Aucune donnée
 de production lue/écrite/supprimée.
 
+## Session 18 — 2027-01-02
 
+**Objectif (P3) :** consolider la **validation de schéma MongoDB** (`$jsonSchema`)
+restée ouverte à la roadmap, en miroir de la consolidation d'index (`Session 02`).
+
+### Étape 0 — Audit / reprise de contexte
+- Branche `version_cloud`, HEAD `93625d8`, arbre propre.
+- Baseline re-mesurée avant modification : `SPORT_ENERGY_TEST_MODE=mock
+  pytest backend/tests -q` → **139 passed, 22 skipped, 0 failed** ;
+  `python scripts/check_secrets.py` → `Secret scan passed.`
+- Contrats vérifiés aux points d'insertion réels (les **deux** backends) :
+  `users` (auth.register + users.create_user FastAPI ; `routes.js` Express),
+  `refresh_sessions` (`tokens.js`/`tokens.py`), `password_resets`
+  (`auth.py`/`routes.js`), `ai_usage` (`ai_quota.py`). Dates confirmées BSON
+  (`new Date()` côté Express, `datetime` UTC côté FastAPI).
+
+### Étape 1 — Implémentation (additive, aucun document modifié)
+- `backend/app/schemas.py` (créé) : `ValidatorSpec` + `VALIDATOR_SPECS` pour
+  `users`, `refresh_sessions`, `password_resets`, `ai_usage` ;
+  `build_validator_command()` (`collMod`), `build_create_kwargs()`
+  (`create_collection`), `ensure_validators(db, dry_run=)` →
+  `{"created","modified","failed"}`. `validationLevel="moderate"`,
+  `validationAction="error"`, aucun `additionalProperties` restrictif.
+- `backend/scripts/ensure_validators_cli.py` (créé) : `--dry-run` (défaut) /
+  `--apply`, garde `ping`, sortie JSON, code 1 si `failed`/injoignable.
+  **Jamais exécuté au démarrage.**
+- `backend/tests/test_schemas.py` (créé) : 7 tests hors-ligne avec un double de
+  base de données (mongomock n'implémente **pas** `collMod`/`listCollections` ni
+  l'option `validator` — contrainte confirmée expérimentalement).
+
+### Étape 2 — Vérification (commandes réellement exécutées)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest backend/tests/test_schemas.py -q` | **7 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **146 passed, 22 skipped, 0 failed** (+7) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### Étape 3 — Documentation
+- `backend/README.md` : section « Validation de schéma MongoDB (P3) ».
+- `docs/AI_AUTOMATION_ROADMAP.md` : P3 + file de tâches mis à jour.
+
+### Étape 4 — Blocage restant
+L'exécution **live** (`ensure_validators_cli.py --apply`) nécessite
+`MONGODB_URI` (absent en sandbox) : **non exécutée**, non revendiquée. Les index
+restent eux aussi à appliquer en live (`ensure_indexes_cli.py --apply`).
 

@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | P1 | Audit complet du projet | ✅ Terminé | `AUDIT_CURRENT_STATE.md`, `FEATURE_STATUS_MATRIX.md`, `MIGRATION_GAP_ANALYSIS.md`, `docs/audit/*`. |
 | P2 | Architecture backend & API | ✅ Largement fait | FastAPI en parité Express (modules 1–9). Proxy de secours optionnel. |
-| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; **index manquants `athlete_assessments` + `password_resets` ajoutés (Session 12)** ; **script de migration SQLite→Mongo idempotent livré (Session 16, lot 1)** — reste le lot 2 (tables santé/repas, arbitrage de schéma) et l'exécution live ; validation de schéma à consolider. |
+| P3 | MongoDB Atlas & base | 🟡 Partiel | Base centrale OK ; index des chemins chauds déclarés (`app/indexes.py` + CLI, Session 02) ; **index manquants `athlete_assessments` + `password_resets` ajoutés (Session 12)** ; **script de migration SQLite→Mongo idempotent livré (Session 16, lot 1)** — reste le lot 2 (tables santé/repas, arbitrage de schéma) et l'exécution live ; **validation de schéma `$jsonSchema` livrée (Session 17 : `app/schemas.py` + CLI + 7 tests, `validationLevel=moderate`)** — reste l'exécution live (`--apply`, nécessite `MONGODB_URI`). |
 | P4 | Auth & autorisation | ✅ Largement fait | Rotation refresh + détection réutilisation ; ownership `athlete_id`/`userId` ; stockage sécurisé du jeton client vérifié (`flutter_secure_storage` + `TokenStorage`). Reste : vérification d'e-mail. |
 | P5 | Architecture & UI/UX Flutter | 🟡 En cours | Thème, dashboards par rôle présents ; `create_program_page` complété (vérifié Session 02) ; états vides des graphiques (R3) complétés Session 06. Reste : accessibilité. |
 | P6 | Intégration Flutter ↔ FastAPI | ✅ Fait | URL de base configurable (`--dart-define`), contrats identiques. |
@@ -41,7 +41,7 @@
 1. **P8 — Mode test hors-ligne backend** ✅ (fait : harness `mongomock`).
 2. **P7/P5 — Compléter `lib/pages/coach/create_program_page.dart`** ✅ (vérifié Session 02 : implémenté + test).
 3. **P4 — Persistance de session Flutter** (`flutter_secure_storage`) ✅ (vérifié Session 02 : déjà câblé).
-4. **P3 — Index MongoDB chemins chauds** ✅ (fait Session 02 : `app/indexes.py` + CLI). Reste : validation de schéma (hors production) et script de migration SQLite→Mongo idempotent.
+4. **P3 — Index MongoDB chemins chauds** ✅ (fait Session 02 : `app/indexes.py` + CLI). **Validation de schéma `$jsonSchema`** ✅ (fait Session 17 : `app/schemas.py` + `scripts/ensure_validators_cli.py` + 7 tests hors-ligne, `validationLevel=moderate`, aucun document modifié). Reste : exécution **live** (`--apply`, nécessite `MONGODB_URI`) et script de migration SQLite→Mongo (lot 1 ✅ Session 16, lot 2 en attente).
 5. **P9 — Quotas IA par utilisateur** ✅ (fait Session 08 : migration additive `/ai/ask`, compteur journalier `ai_usage` par utilisateur + repli IP, `ai_provider` normalisé, repli déterministe explicite, 11 tests).
 6. **P7 — Moteur de programme adaptatif par règles** ✅ (fait Session 04 : `program_service` déterministe + routeur `/api/athlete/program/*`, 4 tests). **Branchement UI Flutter fait** (Session 05 : page à 4 onglets + service + modèles + 17 tests).
 7. **P10 — Vérification finale de build** (analyse, tests, build web/APK).

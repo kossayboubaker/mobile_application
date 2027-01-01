@@ -4,6 +4,83 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 18 — 2027-01-02 (P3 — validation de schéma MongoDB `$jsonSchema`)
+
+### Dépôt et branche
+- Dépôt : `mobile_application` (clone de travail) — branche **`version_cloud`**
+  (jamais `main`). Aucun force push, aucune fusion automatique.
+- Synchronisation : aucun nouvel objet distant poussé par le propriétaire dans
+  cet environnement ; travail local sur l'arbre existant (HEAD `93625d8`).
+
+### Phase courante
+Phase 3 (MongoDB & base) — consolidation de la validation de schéma, item
+explicitement ouvert à la roadmap.
+
+### Tâche réalisée
+Ajout de la **validation de schéma `$jsonSchema`** pour les collections à
+contrat stable, en miroir de la consolidation d'index :
+- `backend/app/schemas.py` : `ValidatorSpec` + `VALIDATOR_SPECS` (`users`,
+  `refresh_sessions`, `password_resets`, `ai_usage`) ; application additive par
+  `collMod` (collection existante) ou `create_collection` (absente) ;
+  `validationLevel="moderate"` → les documents existants non conformes restent
+  lisibles/modifiables, seules les nouvelles écritures sont vérifiées.
+- `backend/scripts/ensure_validators_cli.py` : `--dry-run` (défaut) / `--apply`,
+  garde `ping`, **jamais** exécuté au démarrage.
+- `backend/tests/test_schemas.py` : 7 tests hors-ligne (double de base de
+  données, car mongomock n'implémente pas `collMod`).
+
+**Aucun document n'est créé, modifié ou supprimé.** Opération de schéma
+explicite uniquement ; en production, l'exécution `--apply` reste soumise à
+l'accord du propriétaire.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/schemas.py` | créé (validateurs `$jsonSchema` + `ensure_validators`) |
+| `backend/scripts/ensure_validators_cli.py` | créé (CLI `--dry-run`/`--apply`) |
+| `backend/tests/test_schemas.py` | créé (7 tests hors-ligne) |
+| `backend/README.md` | modifié (section « Validation de schéma MongoDB (P3) ») |
+| `docs/AI_AUTOMATION_ROADMAP.md` | modifié (P3 + file de tâches) |
+| `docs/AI_AUTOMATION_LOG.md` | modifié (Session 18) |
+| `docs/AI_AUTOMATION_REPORT.md` | modifié (ce rapport) |
+| `docs/AI_AUTOMATION_BACKLOG.md` | modifié (journal) |
+
+### Tests exécutés et résultats (réels)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `SPORT_ENERGY_TEST_MODE=mock pytest backend/tests/test_schemas.py -q` | **7 passed** |
+| `SPORT_ENERGY_TEST_MODE=mock pytest backend/tests -q` | **146 passed, 22 skipped, 0 failed** (+7 vs baseline 139) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+
+### État des services externes
+Inchangé : MongoDB Atlas / Backblaze B2 / Pinterest / fournisseur IA =
+`blocked_config` (aucun identifiant fourni) — cf.
+`docs/INTEGRATIONS_STATUS.md`. Aucune connexion authentifiée, aucune donnée de
+production lue/écrite.
+
+### État des tests Android physiques
+Non exécutés : `adb` absent du sandbox et TRAE Cloud **n'a pas accès** au
+téléphone. Procédure et résultats attendus : `docs/ANDROID_DEVICE_TESTING.md`.
+
+### Bugs et autorisations manquantes
+- `MONGODB_URI` (exécution live des index **et** des validateurs) ;
+- clés Backblaze B2, `OPENROUTER_API_KEY`, jeton OAuth Pinterest ;
+- SDK Flutter/Dart (tests Flutter) ; `adb` + téléphone branché (tests physiques).
+
+### Tâches terminées et restantes
+- **Terminées** : validation de schéma `$jsonSchema` (code + CLI + tests + doc).
+- **Restantes** : exécution live `--apply` (index + validateurs) ; migration
+  SQLite→Mongo **lot 2** (tables santé/repas) ; accessibilité & KPI ; release
+  signing ; tests Flutter/ADB sur poste local.
+
+### Prochaine tâche prioritaire
+Exécution **live** non destructive dès fourniture de `MONGODB_URI`
+(`ensure_indexes_cli.py --apply` puis `ensure_validators_cli.py --apply`), ou à
+défaut compléter le **stub de partage** `lib/pages/profile/profile_page.dart`
+(ligne 63) côté Flutter (phase UI/UX, hors sandbox SDK).
+
+---
+
 ## Session 16 — 2026-01-01 (Backlog B6 — migration SQLite → MongoDB, lot 1)
 
 ### Dépôt et branche

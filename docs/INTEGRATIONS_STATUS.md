@@ -44,8 +44,9 @@ prouvées, l'accès ne l'est pas.
 | Aspect | État | Preuve |
 | --- | --- | --- |
 | Couche d'accès | ✅ | `backend/app/db.py` (PyMongo) |
-| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 139 passés / 22 ignorés |
+| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 146 passés / 22 ignorés |
 | Index chemins chauds | ✅ déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
+| Validation de schéma | ✅ déclarée | `backend/app/schemas.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
 | Réseau (egress) joignable | ✅ | hôte Atlas joignable via proxy egress (contrôle HTTP) |
 | Validation live | ⛔ bloqué | `MONGODB_URI` absent de `server/.env` → `blocked_config` (cf. §0 et `MONGODB_CONNECTIVITY_DIAGNOSIS.md`) |
 

@@ -65,6 +65,24 @@ Le CLI ne s'exécute **jamais** automatiquement au démarrage. Une erreur sur un
 (par ex. clé dupliquée bloquant un index unique) est consignée sans interrompre le reste.
 Ne pas lancer `--apply` en production sans accord du propriétaire.
 
+## Validation de schéma MongoDB (P3)
+
+Les validateurs `$jsonSchema` des collections à contrat stable (`users`,
+`refresh_sessions`, `password_resets`, `ai_usage`) sont déclarés dans `app/schemas.py`.
+L'application est **additive et idempotente**, et **ne modifie aucun document** :
+
+```bash
+python scripts/ensure_validators_cli.py --dry-run   # liste les validateurs (aucune écriture)
+python scripts/ensure_validators_cli.py --apply     # applique les validateurs
+```
+
+Une collection existante reçoit son schéma via `collMod`, une collection absente est
+créée avec son validateur (`create_collection`). Le niveau `validationLevel="moderate"`
+garantit que les documents existants non conformes restent lisibles et modifiables :
+seules les nouvelles écritures sont vérifiées. Aucun `additionalProperties` restrictif
+n'est utilisé → aucune écriture légitime existante n'est bloquée. Le CLI ne s'exécute
+**jamais** automatiquement ; ne pas lancer `--apply` en production sans accord du propriétaire.
+
 ## Périmètre migré (Lot 4) — mêmes chemins, mêmes réponses que Express
 
 | Module | Endpoints FastAPI | Notes |
