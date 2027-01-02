@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request
 
 from ..db import get_db
 from ..errors import ApiError
+from ..mailer import send_password_reset_email
 from ..ratelimit import (
     login_rate_limit,
     password_reset_rate_limit,
@@ -154,7 +155,6 @@ async def forgot_password(request: Request):
     user = db.users.find_one({"email": clean_email})
     if user:
         token = secrets.token_hex(24)
-        # Aucun fournisseur d'e-mail configuré : le jeton n'est ni journalisé ni renvoyé.
         db.password_resets.insert_one(
             {
                 "email": clean_email,
@@ -163,6 +163,9 @@ async def forgot_password(request: Request):
                 "used": False,
             }
         )
+        # Envoi non bloquant : aucun fournisseur configuré → aucun envoi (le
+        # jeton reste stocké haché, jamais journalisé ni renvoyé dans la réponse).
+        send_password_reset_email(to=clean_email, token=token)
     return ok({"message": "Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé."})
 
 

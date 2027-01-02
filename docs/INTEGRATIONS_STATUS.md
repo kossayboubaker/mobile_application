@@ -44,7 +44,7 @@ prouvées, l'accès ne l'est pas.
 | Aspect | État | Preuve |
 | --- | --- | --- |
 | Couche d'accès | ✅ | `backend/app/db.py` (PyMongo) |
-| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 146 passés / 22 ignorés |
+| Mode test hors-ligne | ✅ | `SPORT_ENERGY_TEST_MODE=mock` (mongomock) — 157 passés / 22 ignorés |
 | Index chemins chauds | ✅ déclarés | `backend/app/indexes.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
 | Validation de schéma | ✅ déclarée | `backend/app/schemas.py` + CLI (`--dry-run`/`--apply`) ; `--apply` non exécuté |
 | Réseau (egress) joignable | ✅ | hôte Atlas joignable via proxy egress (contrôle HTTP) |
@@ -77,6 +77,14 @@ prouvées, l'accès ne l'est pas.
 | Repli déterministe | ✅ | fonctionnalités IA en repli local (`AiProviderError` → réponse locale sourcée) ; vision repas → `503` explicite sans clé |
 | Réseau (egress) joignable | ✅ | `openrouter.ai/api/v1/models` répond `HTTP 200` |
 | Accès réel | ⛔ bloqué | `blocked_config` : `OPENROUTER_API_KEY` absent (crédits/clé non fournis) |
+
+## 6. E-mails transactionnels (SMTP)
+
+| Aspect | État | Preuve |
+| --- | --- | --- |
+| Abstraction d'envoi | ✅ | `backend/app/mailer.py` (SMTP / outbox mémoire / désactivé) |
+| Flux mot de passe oublié | ✅ câblé | `POST /api/auth/forgot-password` construit le lien et appelle le mailer (jeton jamais journalisé ni renvoyé) |
+| Envoi réel | ⬜ non configuré | `MAIL_MODE=auto` sans `SMTP_HOST` → aucun envoi (**non bloquant**) ; tests hors-ligne via outbox |
 
 ---
 

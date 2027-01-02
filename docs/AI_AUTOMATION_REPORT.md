@@ -4,6 +4,71 @@ Rapport de la dernière session autonome, au format demandé.
 
 ---
 
+## Session 19 — 2027-01-02 (R2 — livraison e-mail transactionnelle)
+
+### Dépôt et branche
+- Dépôt : `mobile_application` (clone de travail) — branche **`version_cloud`**
+  (jamais `main`). Aucun force push, aucune fusion automatique.
+- Synchronisation : `git fetch origin` → aucun nouvel objet distant poussé par
+  le propriétaire ; travail sur HEAD `99af52a` (arbre propre).
+
+### Phase courante
+Priorité 1 (**sécurité / fonctionnalité bloquante**) — backlog `R2`.
+
+### Tâche réalisée
+Rendre le flux **« mot de passe oublié »** réellement livrable via un **mailer
+pluggable** (`backend/app/mailer.py`) câblé sur `POST /api/auth/forgot-password`.
+**Sûr par défaut** : mode `auto` → SMTP **uniquement** si `SMTP_HOST` est fourni,
+sinon **aucun envoi** (comportement inchangé). Modes `smtp` / `outbox` (mémoire,
+dev/test) / `disabled`. Le **jeton n'est jamais journalisé** ni renvoyé dans la
+réponse HTTP ; un échec réseau ne remonte jamais à l'API.
+
+### Fichiers créés ou modifiés
+| Fichier | Type |
+| --- | --- |
+| `backend/app/mailer.py` | créé (SMTP / outbox / désactivé + helpers) |
+| `backend/tests/test_mailer.py` | créé (10 tests hors-ligne) |
+| `backend/app/config.py` | modifié (réglages e-mail) |
+| `backend/app/routers/auth.py` | modifié (forgot-password → mailer) |
+| `backend/tests/test_auth_api.py` | modifié (+1 test intégration outbox) |
+| `backend/README.md`, `server/env.example` | modifiés (config/documentation) |
+| `docs/INTEGRATIONS_STATUS.md`, `docs/EXTERNAL_SERVICES_CONFIGURATION.md` | modifiés |
+| `docs/AI_AUTOMATION_{LOG,REPORT,BACKLOG,ROADMAP}.md` | modifiés |
+
+### Tests exécutés et résultats (réels)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest backend/tests/test_mailer.py backend/tests/test_auth_api.py -q` | **20 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **157 passed, 22 skipped, 0 failed** (+11 ; baseline 146) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (SDK absent ; 0 fichier Dart modifié) |
+
+### État des services externes
+Inchangé : MongoDB Atlas / Backblaze B2 / Pinterest / fournisseur IA =
+`blocked_config` (aucun identifiant) ; **e-mail** = `disabled` (aucun `SMTP_HOST`),
+**non bloquant** (désormais pluggable). Cf. `docs/INTEGRATIONS_STATUS.md`.
+
+### État des tests Android physiques
+Non exécutés : `adb` absent du sandbox et TRAE Cloud **n'a pas accès** au
+téléphone. Procédure/résultats attendus : `docs/ANDROID_DEVICE_TESTING.md`.
+
+### Bugs et autorisations manquantes
+- Envoi e-mail réel : `SMTP_HOST/PORT/USER/PASSWORD/FROM` + `APP_BASE_URL`.
+- `MONGODB_URI` (exécution live index + validateurs) ; clés B2,
+  `OPENROUTER_API_KEY`, jeton OAuth Pinterest ; SDK Flutter/Dart ; `adb`.
+
+### Tâches terminées et restantes
+- **Terminée** : R2 (mailer + câblage + 11 tests + doc).
+- **Restantes** : lot 2 migration SQLite→Mongo (arbitrage schéma + consentement) ;
+  exécution live `--apply` ; B5 (IMC < 18 ans Flutter) ; B8 (dictionnaire KPI) ;
+  accessibilité ; release signing ; tests Flutter/ADB sur poste local.
+
+### Prochaine tâche prioritaire
+**B8 — dictionnaire KPI** (formule/source/limites), réalisable hors-ligne et sans
+accès externe ; ou finalisation UI/UX Flutter sur un environnement doté du SDK.
+
+---
+
 ## Session 18 — 2027-01-02 (P3 — validation de schéma MongoDB `$jsonSchema`)
 
 ### Dépôt et branche

@@ -342,6 +342,57 @@ def test_forgot_and_reset_password(client):
         cleanup_emails([email])
 
 
+def test_forgot_password_delivers_reset_link_to_outbox(client, monkeypatch):
+    """Avec un fournisseur configuré (mode outbox), l'e-mail est « envoyé » et
+    contient un jeton dont le hash correspond bien à celui stocké — sans jamais
+    apparaître dans la réponse HTTP."""
+    import re
+
+    from app import mailer
+
+    monkeypatch.setenv("MAIL_MODE", "outbox")
+    monkeypatch.setenv("APP_BASE_URL", "https://app.sportenergy.tn")
+    get_settings.cache_clear()
+    mailer.reset_email_sender_cache()
+    mailer.get_outbox().clear()
+
+    email = unique_email()
+    try:
+        register_user(client, email, password="Sporty12345")
+
+        response = client.post("/api/auth/forgot-password", json={"email": email})
+        assert response.status_code == 200
+        assert "token" not in response.json()
+
+        messages = mailer.get_outbox().messages
+        assert len(messages) == 1
+        assert messages[0].to == email
+        match = re.search(r"token=([0-9a-f]{48})", messages[0].text)
+        assert match, "le lien de réinitialisation doit contenir un jeton"
+        token = match.group(1)
+
+        # Le jeton n'est jamais renvoyé dans la réponse HTTP.
+        assert token not in response.text
+
+        stored = get_db().password_resets.find_one({"email": email})
+        assert stored["tokenHash"] == hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+        # Le jeton réellement reçu permet de réinitialiser le mot de passe.
+        reset = client.post(
+            "/api/auth/reset-password", json={"token": token, "password": "NouveauPass123"}
+        )
+        assert reset.status_code == 200
+        assert (
+            client.post("/api/auth/login", json={"email": email, "password": "NouveauPass123"}).status_code
+            == 200
+        )
+    finally:
+        mailer.get_outbox().clear()
+        get_settings.cache_clear()
+        mailer.reset_email_sender_cache()
+        cleanup_emails([email])
+
+
 def test_admin_user_management_and_directory(client, admin_credentials):
     email_athlete = unique_email()
     email_coach = unique_email()

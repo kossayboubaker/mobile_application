@@ -993,3 +993,53 @@ L'exécution **live** (`ensure_validators_cli.py --apply`) nécessite
 `MONGODB_URI` (absent en sandbox) : **non exécutée**, non revendiquée. Les index
 restent eux aussi à appliquer en live (`ensure_indexes_cli.py --apply`).
 
+## Session 19 — 2027-01-02
+
+**Objectif (R2, priorité sécurité) :** rendre le flux **« mot de passe oublié »**
+réellement livrable (envoi d'e-mail), sans dépendre d'un accès externe bloquant
+et sans jamais exposer le jeton.
+
+### Étape 0 — Audit / reprise
+- Branche `version_cloud`, HEAD `99af52a`, arbre propre ; `git fetch` : aucun
+  nouvel objet distant du propriétaire.
+- Backlog : `R2` « aucun envoi e-mail (jeton non journalisé) » = seule action
+  de priorité **sécurité/feature** réalisable sans accès externe (MongoDB/B2/
+  Pinterest/IA restent bloqués ; Flutter SDK absent → non testable en sandbox).
+- État mesuré avant modification : `.venv` **absent du sandbox** → recréé
+  (`python -m venv .venv` + `pip install -r backend/requirements*.txt`)
+  pour pouvoir exécuter la suite ; baseline re-mesurée **146 passed, 22 skipped**.
+
+### Étape 1 — Implémentation (non bloquante, sûre par défaut)
+- `backend/app/config.py` : réglages `mail_mode` (auto/smtp/outbox/disabled),
+  `smtp_host/port/user/password/from/use_tls`, `app_base_url`.
+- `backend/app/mailer.py` (créé) : `EmailMessage`,
+  `DisabledEmailSender`/`OutboxEmailSender`/`SmtpEmailSender`,
+  `get_email_sender()` (`auto` → SMTP **seulement** si `SMTP_HOST` fourni),
+  `password_reset_message()` et `send_password_reset_email()`. Statut d'envoi
+  non divulgué (`logger.warning` sans contenu) ; **jeton jamais journalisé**.
+- `backend/app/routers/auth.py` : `forgot-password` construit et envoie le lien
+  via le mailer ; réponse toujours générique (pas d'énumération de comptes).
+
+### Étape 2 — Vérification (commandes réelles)
+| Commande | Résultat mesuré |
+| --- | --- |
+| `pytest backend/tests/test_mailer.py backend/tests/test_auth_api.py -q` | **20 passed** |
+| `pytest backend/tests -q` (`SPORT_ENERGY_TEST_MODE=mock`) | **157 passed, 22 skipped, 0 failed** (+11) |
+| `python scripts/check_secrets.py` | `Secret scan passed.` |
+| `flutter analyze` / `flutter test` | **non exécutés** (SDK absent ; 0 fichier Dart modifié) |
+
+Les tests verrouillent : aucun envoi par défaut, outbox mémoire, construction
+du sender selon l'environnement, envoi SMTP (client factice, STARTTLS + login),
+**tolérance aux pannes réseau** (aucune exception remontée), et le flux
+`forgot-password` de bout en bout (le jeton du lien correspond au hash stocké et
+**n'apparaît pas** dans la réponse HTTP).
+
+### Étape 3 — Documentation
+`docs/INTEGRATIONS_STATUS.md` (§6 e-mail), `docs/EXTERNAL_SERVICES_CONFIGURATION.md`
+(§6 SMTP + checklist), `server/env.example` (variables e-mail), `backend/README.md`
+(section mailer), roadmap/log/rapport/backlog.
+
+### Étape 4 — Reste à faire
+Fournir `SMTP_*` + `APP_BASE_URL` pour l'envoi réel (non bloquant). Exécution
+live MongoDB/B2 et tests Flutter/ADB restent hors sandbox.
+

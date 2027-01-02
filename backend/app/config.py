@@ -62,6 +62,18 @@ class Settings(BaseSettings):
     media_event_notifications_enabled: bool = False
     media_public_base_url: str = ""
 
+    # E-mails transactionnels (réinitialisation de mot de passe, §R2).
+    # Aucun envoi par défaut : SMTP n'est utilisé que si `SMTP_HOST` est fourni
+    # (mode « auto »). `mail_mode` : auto | smtp | outbox | disabled.
+    mail_mode: str = "auto"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
+    app_base_url: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

@@ -83,6 +83,23 @@ seules les nouvelles écritures sont vérifiées. Aucun `additionalProperties` r
 n'est utilisé → aucune écriture légitime existante n'est bloquée. Le CLI ne s'exécute
 **jamais** automatiquement ; ne pas lancer `--apply` en production sans accord du propriétaire.
 
+## E-mails transactionnels (R2)
+
+L'envoi d'e-mails (réinitialisation de mot de passe) est isolé dans `app/mailer.py`.
+Aucun envoi n'a lieu par défaut : le mode `auto` n'utilise SMTP **que** si `SMTP_HOST`
+est fourni. Le jeton de réinitialisation n'est **jamais journalisé** ni renvoyé par l'API.
+
+| `MAIL_MODE` | Comportement |
+| --- | --- |
+| `auto` (défaut) | SMTP si `SMTP_HOST` défini, sinon aucun envoi |
+| `smtp` | envoi réel via `smtplib` (`SMTP_*`) |
+| `outbox` | messages conservés en mémoire (tests / dev, aucun réseau) |
+| `disabled` | aucun envoi |
+
+```bash
+MAIL_MODE=outbox pytest tests/test_mailer.py tests/test_auth_api.py -q
+```
+
 ## Périmètre migré (Lot 4) — mêmes chemins, mêmes réponses que Express
 
 | Module | Endpoints FastAPI | Notes |

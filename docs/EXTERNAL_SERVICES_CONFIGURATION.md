@@ -86,7 +86,25 @@
 
 ---
 
-## 6. Ce qui NE doit jamais être committé
+## 6. E-mails transactionnels (SMTP)
+
+| Élément requis | Détail |
+| --- | --- |
+| Hôte / port | `SMTP_HOST` / `SMTP_PORT` (ex. 587 + STARTTLS). |
+| Identifiants | `SMTP_USER` / `SMTP_PASSWORD` (fournis hors dépôt, jamais committés). |
+| Expéditeur | `SMTP_FROM` (ex. `no-reply@sportenergy.tn`). |
+| Base des liens | `APP_BASE_URL` (ex. `https://app.sportenergy.tn`) pour construire le lien de réinitialisation. |
+| Mode | `MAIL_MODE` : `auto` (défaut) → SMTP **seulement** si `SMTP_HOST` est fourni, sinon aucun envoi ; `smtp` / `outbox` (dev, mémoire, sans réseau) / `disabled`. |
+| Portée | Réinitialisation de mot de passe (§R2). Le jeton brut n'est **jamais journalisé** ni renvoyé dans la réponse API. |
+
+- Sans configuration, le comportement reste inchangé (aucun envoi) : la
+  fonctionnalité n'est **pas bloquante** pour le reste du développement.
+- Vérification hors-ligne : `pytest backend/tests/test_mailer.py` +
+  `test_auth_api.py::test_forgot_password_delivers_reset_link_to_outbox`.
+
+---
+
+## 7. Ce qui NE doit jamais être committé
 
 - Toute valeur de clé, secret, jeton, URI avec identifiants, mot de passe.
 - Les fichiers `.env` (déjà exclus). Le scan `scripts/check_secrets.py` doit
@@ -94,7 +112,7 @@
 
 ---
 
-## 7. État des dépendances (résumé)
+## 8. État des dépendances (résumé)
 
 État vérifié en **Session 17** via `backend/scripts/verify_integrations.py`
 (lecture seule, aucun secret affiché). Les **hôtes** sont joignables
@@ -106,6 +124,7 @@
 | Backblaze B2 | ✅ (`api.backblazeb2.com` : 401) | non | `blocked_config` (endpoint/région/clés) | upload/serving média réel |
 | Pinterest | ✅ (API : 401) | non (live) | `limited` (métadonnées seules) | récupération métadonnées média |
 | Fournisseur IA | ✅ (`/models` : 200) | non (crédits) | `blocked_config` (clé absente) | fonctionnalités IA génératives réelles |
+| E-mails (SMTP) | ⬜ (aucun hôte fourni) | non | `disabled` (aucun envoi) — **non bloquant** | envoi réel du lien de réinitialisation de mot de passe |
 
 **Checklist d'autorisation propriétaire** (aucun secret en chat ni dans le dépôt) —
 à cocher pour lever chaque blocage :
@@ -118,7 +137,8 @@
 | 4 | Backblaze B2 | Fournir `MEDIA_S3_ENDPOINT_URL`/`MEDIA_S3_REGION`/`MEDIA_S3_BUCKET`/clés (lecture, écriture) | variables d'environnement serveur |
 | 5 | Fournisseur IA | Fournir `OPENROUTER_API_KEY` (crédit actif) + modèle autorisé | variables d'environnement serveur |
 | 6 | Pinterest | Fournir un Jeton OAuth **portée lecture métadonnées épingles uniquement** | hors dépôt |
-| 7 | Tous | Après fourniture : relancer `verify_integrations.py --network` puis `--probe` | poste propriétaire / CI |
+| 7 | E-mails (SMTP) | Fournir `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM` + `APP_BASE_URL` (facultatif, non bloquant) | variables d'environnement serveur |
+| 8 | Tous | Après fourniture : relancer `verify_integrations.py --network` puis `--probe` | poste propriétaire / CI |
 
 Preuve de non-régression : `python -m pytest backend/tests -q`
-(`SPORT_ENERGY_TEST_MODE=mock`) → **146 passed, 22 skipped, 0 failed**.
+(`SPORT_ENERGY_TEST_MODE=mock`) → **157 passed, 22 skipped, 0 failed**.
